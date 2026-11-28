@@ -3,8 +3,10 @@ answers like a person would. Webhook mode, so it runs inside the API process on 
 import base64
 import html
 import re
+import sys
 import threading
 import time
+import traceback
 from urllib.parse import quote
 
 import httpx
@@ -58,6 +60,42 @@ TEXT = {
 SIGNALS = re.compile(r"(?i)https?://|www\.|\b[a-z0-9-]+\.(com|cm|net|org|me|xyz|top|online|site|link|info|app)\b|[*#]\d{2,4}|\b[26]\d{8}\b|\d[\d .,]*\s*(f|fcfa|xaf|frs?|francs?)\b|"
                      r"\b(pin|otp|code|momo|mobile money|orange money|transf|envoy|send|pay|pai|gagn|won|prize|visa|bourse|scholarship|recrut|job|emploi|loan|pr[êe]t|invest|bonus|cadeau|promo)\b")
 _pending: dict[int, tuple[float, str, str]] = {}  # chat -> (when, message waiting for more, sender known so far)
+_prefs: dict[int, str] = {}  # chat -> language chosen with /language
+
+MORE = {
+    "en": {"help": "<b>What I can do</b>\n• Forward me any message that feels off, or send screenshots. I tell you what it is, why, and what to do.\n"
+                   "• Under an answer, tell me what you already did (paid, gave a code) and I give you the steps for that.\n"
+                   "• /alerts the latest public alerts\n• /radar what is going round this week\n• /privacy how I treat your data\n• /language switch between English and French\n• /about what CheckAm is",
+           "about": "<b>CheckAm</b> protects people in Cameroon from scams before they lose money. I compare what you send with real scam reports, public alerts and genuine operator messages, "
+                    "and I explain every answer. Free, no sign-up, in English and French, and I understand Pidgin.\nOpen source: github.com/kadian-arch/checkam\nWebsite: checkam.me",
+           "privacy": "<b>Your privacy</b>\nI do not keep your phone number. Numbers in the messages you send are replaced by codes before anything is saved, codes and PINs you type are removed, "
+                      "and screenshots are never stored. The masked checks help spot scam campaigns and are kept in a compressed archive for up to 20 years, and I never share a message. "
+                      "To have a check removed, write to groundtruth.cm@gmail.com with its signed link.",
+           "alerts_title": "📣 Latest public alerts", "alerts_none": "There is no public alert right now.", "alerts_more": "All alerts and how to verify them:",
+           "radar_title": "📊 This week in Cameroon", "radar_line": "{c} messages checked, {f} flagged.", "radar_none": "Not enough checks this week to show a trend yet.",
+           "lang_now": "Language: English. I will answer in English.", "lang_hint": "Use /language to switch to French.",
+           "noted": "Thank you, noted.", "to_analyst": "Thank you. An analyst will look at this answer.", "sent_steps": "✅ Steps sent below",
+           "thanks_row": "✅ Thank you for your feedback", "waiting_hint": "(I am still waiting for the sender, or what the message asks, if you want me to look at it again.)",
+           "m_alerts": "📣 Latest alerts", "m_radar": "📊 This week", "m_privacy": "🔒 Privacy", "m_lang": "🌍 Français", "m_help": "❔ Help",
+           "unknown_cmd": "I do not know that command. /help shows what I can do."},
+    "fr": {"help": "<b>Ce que je sais faire</b>\n• Transférez-moi tout message qui vous paraît louche, ou des captures d'écran. Je vous dis ce que c'est, pourquoi, et quoi faire.\n"
+                   "• Sous une réponse, dites-moi ce que vous avez déjà fait (payé, donné un code) et je vous donne les étapes pour ce cas.\n"
+                   "• /alerts les dernières alertes publiques\n• /radar ce qui circule cette semaine\n• /privacy comment je traite vos données\n• /language passer de l'anglais au français\n• /about ce qu'est CheckAm",
+           "about": "<b>CheckAm</b> protège les gens au Cameroun des arnaques avant qu'ils ne perdent de l'argent. Je compare ce que vous envoyez à de vrais signalements, aux alertes publiques et à de vrais messages d'opérateurs, "
+                    "et j'explique chaque réponse. Gratuit, sans inscription, en français et en anglais, et je comprends le pidgin.\nCode ouvert : github.com/kadian-arch/checkam\nSite : checkam.me",
+           "privacy": "<b>Votre vie privée</b>\nJe ne garde pas votre numéro. Les numéros des messages que vous envoyez sont remplacés par des codes avant toute sauvegarde, les codes et PIN que vous tapez sont supprimés, "
+                      "et les captures d'écran ne sont jamais conservées. Les vérifications masquées aident à repérer les campagnes d'arnaque et sont gardées dans une archive compressée jusqu'à 20 ans, et je ne partage jamais un message. "
+                      "Pour faire supprimer une vérification, écrivez à groundtruth.cm@gmail.com avec son lien signé.",
+           "alerts_title": "📣 Dernières alertes publiques", "alerts_none": "Il n'y a pas d'alerte publique pour le moment.", "alerts_more": "Toutes les alertes et comment les vérifier :",
+           "radar_title": "📊 Cette semaine au Cameroun", "radar_line": "{c} messages vérifiés, {f} signalés.", "radar_none": "Pas assez de vérifications cette semaine pour montrer une tendance.",
+           "lang_now": "Langue : français. Je répondrai en français.", "lang_hint": "Utilisez /language pour passer à l'anglais.",
+           "noted": "Merci, c'est noté.", "to_analyst": "Merci. Un analyste va regarder cette réponse.", "sent_steps": "✅ Étapes envoyées ci-dessous",
+           "thanks_row": "✅ Merci pour votre retour", "waiting_hint": "(J'attends toujours l'expéditeur, ou ce que le message demande, si vous voulez que je le regarde à nouveau.)",
+           "m_alerts": "📣 Dernières alertes", "m_radar": "📊 Cette semaine", "m_privacy": "🔒 Vie privée", "m_lang": "🌍 English", "m_help": "❔ Aide",
+           "unknown_cmd": "Je ne connais pas cette commande. /help montre ce que je sais faire."},
+}
+for _lang_code, _extra in MORE.items():
+    TEXT[_lang_code].update(_extra)
 
 
 def enabled() -> bool:
@@ -68,11 +106,53 @@ def _lang(code: str) -> str:
     return "fr" if (code or "").lower().startswith("fr") else "en"
 
 
+def _ui(chat_id: int, code: str) -> str:
+    """The language chosen with /language, else the one the phone is set to."""
+    return _prefs.get(chat_id) or _lang(code)
+
+
+def menu(ui: str) -> list:
+    t = TEXT[ui]
+    return [[{"text": t["m_alerts"], "callback_data": "m:alerts"}, {"text": t["m_radar"], "callback_data": "m:radar"}],
+            [{"text": t["m_privacy"], "callback_data": "m:privacy"}, {"text": t["m_lang"], "callback_data": "m:lang"}]]
+
+
+def _alerts_text(ui: str) -> str:
+    from . import store
+    t = TEXT[ui]
+    items = store.alerts(3, display=True)
+    if not items:
+        return t["alerts_none"]
+    lines = [f"<b>{t['alerts_title']}</b>"]
+    for a in items:
+        title = (a.get("title_fr") if ui == "fr" and a.get("title_fr") else a.get("title")) or ""
+        lines.append(f"• {html.escape(title, quote=False)} <i>({(a.get('created') or '')[:10]})</i>")
+    lines.append(f"{t['alerts_more']} {SITE}/alerts")
+    return "\n".join(lines)
+
+
+def _radar_text(ui: str) -> str:
+    from . import advice, store
+    t = TEXT[ui]
+    r = store.radar(7)
+    if not r.get("checks"):
+        return f"<b>{t['radar_title']}</b>\n{t['radar_none']}"
+    lines = [f"<b>{t['radar_title']}</b>", t["radar_line"].format(c=r["checks"], f=r["flagged"])]
+    for row in r.get("top", [])[:4]:
+        meta = advice.SCHEMES.get(row["scheme"])
+        lines.append(f"• {html.escape(meta[2 if ui == 'fr' else 1] if meta else row['scheme'], quote=False)}: {row['n']}")
+    return "\n".join(lines)
+
+
 def _call(method: str, **body) -> dict:
     try:
-        return _client.post(f"{API}/{method}", json=body).json()
+        out = _client.post(f"{API}/{method}", json=body).json()
     except (httpx.HTTPError, ValueError):
+        print(f"telegram {method}: no answer", file=sys.stderr, flush=True)
         return {}
+    if not out.get("ok"):
+        print(f"telegram {method} refused: {out.get('description')}", file=sys.stderr, flush=True)  # visible in the host's logs
+    return out
 
 
 def _send(chat_id: int, text: str, buttons: list | None = None) -> int | None:
@@ -162,6 +242,31 @@ def wants_check(msg: dict, text: str) -> bool:
     return kind == "check"
 
 
+QUESTION_OPENERS = re.compile(r"(?i)^\W*(how|what|why|who|when|where|are|is|do|does|can|could|would|should|hi|hello|hey|salut|bonjour|thanks?|thank|merci|ok|okay|"
+                              r"comment|quoi|pourquoi|qui|quand|[ou]u|peux|peut|est-ce)\b")
+ANSWER = re.compile(r"(?i)\b(ask(?:s|ed|ing)?|demand\w*|wants?|told|said|send|sent|money|argent|code|pin|otp|call\w*|appel\w*|link|lien|click\w*|open\w*|nothing|rien|yes|no|oui|non|nobody|"
+                    r"personne|friend|ami|stranger|inconnu|number|num[ée]ro|demande|veut)\b")
+FRESH = re.compile(r"(?i)https?://|www\.|\d[\d .,]{3,}|[*#]\d{2,4}")
+
+
+def follow_up_kind(text: str, known_sender: str) -> str:
+    """What a reply means while the agents are waiting for an answer: the sender they asked for, an answer to their questions,
+    a new message to check, or just conversation (which must never be checked as if it were the message)."""
+    t = text.strip()
+    n = len(t.split())
+    if re.fullmatch(r"(?i)\W*(yes|no|oui|non|nothing|rien|nobody|personne)\W*", t):
+        return "answer"  # a plain yes or no answers the questions asked
+    if agents.GREETING.match(t) or (QUESTION_OPENERS.match(t) and not (n >= 6 and ANSWER.search(t))) or (t.endswith("?") and n <= 8):
+        return "chat"
+    if not known_sender and (re.fullmatch(r"[+\d\s().-]{6,20}", t) or (n <= 3 and not ANSWER.search(t) and re.fullmatch(r"[\w .&'’-]{2,40}", t))):
+        return "sender"
+    if n >= 25 or (FRESH.search(t) and n >= 8):
+        return "new"
+    if ANSWER.search(t):
+        return "answer"
+    return "chat"
+
+
 def _progress(chat_id: int, message_id: int | None, lang: str):
     seen, last = set(), [0.0]
 
@@ -199,10 +304,11 @@ def _check(chat_id: int, ui: str, text: str, photo_id: str | list[str], sender: 
         _edit(chat_id, mid, TEXT[lang]["error"])
 
 
-def _chat(chat_id: int, ui: str, text: str) -> None:
+def _chat(chat_id: int, ui: str, text: str, waiting: bool = False) -> None:
     _call("sendChatAction", chat_id=chat_id, action="typing")
     lang = "fr" if agents._guess_lang(text) == "fr" else ui
-    _send(chat_id, html.escape(assistant.reply(text, lang) or TEXT[lang]["start"], quote=False))
+    body = html.escape(assistant.reply(text, lang) or TEXT[lang]["start"], quote=False)
+    _send(chat_id, body + (f"\n\n<i>{TEXT[lang]['waiting_hint']}</i>" if waiting else ""))
 
 
 ALBUM_WAIT = 1.5  # seconds: Telegram delivers an album as one update per photo, a moment apart
@@ -235,40 +341,101 @@ def _album_done(key: tuple[int, str], ui: str) -> None:
     _check(chat_id, ui, album["text"], [fid for _, fid in sorted(album["shots"])])
 
 
+def _mark(cq: dict, drop_prefix: str, new_row: list) -> None:
+    """Replace the pressed row of buttons with a line that says it worked, so a press is never silent."""
+    msg = cq.get("message") or {}
+    rows = ((msg.get("reply_markup") or {}).get("inline_keyboard")) or []
+    kept = [r for r in rows if not any(str(b.get("callback_data", "")).startswith(drop_prefix) for b in r)]
+    if len(kept) == len(rows) or not msg.get("message_id"):
+        return
+    _call("editMessageReplyMarkup", chat_id=(msg.get("chat") or {}).get("id"), message_id=msg["message_id"], reply_markup={"inline_keyboard": kept + [new_row]})
+
+
 def _callback(cq: dict) -> None:
-    """A press on one of the answer's buttons: what to do after what you already did, or whether the answer was right."""
+    """A press on a button: the menu, what to do after what you already did, or whether the answer was right.
+    Every press is answered on screen, even when something goes wrong."""
     from . import advice, store
+    qid = cq.get("id")
     chat_id = ((cq.get("message") or {}).get("chat") or {}).get("id")
-    ui = _lang((cq.get("from") or {}).get("language_code", ""))
+    ui = _ui(chat_id or 0, (cq.get("from") or {}).get("language_code", ""))
     t = TEXT[ui]
-    m = re.fullmatch(r"([af]):([a-z_]+):(C-[0-9a-f]{8})", cq.get("data") or "")
+    m = re.fullmatch(r"([afm]):([a-z_]+)(?::(C-[0-9a-f]{8}))?", cq.get("data") or "")
     if not chat_id or not m:
-        _call("answerCallbackQuery", callback_query_id=cq.get("id"))
+        _call("answerCallbackQuery", callback_query_id=qid)
         return
     ok, _ = security.allowed(f"tgcb:{chat_id}", "default")
     if not ok:
-        _call("answerCallbackQuery", callback_query_id=cq.get("id"))
+        _call("answerCallbackQuery", callback_query_id=qid, text="…")
         return
     kind, what, check_id = m.groups()
-    row = store.get_check(check_id)
-    if not row:
-        _call("answerCallbackQuery", callback_query_id=cq.get("id"), text=t["gone"])
+    if kind == "m":
+        _call("answerCallbackQuery", callback_query_id=qid)
+        if what == "alerts":
+            _send(chat_id, _alerts_text(ui))
+        elif what == "radar":
+            _send(chat_id, _radar_text(ui))
+        elif what == "privacy":
+            _send(chat_id, t["privacy"])
+        elif what == "help":
+            _send(chat_id, t["help"], menu(ui))
+        elif what == "lang":
+            _prefs[chat_id] = "en" if ui == "fr" else "fr"
+            _send(chat_id, TEXT[_prefs[chat_id]]["lang_now"], menu(_prefs[chat_id]))
         return
-    lang = row.get("language") if row.get("language") in TEXT else ui
+    row = store.get_check(check_id) if check_id else None
+    lang = row.get("language") if row and row.get("language") in TEXT else ui
     t = TEXT[lang]
     if kind == "a" and what in advice.ACTED:
-        steps = advice.after_action(what, [row.get("operator") or ""], lang)
-        _call("answerCallbackQuery", callback_query_id=cq.get("id"))
+        # the steps go out even when the saved check is gone: what to do after paying never depends on the record
+        steps = advice.after_action(what, [(row or {}).get("operator") or ""], lang)
+        _call("answerCallbackQuery", callback_query_id=qid, text=t["noted"])
         _send(chat_id, f"<b>{html.escape(t['after_title'].format(did=t['did'].get(what, what)), quote=False)}</b>\n" + "\n".join(f"✅ {html.escape(x, quote=False)}" for x in steps))
+        _mark(cq, "a:", [{"text": t["sent_steps"], "callback_data": "m:noop"}])
     elif kind == "f" and what in ("right", "wrong"):
-        if what == "wrong":
+        if what == "wrong" and row:
             store.add_flag(check_id, "", "via Telegram: the person says this answer is wrong")
-        _call("answerCallbackQuery", callback_query_id=cq.get("id"), text=t["thanks"])
+        _call("answerCallbackQuery", callback_query_id=qid, text=t["to_analyst"] if what == "wrong" else t["noted"], show_alert=(what == "wrong"))
+        _mark(cq, "f:", [{"text": t["thanks_row"], "callback_data": "m:noop"}])
     else:
-        _call("answerCallbackQuery", callback_query_id=cq.get("id"))
+        _call("answerCallbackQuery", callback_query_id=qid)
 
 
 def handle(update: dict) -> None:
+    try:
+        _handle(update)
+    except Exception:
+        traceback.print_exc()  # a failure is logged, never raised: Telegram would only send the same update again
+
+
+def _command(chat_id: int, ui: str, text: str) -> bool:
+    """The bot's own commands. Returns True when the text was one of them."""
+    cmd = re.match(r"^/(\w+)(?:@\w+)?", text)
+    if not cmd:
+        return False
+    name = cmd.group(1).lower()
+    t = TEXT[ui]
+    if name in ("start", "help"):
+        _send(chat_id, t["start"] if name == "start" else t["help"], menu(ui))
+    elif name == "about":
+        _send(chat_id, t["about"], menu(ui))
+    elif name == "privacy":
+        _send(chat_id, t["privacy"])
+    elif name == "alerts":
+        _send(chat_id, _alerts_text(ui))
+    elif name == "radar":
+        _send(chat_id, _radar_text(ui))
+    elif name == "language":
+        arg = text.split(None, 1)[1].strip().lower()[:2] if len(text.split(None, 1)) > 1 else ""
+        _prefs[chat_id] = arg if arg in ("en", "fr") else ("en" if ui == "fr" else "fr")
+        _send(chat_id, TEXT[_prefs[chat_id]]["lang_now"], menu(_prefs[chat_id]))
+    elif name == "check":
+        return False
+    else:
+        _send(chat_id, t["unknown_cmd"])
+    return True
+
+
+def _handle(update: dict) -> None:
     if update.get("callback_query"):
         _callback(update["callback_query"])
         return
@@ -276,7 +443,7 @@ def handle(update: dict) -> None:
     chat_id = (msg.get("chat") or {}).get("id")
     if not chat_id:
         return
-    ui = _lang((msg.get("from") or {}).get("language_code", ""))
+    ui = _ui(chat_id, (msg.get("from") or {}).get("language_code", ""))
     text = (msg.get("text") or msg.get("caption") or "")[:4000]
     if (msg.get("chat") or {}).get("type") in ("group", "supergroup"):
         # in a group the bot speaks only when someone calls it: a mention, a reply to it, or /check
@@ -289,6 +456,8 @@ def handle(update: dict) -> None:
         if target:  # "@checkam_bot" in reply to a suspicious message: check that message
             msg, text = target, (target.get("text") or target.get("caption") or "")[:4000]
         text = re.sub(rf"(?i)@{re.escape(me)}|^/check\S*", "", text).strip()
+    if text.startswith("/") and not text.startswith("/check") and _command(chat_id, ui, text):
+        return
     if text.startswith("/check"):
         text = re.sub(r"^/check(@\w+)?", "", text).strip()  # "/check <message>" works anywhere
         if not text and not msg.get("photo"):
@@ -305,25 +474,31 @@ def handle(update: dict) -> None:
         _album_add(chat_id, ui, msg, text)
         return
     photo_id = msg["photo"][-1]["file_id"] if msg.get("photo") else ""
-    if text.startswith("/start") or text.startswith("/help") or (not text and not photo_id):
-        _send(chat_id, TEXT[ui]["start"])
+    if not text and not photo_id:
+        _send(chat_id, TEXT[ui]["start"], menu(ui))
         return
-    # a reply right after the agents' questions answers them: a bare name or number is the sender,
-    # anything longer is what the person adds, checked together with the message
-    waiting = _pending.pop(chat_id, None)
-    if waiting and time.monotonic() - waiting[0] < 900 and not photo_id and "forward_origin" not in msg and len(text.split()) < 40:
+    # a reply right after the agents' questions is judged first: the sender they asked for, an answer, a new message,
+    # or just conversation, which is answered as conversation and never checked as if it were the message
+    waiting = _pending.get(chat_id)
+    if waiting and time.monotonic() - waiting[0] >= 900:
+        _pending.pop(chat_id, None)
+        waiting = None
+    kind = follow_up_kind(text, waiting[2]) if waiting and not photo_id and "forward_origin" not in msg else None
+    if kind in ("sender", "answer"):
+        _pending.pop(chat_id, None)
         when, held, known = waiting
-        if not known and is_sender(text):
+        if kind == "sender":
             target, args = _check, (chat_id, ui, held, "", text.strip())
         else:
             more = f"{held}\n\n{TEXT['fr' if agents._guess_lang(held) == 'fr' else ui]['more']} {text.strip()})"
             target, args = _check, (chat_id, ui, more, "", known)
-    elif wants_check(msg, text):
+    elif kind == "new" or (kind is None and wants_check(msg, text)):
+        _pending.pop(chat_id, None)
         target, args = _check, (chat_id, ui, text, photo_id)
     else:
         ok, wait = security.allowed(f"tgchat:{chat_id}", "default")
         if ok:
-            threading.Thread(target=_chat, args=(chat_id, ui, text), daemon=True).start()
+            threading.Thread(target=_chat, args=(chat_id, ui, text, bool(waiting)), daemon=True).start()
         return
     ok, wait = security.allowed(f"tg:{chat_id}", "check")  # per chat, since every update comes from Telegram's own IPs
     if not ok:

@@ -88,7 +88,7 @@ def test_a_dry_run_changes_nothing_and_a_real_run_archives_then_deletes(admin, m
 
 def test_archives_past_their_time_are_deleted(monkeypatch, tmp_path):
     monkeypatch.setattr(retention, "archive_dir", lambda: tmp_path)
-    old, recent = tmp_path / "checks-2010-01.jsonl.gz", tmp_path / f"checks-{datetime.now(timezone.utc):%Y-%m}.jsonl.gz"
+    old, recent = tmp_path / "checks-1990-01.jsonl.gz", tmp_path / f"checks-{datetime.now(timezone.utc):%Y-%m}.jsonl.gz"
     for f in (old, recent):
         f.write_bytes(b"x")
     gone = retention._expire_archives(store.settings())

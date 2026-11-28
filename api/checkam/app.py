@@ -366,6 +366,20 @@ def checks(_: str = Depends(analyst)):
     return {"checks": store.recent_checks(100), "stats": store.check_stats()}
 
 
+@app.get("/analyst/numbers/{code}")
+def number_detail(code: str, _: str = Depends(analyst)):
+    """One number code and everything held about it: the dataset's record, the reports and public alerts that name it, and citizen checks."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", code):
+        raise HTTPException(400, "That is not a number code")
+    d = agents.data()
+    q = agents._q(code)
+    t = None
+    record = d.sql(f"SELECT phone_id, prefix, times_reported, times_in_alerts, top_scam_types, first_seen FROM {agents.DB}.scam_numbers WHERE phone_id = {q}", t, why="number record")
+    reports = d.sql(f"SELECT id, submitted_month, channel, scam_types, region FROM {agents.DB}.reports WHERE array_contains(phone_ids, {q})", t, why="reports naming the number")
+    alerts_ = d.sql(f"SELECT id, title, date_published, source FROM {agents.DB}.public_alerts WHERE array_contains(phone_ids, {q})", t, why="alerts naming the number")
+    return {"code": code, "record": record[0] if record else None, "reports": reports, "alerts": alerts_, "checks": store.checks_with_number(code)}
+
+
 @app.get("/analyst/checks/{check_id}")
 def check_detail(check_id: str, _: str = Depends(analyst)):
     """Everything held about one check: the saved record, the review flags on it, the signed answer and the agents' steps."""
