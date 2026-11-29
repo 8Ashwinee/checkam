@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, Fragment } from "react";
 import { api, type LoginResult } from "./api";
 import Logo from "./Logo";
 import TraceView from "./TraceView";
 
 const KEY = "checkam.analyst";
 type Session = { token: string; name: string; org: string; role: string };
-type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks" } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "check"; id: string };
+type Filter = { label: string; flagged?: boolean; scamType?: string; number?: string; operator?: string };
+type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" }
+  | { name: "check"; id: string } | { name: "number"; code: string } | { name: "alert"; id: string };
+type Go = (v: View) => void;
+// what each detail page belongs to in the left rail
+const PARENT: Record<string, string> = { dossier: "campaigns", check: "checks", number: "checks", alert: "alerts" };
 
 export default function Portal() {
   const [s, setS] = useState<Session | null>(() => {
@@ -127,30 +132,38 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
 }
 
 function Desk({ s, out }: { s: Session; out: () => void }) {
-  const [view, setView] = useState<View>({ name: "overview" });
+  // a stack of the pages visited: every record opens its own page and Back returns to the one before
+  const [stack, setStack] = useState<View[]>([{ name: "overview" }]);
+  const view = stack[stack.length - 1];
+  const go: Go = (v) => setStack((st) => [...st, v]);
+  const back = () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
   const [toast, setToast] = useState("");
   const say = (m: string) => { setToast(m); window.clearTimeout((say as unknown as { t?: number }).t); (say as unknown as { t?: number }).t = window.setTimeout(() => setToast(""), 8000); };
   const nav: [View["name"], string][] = [["overview", "Overview"], ["campaigns", "Campaigns"], ["checks", "Citizen checks"], ["memory", "Review & memory"], ["alerts", "Published alerts"], ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
   const guard = (p: Promise<any>) => p.catch((e) => { if (e.status === 401) out(); throw e; });
+  const here = PARENT[view.name] ?? view.name;
   return (
     <div className="desk">
       <aside className="rail">
         <a className="brand" href="/"><Logo /><span>Check<b>Am</b> <small>Intel</small></span></a>
         <nav>
           {nav.map(([k, label]) => (
-            <button key={k} className={view.name === k || (k === "campaigns" && view.name === "dossier") || (k === "checks" && view.name === "check") ? "on" : ""} onClick={() => setView({ name: k } as View)}>{label}</button>
+            <button key={k} className={here === k ? "on" : ""} onClick={() => setStack([{ name: k } as View])}>{label}</button>
           ))}
         </nav>
         <div className="who"><b>{s.name}</b><span>{s.org}</span><button className="link small" onClick={out}>Sign out</button></div>
       </aside>
       <main className="pane">
-        {view.name === "overview" && <Overview token={s.token} guard={guard} open={(id) => setView({ name: "dossier", id })} />}
-        {view.name === "campaigns" && <Campaigns token={s.token} guard={guard} open={(id) => setView({ name: "dossier", id })} />}
-        {view.name === "dossier" && <Dossier token={s.token} guard={guard} id={view.id} back={() => setView({ name: "campaigns" })} />}
-        {view.name === "checks" && <Checks token={s.token} guard={guard} open={(id) => setView({ name: "check", id })} />}
-        {view.name === "check" && <CheckDetail token={s.token} guard={guard} id={view.id} say={say} back={() => setView({ name: "checks" })} openCampaign={(id) => setView({ name: "dossier", id })} />}
-        {view.name === "memory" && <Memory token={s.token} guard={guard} say={say} open={(id) => setView({ name: "check", id })} />}
-        {view.name === "alerts" && <PublishedAlerts />}
+        {stack.length > 1 && view.name !== "dossier" && view.name !== "check" && <button className="link back" onClick={back}>← Back</button>}
+        {view.name === "overview" && <Overview token={s.token} guard={guard} go={go} />}
+        {view.name === "campaigns" && <Campaigns token={s.token} guard={guard} open={(id) => go({ name: "dossier", id })} />}
+        {view.name === "dossier" && <Dossier token={s.token} guard={guard} id={view.id} back={back} go={go} />}
+        {view.name === "checks" && <Checks token={s.token} guard={guard} go={go} filter={view.filter} clear={() => setStack((st) => [...st.slice(0, -1), { name: "checks" }])} />}
+        {view.name === "check" && <CheckDetail token={s.token} guard={guard} id={view.id} say={say} back={back} go={go} />}
+        {view.name === "number" && <NumberDetail token={s.token} guard={guard} code={view.code} go={go} />}
+        {view.name === "memory" && <Memory token={s.token} guard={guard} say={say} open={(id) => go({ name: "check", id })} />}
+        {view.name === "alerts" && <PublishedAlerts go={go} />}
+        {view.name === "alert" && <AlertDetail id={view.id} go={go} />}
         {view.name === "admin" && s.role === "admin" && <AdminView token={s.token} guard={guard} notify={say} />}
       </main>
       {toast && <div className="toast" role="status" aria-live="polite"><span>{toast}</span><button className="link" onClick={() => setToast("")} aria-label="Dismiss">×</button></div>}
@@ -158,11 +171,22 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
   );
 }
 
+// a small helper: a record that opens on click or Enter, and is announced as a button
+const press = (fn: () => void) => ({ tabIndex: 0, role: "button" as const, onClick: fn, onKeyDown: (e: React.KeyboardEvent) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); fn(); } } });
+
+// every field of a record, for rows that expand in place
+function FieldList({ rec }: { rec: Record<string, any> }) {
+  return <dl className="detail-grid">{Object.entries(rec).filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => (
+    <div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd>{Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v)}</dd></div>
+  ))}</dl>;
+}
+
 type G = (p: Promise<any>) => Promise<any>;
 const VERDICTS = ["scam", "suspicious", "cant_tell", "looks_genuine"] as const;
 const VLABEL: Record<string, string> = { scam: "Scam", suspicious: "Be careful", cant_tell: "Can't tell", looks_genuine: "Genuine" };
 
-function Overview({ token, guard, open }: { token: string; guard: G; open: (id: string) => void }) {
+function Overview({ token, guard, go }: { token: string; guard: G; go: Go }) {
+  const open = (id: string) => go({ name: "dossier", id });
   const [st, setSt] = useState<any>(null);
   const [camps, setCamps] = useState<any[]>([]);
   // operator view first proposed by Chelsey in her FraudLens 360 mock-up
@@ -191,11 +215,11 @@ function Overview({ token, guard, open }: { token: string; guard: G; open: (id: 
         ))}
       </div>
       <div className="kpis">
-        <Kpi label="Citizen checks" value={st.total} />
-        <Kpi label="FCFA kept from scammers" value={st.kept_fcfa} sub="amounts in messages flagged before money moved" tone="safe" />
-        <Kpi label="Flagged as scam or risky" value={flagged} sub={st.total ? `${Math.round((100 * flagged) / st.total)}% of checks` : ""} tone="danger" />
-        <Kpi label="Active campaigns" value={camps.length} sub={`${camps.filter((c) => c.citizen_checks).length} fed by citizen checks`} tone="signal" />
-        <Kpi label="Alerts published" value={st.alerts} tone="safe" />
+        <Kpi label="Citizen checks" value={st.total} onOpen={() => go({ name: "checks", filter: op ? { label: `Checks from ${op}`, operator: op } : undefined })} />
+        <Kpi label="FCFA kept from scammers" value={st.kept_fcfa} sub="amounts in messages flagged before money moved" tone="safe" onOpen={() => go({ name: "checks", filter: { label: "Flagged checks", flagged: true, operator: op || undefined } })} />
+        <Kpi label="Flagged as scam or risky" value={flagged} sub={st.total ? `${Math.round((100 * flagged) / st.total)}% of checks` : ""} tone="danger" onOpen={() => go({ name: "checks", filter: { label: "Flagged checks", flagged: true, operator: op || undefined } })} />
+        <Kpi label="Active campaigns" value={camps.length} sub={`${camps.filter((c) => c.citizen_checks).length} fed by citizen checks`} tone="signal" onOpen={() => go({ name: "campaigns" })} />
+        <Kpi label="Alerts published" value={st.alerts} tone="safe" onOpen={() => go({ name: "alerts" })} />
       </div>
       <div className="cards">
         <section className="card wide">
@@ -219,7 +243,7 @@ function Overview({ token, guard, open }: { token: string; guard: G; open: (id: 
           <h3>Latest flagged checks</h3>
           {st.flagged?.length ? (
             <ul className="feed">{st.flagged.map((f: any) => (
-              <li key={f.id} className={f.verdict}>
+              <li key={f.id} className={`${f.verdict} clickable`} title="Open this check" {...press(() => go({ name: "check", id: f.id }))}>
                 <span className={`chip v-${f.verdict}`}>{f.verdict === "scam" ? "Scam" : "Risky"}</span>
                 <p>{f.masked_text.slice(0, 110)}</p>
                 <small>{(f.operator || "other").toUpperCase()} · {f.created.slice(5, 16).replace("T", " ")}{f.amount_fcfa ? ` · ${f.amount_fcfa.toLocaleString()} FCFA` : ""}</small>
@@ -229,11 +253,11 @@ function Overview({ token, guard, open }: { token: string; guard: G; open: (id: 
         </section>
         <section className="card">
           <h3>Most reported numbers <small>(codes, never real numbers)</small></h3>
-          <Bars rows={st.top_numbers} mono />
+          <Bars rows={st.top_numbers} mono onOpen={(k) => go({ name: "number", code: k })} />
         </section>
         <section className="card">
           <h3>Scam types in flagged checks</h3>
-          <Bars rows={st.top_types.map((r: any) => ({ ...r, key: r.key.replace(/_/g, " ") }))} />
+          <Bars rows={st.top_types.map((r: any) => ({ ...r, raw: r.key, key: r.key.replace(/_/g, " ") }))} onOpen={(_, r) => go({ name: "checks", filter: { label: `Flagged checks of type ${r.key}`, flagged: true, scamType: r.raw } })} />
         </section>
         <section className="card wide">
           <h3>Campaigns to look at first</h3>
@@ -246,8 +270,9 @@ function Overview({ token, guard, open }: { token: string; guard: G; open: (id: 
 
 const OPS: [string, string][] = [["", "All operators"], ["mtn", "MTN"], ["orange", "Orange"], ["camtel", "Camtel"], ["other", "Other"]];
 
-function Kpi({ label, value, sub, tone }: { label: string; value: any; sub?: string; tone?: string }) {
-  return <div className={`kpi ${tone ?? ""}`}><span>{label}</span><b>{typeof value === "number" ? value.toLocaleString() : value}</b>{sub && <small>{sub}</small>}</div>;
+function Kpi({ label, value, sub, tone, onOpen }: { label: string; value: any; sub?: string; tone?: string; onOpen?: () => void }) {
+  const body = <><span>{label}</span><b>{typeof value === "number" ? value.toLocaleString() : value}</b>{sub && <small>{sub}</small>}</>;
+  return onOpen ? <div className={`kpi clickable ${tone ?? ""}`} title={`Open: ${label}`} {...press(onOpen)}>{body}</div> : <div className={`kpi ${tone ?? ""}`}>{body}</div>;
 }
 
 function DayBars({ days }: { days: [string, Record<string, number>][] }) {
@@ -287,10 +312,13 @@ function Stack({ counts }: { counts: Record<string, number> }) {
   );
 }
 
-function Bars({ rows, mono }: { rows: { key: string; n: number }[]; mono?: boolean }) {
+function Bars({ rows, mono, onOpen }: { rows: { key: string; n: number }[]; mono?: boolean; onOpen?: (key: string, row: any) => void }) {
   if (!rows?.length) return <p className="muted small">Nothing yet.</p>;
   const max = Math.max(...rows.map((r) => r.n));
-  return <ul className="bars">{rows.map((r) => <li key={r.key}><span className={mono ? "mono" : ""}>{r.key}</span><i style={{ width: `${(100 * r.n) / max}%` }} /><b>{r.n}</b></li>)}</ul>;
+  return <ul className="bars">{rows.map((r) => (
+    <li key={r.key} className={onOpen ? "clickable" : ""} title={onOpen ? "Open the records behind this" : undefined} {...(onOpen ? press(() => onOpen(r.key, r)) : {})}>
+      <span className={mono ? "mono" : ""}>{r.key}</span><i style={{ width: `${(100 * r.n) / max}%` }} /><b>{r.n}</b></li>
+  ))}</ul>;
 }
 
 function CampTable({ camps, open }: { camps: any[]; open: (id: string) => void }) {
@@ -300,7 +328,7 @@ function CampTable({ camps, open }: { camps: any[]; open: (id: string) => void }
       <thead><tr><th>Records</th><th>Citizen checks</th><th>Signals</th><th>Numbers</th><th>Scam types</th><th>Last seen</th><th /></tr></thead>
       <tbody>
         {camps.map((c) => (
-          <tr key={c.id} onClick={() => open(c.id)}>
+          <tr key={c.id} className="clickable" title="Open this campaign" {...press(() => open(c.id))}>
             <td><b>{c.size}</b> <small className="muted">{Object.entries(c.kinds).map(([k, v]) => `${v} ${k}`).join(" · ")}</small></td>
             <td>{c.citizen_checks ? <span className="chip signal">{c.citizen_checks}</span> : "–"}</td>
             <td>{c.signals.join(", ")}</td>
@@ -326,13 +354,14 @@ function Campaigns({ token, guard, open }: { token: string; guard: G; open: (id:
   );
 }
 
-function Dossier({ token, guard, id, back }: { token: string; guard: G; id: string; back: () => void }) {
+function Dossier({ token, guard, id, back, go }: { token: string; guard: G; id: string; back: () => void; go: Go }) {
+  const [openMember, setOpenMember] = useState<string | null>(null);
   const [d, setD] = useState<any>(null);
   const [alert, setAlert] = useState<any>(null);
   const [done, setDone] = useState<any>(null);
   const [err, setErr] = useState("");
   useEffect(() => { guard(api.dossier(token, id)).then((x) => { setD(x); setAlert(x.alert); }).catch(() => {}); }, [id]);
-  if (!d) return <><button className="link" onClick={back}>← Campaigns</button><p className="muted">The agents are investigating this campaign: pulling the records, checking every link, writing the dossier…</p></>;
+  if (!d) return <><button className="link" onClick={back}>← Back</button><p className="muted">The agents are investigating this campaign: pulling the records, checking every link, writing the dossier…</p></>;
   const publish = async () => {
     setErr("");
     try {
@@ -343,7 +372,7 @@ function Dossier({ token, guard, id, back }: { token: string; guard: G; id: stri
   };
   return (
     <>
-      <button className="link" onClick={back}>← Campaigns</button>
+      <button className="link" onClick={back}>← Back</button>
       <header className="pane-head"><h1>{d.name}</h1><p>{d.summary}</p>{d.how_it_works && <p className="muted">{d.how_it_works}</p>}</header>
       <div className="kpis">
         <Kpi label="Linked records" value={d.facts.members} />
@@ -362,15 +391,23 @@ function Dossier({ token, guard, id, back }: { token: string; guard: G; id: stri
           <h3>Members</h3>
           <table className="tbl">
             <thead><tr><th>Kind</th><th>Id</th><th>What it says</th><th>Source</th></tr></thead>
-            <tbody>{d.members.map((m: any) => (
-              <tr key={m.id}><td><span className={`chip ${m.kind}`}>{m.kind}</span></td><td className="mono">{m.id}</td><td>{m.text}</td>
-                <td>{m.url ? <a href={m.url} target="_blank" rel="noreferrer">{m.outlet}</a> : m.region || m.date || "–"}</td></tr>
-            ))}</tbody>
+            <tbody>{d.members.map((m: any) => {
+              const isCheck = /^C-[0-9a-f]{8}$/.test(String(m.id));
+              const expanded = openMember === m.id;
+              return (
+                <Fragment key={m.id}>
+                  <tr className="clickable" title={isCheck ? "Open this check" : "Show everything held about this record"} {...press(() => (isCheck ? go({ name: "check", id: m.id }) : setOpenMember(expanded ? null : m.id)))}>
+                    <td><span className={`chip ${m.kind}`}>{m.kind}</span></td><td className="mono">{m.id}</td><td>{m.text}</td>
+                    <td>{m.url ? <a href={m.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{m.outlet}</a> : m.region || m.date || "–"}</td></tr>
+                  {expanded && <tr className="expand"><td colSpan={4}><FieldList rec={m} /></td></tr>}
+                </Fragment>
+              );
+            })}</tbody>
           </table>
         </section>
         <section className="card">
           <h3>Numbers involved</h3>
-          <ul className="bars plain">{d.numbers.map((n: any) => <li key={n.phone_id}><span className="mono">{n.phone_id}</span><b>{n.times_reported ?? 0} reports · {n.times_in_alerts ?? 0} alerts</b></li>)}</ul>
+          <ul className="bars plain">{d.numbers.map((n: any) => <li key={n.phone_id} className="clickable" title="Open everything held about this number" {...press(() => go({ name: "number", code: n.phone_id }))}><span className="mono">{n.phone_id}</span><b>{n.times_reported ?? 0} reports · {n.times_in_alerts ?? 0} alerts</b></li>)}</ul>
         </section>
         <section className="card">
           <h3>Recommended actions</h3>
@@ -406,21 +443,29 @@ function Dossier({ token, guard, id, back }: { token: string; guard: G; id: stri
   );
 }
 
-function Checks({ token, guard, open }: { token: string; guard: G; open: (id: string) => void }) {
+function Checks({ token, guard, go, filter, clear }: { token: string; guard: G; go: Go; filter?: Filter; clear: () => void }) {
   const [rows, setRows] = useState<any[] | null>(null);
   useEffect(() => { guard(api.checks(token)).then((r) => setRows(r.checks)).catch(() => {}); }, [token]);
+  const shown = useMemo(() => (rows ?? []).filter((c) =>
+    (!filter?.flagged || c.verdict === "scam" || c.verdict === "suspicious")
+    && (!filter?.scamType || (c.scam_types ?? []).includes(filter.scamType) || c.scheme === filter.scamType)
+    && (!filter?.number || (c.numbers ?? []).includes(filter.number))
+    && (!filter?.operator || (c.operator || "other") === filter.operator)), [rows, filter]);
   return (
     <>
-      <header className="pane-head"><h1>Citizen checks</h1><p className="muted">Stored without the person's number. Numbers inside messages appear only as codes. Click a check to see everything held about it.</p></header>
+      <header className="pane-head"><h1>{filter?.label ?? "Citizen checks"}</h1><p className="muted">Stored without the person's number. Numbers inside messages appear only as codes. Click a check to see everything held about it, a number to see its history, or a campaign to open it.</p>
+        {filter && <p className="small"><span className="chip signal">{shown.length} shown</span> <button className="link" onClick={clear}>Show all checks</button></p>}</header>
       <section className="card wide flat">
-        {!rows ? <p className="muted">Loading…</p> : (
+        {!rows ? <p className="muted">Loading…</p> : shown.length === 0 ? <p className="muted">No check matches.</p> : (
           <div className="tbl-wrap">
             <table className="tbl">
               <thead><tr><th>When</th><th>Verdict</th><th>Message (masked)</th><th>Numbers</th><th>Campaign</th><th /></tr></thead>
-              <tbody>{rows.map((c) => (
-                <tr key={c.id} tabIndex={0} onClick={() => open(c.id)} onKeyDown={(e) => { if (e.key === "Enter") open(c.id); }} title="Open this check">
+              <tbody>{shown.map((c) => (
+                <tr key={c.id} className="clickable" {...press(() => go({ name: "check", id: c.id }))} title="Open this check">
                   <td className="mono">{c.created.slice(0, 16).replace("T", " ")}</td><td><span className={`chip v-${c.verdict}`}>{VLABEL[c.verdict]}</span></td>
-                  <td className="clip">{c.masked_text}</td><td className="mono">{c.numbers.join(" ") || "–"}</td><td className="mono">{c.campaign_id ? c.campaign_id.slice(-6) : "–"}</td>
+                  <td className="clip">{c.masked_text}</td>
+                  <td className="mono">{c.numbers.length ? c.numbers.map((n: string) => <button key={n} className="link mono" title="Open this number" onClick={(e) => { e.stopPropagation(); go({ name: "number", code: n }); }}>{n}</button>) : "–"}</td>
+                  <td className="mono">{c.campaign_id ? <button className="link mono" title="Open this campaign" onClick={(e) => { e.stopPropagation(); go({ name: "dossier", id: c.campaign_id }); }}>{c.campaign_id.slice(-6)}</button> : "–"}</td>
                   <td className="go">Open ›</td></tr>
               ))}</tbody>
             </table>
@@ -431,9 +476,45 @@ function Checks({ token, guard, open }: { token: string; guard: G; open: (id: st
   );
 }
 
+function NumberDetail({ token, guard, code, go }: { token: string; guard: G; code: string; go: Go }) {
+  const [d, setD] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setD(null); setFailed(false); guard(api.numberDetail(token, code)).then(setD).catch(() => setFailed(true)); }, [code]);
+  if (failed) return <p className="muted">Nothing could be loaded for this number.</p>;
+  if (!d) return <p className="muted">Loading…</p>;
+  const r = d.record;
+  return (
+    <>
+      <header className="pane-head"><h1>Number <span className="mono">{d.code}</span></h1><p className="muted">A code, never a real number. Everything CheckAm holds that mentions it.</p></header>
+      <div className="kpis">
+        <Kpi label="Reports naming it" value={d.reports.length} />
+        <Kpi label="Public alerts naming it" value={d.alerts.length} />
+        <Kpi label="Citizen checks" value={d.checks.length} tone="signal" />
+        <Kpi label="First seen" value={r?.first_seen ?? "–"} />
+        <Kpi label="Prefix" value={r?.prefix ?? "–"} />
+      </div>
+      <div className="cards">
+        {r && <section className="card wide"><h3>Dataset record</h3><FieldList rec={r} /></section>}
+        <section className="card wide"><h3>Citizen checks</h3>
+          {d.checks.length ? <ul className="adm-list">{d.checks.map((c: any) => (
+            <li key={c.id} className="clickable" title="Open this check" {...press(() => go({ name: "check", id: c.id }))}><span className="mono small">{c.created.slice(0, 16).replace("T", " ")}</span><span className="clip">{c.masked_text}</span><span className={`chip v-${c.verdict}`}>{VLABEL[c.verdict] ?? c.verdict}</span></li>
+          ))}</ul> : <p className="muted small">No citizen check mentions this number.</p>}
+        </section>
+        <section className="card"><h3>Reports</h3>
+          {d.reports.length ? <ul className="adm-list">{d.reports.map((x: any) => <li key={x.id}><span className="mono">{x.id}</span><span className="muted small">{[x.submitted_month, x.channel, x.region].filter(Boolean).join(" · ")}</span></li>)}</ul> : <p className="muted small">None.</p>}
+        </section>
+        <section className="card"><h3>Public alerts</h3>
+          {d.alerts.length ? <ul className="adm-list">{d.alerts.map((x: any) => <li key={x.id}><span>{x.title}</span><span className="muted small">{[x.source, x.date_published].filter(Boolean).join(" · ")}</span></li>)}</ul> : <p className="muted small">None.</p>}
+        </section>
+      </div>
+    </>
+  );
+}
+
 // people's "this looks wrong" waits here; what an analyst confirms becomes memory (Meterless H-MEM) and
 // later checks of similar messages recall it as evidence
 function Memory({ token, guard, say, open }: { token: string; guard: G; say: (m: string) => void; open: (id: string) => void }) {
+  const [openMem, setOpenMem] = useState<string | null>(null);
   const [flags, setFlags] = useState<any[] | null>(null);
   const [mem, setMem] = useState<{ health: any; memories: any[] } | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
@@ -480,8 +561,11 @@ function Memory({ token, guard, say, open }: { token: string; guard: G; say: (m:
             <table className="tbl static">
               <thead><tr><th>Kind</th><th>Verdict</th><th>Memory</th><th>What was learned</th><th>From</th></tr></thead>
               <tbody>{mem.memories.slice().reverse().map((m) => (
-                <tr key={m.id}><td>{m.kind}</td><td><span className={`chip v-${m.verdict}`}>{VLABEL[m.verdict] ?? m.verdict}</span></td>
-                  <td className="mono">{m.layer}</td><td className="clip">{m.content}</td><td className="mono small">{m.source}</td></tr>
+                <Fragment key={m.id}>
+                  <tr className="clickable" title="Show everything held about this memory" {...press(() => setOpenMem(openMem === m.id ? null : m.id))}><td>{m.kind}</td><td><span className={`chip v-${m.verdict}`}>{VLABEL[m.verdict] ?? m.verdict}</span></td>
+                    <td className="mono">{m.layer}</td><td className="clip">{m.content}</td><td className="mono small">{m.source}</td></tr>
+                  {openMem === m.id && <tr className="expand"><td colSpan={5}><FieldList rec={m} /></td></tr>}
+                </Fragment>
               ))}</tbody>
             </table>
           </div>
@@ -491,7 +575,8 @@ function Memory({ token, guard, say, open }: { token: string; guard: G; say: (m:
   );
 }
 
-function CheckDetail({ token, guard, id, say, back, openCampaign }: { token: string; guard: G; id: string; say: (m: string) => void; back: () => void; openCampaign: (id: string) => void }) {
+function CheckDetail({ token, guard, id, say, back, go }: { token: string; guard: G; id: string; say: (m: string) => void; back: () => void; go: Go }) {
+  const openCampaign = (cid: string) => go({ name: "dossier", id: cid });
   const [d, setD] = useState<any>(null);
   const [gone, setGone] = useState(false);
   const [note, setNote] = useState("");
@@ -512,7 +597,7 @@ function CheckDetail({ token, guard, id, say, back, openCampaign }: { token: str
     ["Kind of scam", c.scheme || (c.scam_types || []).join(", ") || "–"],
     ["Language", c.language || "–"], ["Arrived as", c.channel || "–"], ["Operator", c.operator || "–"],
     ["Amount (FCFA)", c.amount_fcfa ?? "–"],
-    ["Numbers (codes)", <span className="mono">{(c.numbers || []).join(" ") || "–"}</span>],
+    ["Numbers (codes)", (c.numbers || []).length ? <span className="mono">{c.numbers.map((n: string) => <button key={n} className="link mono" title="Open everything held about this number" onClick={() => go({ name: "number", code: n })}>{n}</button>)}</span> : "–"],
     ["Links", <span className="mono">{(c.links || []).join(" ") || "–"}</span>],
     ["Campaign", c.campaign_id ? <button className="link" onClick={() => openCampaign(c.campaign_id)}>Open campaign {String(c.campaign_id).slice(-6)} ›</button> : "–"],
   ];
@@ -552,16 +637,16 @@ function CheckDetail({ token, guard, id, say, back, openCampaign }: { token: str
   );
 }
 
-function PublishedAlerts() {
+function PublishedAlerts({ go }: { go: Go }) {
   const [rows, setRows] = useState<any[] | null>(null);
   useEffect(() => { api.alerts().then((r) => setRows(r.alerts)).catch(() => setRows([])); }, []);
   return (
     <>
-      <header className="pane-head"><h1>Published alerts</h1><p className="muted">Each alert carries an Ed25519 signature and a hash link to the alert before it. Anyone can verify one at /alerts/verify.</p></header>
+      <header className="pane-head"><h1>Published alerts</h1><p className="muted">Each alert carries an Ed25519 signature and a hash link to the alert before it. Anyone can verify one at /alerts/verify. Click an alert to see all of it.</p></header>
       <div className="cards">{rows?.map((a) => (
-        <section key={a.id} className="card">
+        <section key={a.id} className="card clickable" title="Open this alert" {...press(() => go({ name: "alert", id: a.id }))}>
           <h3>{a.title}</h3><p>{a.body_en}</p>
-          <p className="mono small">{a.id} · {a.created.slice(0, 16)} · by {a.published_by}</p>
+          <p className="mono small">{a.id} · {a.created.slice(0, 16)}</p>
           {a.signature && <p className="mono small sig">✓ signed {a.signature.slice(0, 24)}…</p>}
         </section>
       ))}</div>
@@ -569,6 +654,36 @@ function PublishedAlerts() {
   );
 }
 
+function AlertDetail({ id, go }: { id: string; go: Go }) {
+  const [a, setA] = useState<any>(null);
+  const [verdict, setVerdict] = useState<any>(null);
+  useEffect(() => {
+    api.alerts().then((r) => setA(r.alerts.find((x: any) => x.id === id) ?? false)).catch(() => setA(false));
+    fetch(`/alerts/verify/${id}`).then((r) => r.json()).then(setVerdict).catch(() => setVerdict(null));
+  }, [id]);
+  if (a === false) return <p className="muted">This alert is no longer on the public feed.</p>;
+  if (!a) return <p className="muted">Loading…</p>;
+  return (
+    <>
+      <header className="pane-head"><h1>{a.title}</h1>{a.title_fr && <p className="muted">{a.title_fr}</p>}</header>
+      <div className="cards">
+        <section className="card wide"><h3>English</h3><p>{a.body_en}</p></section>
+        {a.body_fr && <section className="card wide"><h3>Français</h3><p>{a.body_fr}</p></section>}
+        <section className="card wide"><h3>Record and proof</h3>
+          <dl className="detail-grid">
+            <div><dt>Id</dt><dd className="mono">{a.id}</dd></div><div><dt>Published</dt><dd className="mono">{a.created.slice(0, 16).replace("T", " ")}</dd></div>
+            <div><dt>Campaign</dt><dd>{a.campaign_id ? <button className="link mono" onClick={() => go({ name: "dossier", id: a.campaign_id })}>{String(a.campaign_id).slice(-6)} ›</button> : "–"}</dd></div>
+            <div><dt>Contract</dt><dd className="mono">{a.contract_id || "–"}</dd></div>
+            <div><dt>Hash</dt><dd className="mono">{a.hash || "–"}</dd></div><div><dt>Previous hash</dt><dd className="mono">{a.prev_hash || "–"}</dd></div>
+            <div><dt>Signature</dt><dd className="mono">{a.signature || "–"}</dd></div>
+            <div><dt>Verification</dt><dd>{verdict ? (verdict.valid === false ? <span className="error">Does not verify</span> : <span className="sig">✓ verifies</span>) : "–"}</dd></div>
+          </dl>
+          {(a.numbers || []).length > 0 && <p>Numbers: {a.numbers.map((n: string) => <button key={n} className="link mono" onClick={() => go({ name: "number", code: n })}>{n}</button>)}</p>}
+        </section>
+      </div>
+    </>
+  );
+}
 
 // The administrator desk: only an account with the admin role sees it, and the server checks the role again on every call.
 const SETTING_LABELS: [string, string, string][] = [

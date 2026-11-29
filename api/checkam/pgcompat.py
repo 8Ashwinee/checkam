@@ -18,6 +18,10 @@ TABLES: dict[str, tuple[list[str], list[str]]] = {
     "alert_i18n": (["alert_id", "title_fr"], ["alert_id"]),
     "alert_hidden": (["alert_id", "reason", "at", "by"], ["alert_id"]),
     "admin_2fa": (["email", "secret_enc", "enrolled_at", "last_step", "recovery"], ["email"]),
+    "flags": (["id", "created", "check_id", "verdict", "suggested", "note", "status", "reviewed_by"], ["id"]),
+    "alerts": (["id", "created", "published_by", "campaign_id", "title", "body_en", "body_fr", "body_pcm", "numbers", "status", "run_id", "contract_id", "prev_hash", "hash", "signature"], ["id"]),
+    "monthly_stats": (["month", "scheme", "verdict", "n"], ["month", "scheme", "verdict"]),
+    "admin_audit": (["id", "at", "who", "action", "detail"], ["id"]),
 }
 
 SCHEMA = """
@@ -80,6 +84,9 @@ class Row(dict):
         if isinstance(key, int):
             return list(self.values())[key]
         return dict.__getitem__(self, key)
+
+    def __iter__(self):  # unpacking a row gives its values, as with sqlite3.Row: `for verdict, n in rows`
+        return iter(self.values())
 
 
 def _row_factory(cursor):

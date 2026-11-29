@@ -32,7 +32,7 @@ limited to 5 tries a minute per address, and a session lasts 12 hours.
 | Record | Default | Then |
 |---|---|---|
 | Saved check (message with numbers as codes, verdict, kind of scam) | 24 months | Counted into anonymous monthly totals, written to a compressed archive, removed from the database and from the campaign graph |
-| Compressed archive (`checks-YYYY-MM.jsonl.gz`) | 72 months after the live period | Deleted |
+| Compressed archive (`checks-YYYY-MM.jsonl.gz`) | Up to 20 years after the live period | Deleted |
 | Cache of finished answers | 30 days | Deleted |
 | Review flags | Until an analyst reads them, then 24 months | Deleted |
 | Monthly totals | Kept | They keep the public counter correct |
@@ -61,3 +61,15 @@ the French title empty it is translated at publish time, and every day any alert
 
 `POST /forget` on the campaign engine (port 8790, local to the service) removes old citizen-check observations, the links
 from them and entities nothing refers to any more. The open dataset is never touched.
+
+## Backups and long-term data
+
+The masked checks are the project's long-term asset: they are kept live for 24 months, then in a compressed archive for up to 20 years (both periods can be changed by the administrator). A copy must also live somewhere other than the server.
+
+| What | How |
+|---|---|
+| Database, archive, campaign graph, analyst memory and signing key | `python api/scripts/backup_data.py <folder> <how many to keep>` writes one zip; copy it to a second place (another disk, a private cloud drive, or Huawei Cloud OBS) |
+| Case store in PostgreSQL | Use the cloud database's own automatic backups (for example RDS); the script then saves the files around it |
+| How often | Weekly at the start, daily once the service has real users |
+
+Shared cache and database: set `CHECKAM_REDIS_URL` (for example `redis://:password@host:6379/0`) to share repeat answers and request limits across instances, and `CHECKAM_DATABASE_URL` (for example `postgresql://user:password@host:5432/checkam`) to keep the case store in PostgreSQL. Both are optional. On Render, add them under Environment for the service and redeploy.

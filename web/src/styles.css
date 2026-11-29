@@ -585,3 +585,21 @@ a.primary, a.ghost { text-decoration: none; }
 .row > .grow { flex: 1 1 auto; min-width: min(100%, 220px); }
 .row > .file { justify-content: center; }
 img, svg, video, canvas { max-width: 100%; }
+
+/* dictation help: steps that fit the phone, with a way to try again */
+.voice-help { border: 1px solid var(--line-2); border-left: 3px solid var(--signal); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.voice-help b { color: var(--paper); font-size: 15px; }
+.voice-help p { margin: 0; color: var(--text); line-height: 1.5; font-size: 15px; overflow-wrap: anywhere; }
+.voice-help ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--text); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.voice-help-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.voice-help-actions .tool { flex: 0 1 auto; min-width: 120px; }
+@container console (max-width: 440px) { .tool.paste { flex: 0 0 auto; } .tool.paste span { display: none; } .seg { flex: 1 1 auto; } .seg button { flex: 1 1 auto; padding: 0 8px; } }
+
+/* records that open: a pointer, a clear hover and focus, and a Back link */
+.clickable { cursor: pointer; }
+tr.clickable:hover td, tr.clickable:focus-visible td { background: rgba(245, 165, 36, .07); }
+li.clickable:hover, li.clickable:focus-visible, .kpi.clickable:hover, .kpi.clickable:focus-visible, .card.clickable:hover, .card.clickable:focus-visible { border-color: var(--signal); background: rgba(245, 165, 36, .05); }
+.kpi.clickable, .card.clickable { transition: border-color .15s, background .15s; }
+tr.expand td { background: var(--ink-1); padding: 12px 16px; }
+button.back { margin: 0 0 12px; }
+td .link.mono, .detail-grid .link.mono { margin-right: 8px; }

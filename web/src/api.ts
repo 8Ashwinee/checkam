@@ -108,6 +108,7 @@ export const api = {
   adminRemoveAnalyst: (t: string, email: string) => call<any>("/admin/analysts/delete", { method: "POST", body: JSON.stringify({ email }) }, t),
   adminUpdateAnalyst: (t: string, body: Record<string, string>) => call<any>("/admin/analysts/update", { method: "POST", body: JSON.stringify(body) }, t),
   checkDetail: (t: string, id: string) => call<any>(`/analyst/checks/${id}`, {}, t),
+  numberDetail: (t: string, code: string) => call<any>(`/analyst/numbers/${encodeURIComponent(code)}`, {}, t),
   adminAlerts: (t: string) => call<{ alerts: any[]; show_days: number }>("/admin/alerts", {}, t),
   adminRetract: (t: string, id: string, reason: string) => call<any>(`/admin/alerts/${id}/retract`, { method: "POST", body: JSON.stringify({ reason }) }, t),
   adminRestore: (t: string, id: string) => call<any>(`/admin/alerts/${id}/restore`, { method: "POST" }, t),

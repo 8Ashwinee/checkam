@@ -17,6 +17,7 @@ function phase(l: TraceLine): number {
 import { fill, LANGS, pickLang, type Dict, type Lang } from "./i18n";
 import VerdictReport from "./VerdictReport";
 import Logo from "./Logo";
+import { askMic, env as deviceEnv, inApp, SPEECH_LANG, type Speech } from "./voice";
 
 // iPhones do not let a web app into the share sheet, so iPhone users share to Telegram and the bot instead
 const isIOS = typeof navigator !== "undefined" && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
@@ -103,7 +104,7 @@ export default function Site() {
       </header>
 
       <main>
-      {onPrivacy ? <PrivacyPage t={t} keep={stats?.retention?.keep_months ?? 24} archive={stats?.retention?.archive_months ?? 72} /> : (<>
+      {onPrivacy ? <PrivacyPage t={t} keep={stats?.retention?.keep_months ?? 24} archive={stats?.retention?.archive_months ?? 240} /> : (<>
         <Hero t={t} lang={lang} shared={shared} />
         <Stats t={t} stats={stats} />
         <RadarStrip t={t} radar={stats?.radar} />
@@ -150,7 +151,8 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
   const [ctx, setCtx] = useState<Context>({});
   const [listening, setListening] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState("");
-  const [speech, setSpeech] = useState<Lang>(lang);  // the language the person speaks, which may differ from the site's
+  const [speech, setSpeech] = useState<Speech>(lang);  // the language the person speaks, which may differ from the site's
+  const [voiceHelp, setVoiceHelp] = useState<"" | "blocked" | "inapp" | "service">("");
   const recog = useRef<{ stop: () => void } | null>(null);
   const top = useRef<HTMLElement>(null);
   const step = live.reduce((s, l) => Math.max(s, phase(l)), 0);
@@ -160,18 +162,23 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
   const early = gate ? (() => { try { return JSON.parse(gate.output_summary || "{}").verdict as string; } catch { return ""; } })() : "";
 
   // dictate the story in your own words: the browser turns speech into text, which is checked like a pasted message.
-  // Every way it can fail says so on screen, with what to do: a silent button is worse than no button
-  function dictate() {
+  // The microphone is asked for from the tap itself, so the browser shows its own prompt; every way it can fail says
+  // so on screen with the steps that fix it for this kind of phone: a silent button is worse than no button
+  async function dictate() {
     if (listening) { recog.current?.stop(); return; }
     setVoiceMsg("");
+    setVoiceHelp("");
+    if (inApp()) { setVoiceHelp("inapp"); return; }
     const R = (window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).SpeechRecognition
       ?? (window as unknown as { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition;
     if (!R) { setVoiceMsg(t.voice_unsupported); return; }
-    const begin = () => {
+    const mic = await askMic();
+    if (mic === "denied") { setVoiceHelp("blocked"); return; }
+    if (mic === "nomic") { setVoiceMsg(t.voice_nomic); return; }
     let heard = false;
     let failed = false;
     const r = new R();
-    r.lang = speech === "fr" ? "fr-FR" : "en-GB";
+    r.lang = SPEECH_LANG[speech];
     r.interimResults = false;
     r.continuous = false;
     r.onstart = () => setVoiceMsg(t.voice_listening);
@@ -182,28 +189,19 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
     r.onerror = (e: any) => {
       failed = true;
       const code = String(e?.error ?? "");
-      const msg = code === "not-allowed" || code === "service-not-allowed" ? t.voice_blocked
-        : code === "no-speech" ? t.voice_nospeech
-        : code === "audio-capture" ? t.voice_nomic
-        : code === "network" ? t.voice_network
-        : code === "aborted" ? "" : t.voice_failed;
-      setVoiceMsg(msg);
       setListening(false);
+      if (code === "not-allowed") { setVoiceHelp("blocked"); setVoiceMsg(""); return; }
+      if (code === "service-not-allowed") { setVoiceHelp("service"); setVoiceMsg(""); return; }
+      setVoiceMsg(code === "no-speech" ? t.voice_nospeech : code === "audio-capture" ? t.voice_nomic : code === "network" ? t.voice_network : code === "aborted" ? "" : t.voice_failed);
     };
     r.onend = () => {
       setListening(false);
       if (!heard && !failed) setVoiceMsg(t.voice_nospeech);
-      else if (heard) setVoiceMsg(t.voice_done);
+      else if (heard) setVoiceMsg(speech === "pcm" ? t.voice_pidgin_note : t.voice_done);
     };
     recog.current = r;
     setListening(true);
     try { r.start(); } catch { setListening(false); setVoiceMsg(t.voice_failed); }
-    };
-    // if the person already blocked the microphone for this site, say so at once instead of flashing and failing;
-    // otherwise the browser asks the first time and remembers the answer
-    const perms = (navigator as unknown as { permissions?: { query: (d: { name: string }) => Promise<{ state: string }> } }).permissions;
-    if (perms) perms.query({ name: "microphone" }).then((p) => (p.state === "denied" ? setVoiceMsg(t.voice_blocked) : begin())).catch(() => begin());
-    else begin();
   }
   const canDictate = typeof window !== "undefined" && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 
@@ -257,19 +255,31 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
         {/* the tools sit outside the label so a press never also clicks the text box, and they flow to the width they are given */}
         {(canPaste || canDictate) && (
           <div className="tools" role="group" aria-label={t.paste_label}>
-            {canPaste && <button type="button" className="tool" disabled={busy}
+            {canPaste && <button type="button" className="tool paste" disabled={busy} aria-label={t.paste_btn}
               onClick={() => { navigator.clipboard.readText().then((s) => s.trim() && setText(s.slice(0, 4000))).catch(() => setVoiceMsg(t.paste_blocked)); }}>
               <svg viewBox="0 0 24 24" aria-hidden><path d="M9 4h6v3H9z M7 5H5v15h14V5h-2" /></svg><span>{t.paste_btn}</span></button>}
             {canDictate && <button type="button" className={listening ? "tool mic on" : "tool mic"} disabled={busy} aria-pressed={listening}
-              onClick={() => dictate()}>
+              onClick={() => { void dictate(); }}>
               <svg viewBox="0 0 24 24" aria-hidden><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3" /></svg>
               <span>{listening ? t.voice_stop : t.voice_start}</span></button>}
             {canDictate && <div className="seg" role="radiogroup" aria-label={t.voice_language}>
-              {(["en", "fr"] as Lang[]).map((l) => (
+              {([["en", "EN"], ["fr", "FR"], ["pcm", t.voice_pidgin]] as [Speech, string][]).map(([l, label]) => (
                 <button key={l} type="button" role="radio" aria-checked={speech === l} className={speech === l ? "on" : ""} disabled={busy || listening}
-                  onClick={() => setSpeech(l)}>{l.toUpperCase()}</button>
+                  onClick={() => setSpeech(l)}>{label}</button>
               ))}
             </div>}
+          </div>
+        )}
+        {voiceHelp && (
+          <div className="voice-help" role="alert">
+            <b>{voiceHelp === "blocked" ? t.voice_blocked_title : voiceHelp === "inapp" ? t.voice_inapp_title : t.voice_service_title}</b>
+            {voiceHelp === "blocked"
+              ? <ol>{(deviceEnv() === "ios" ? t.voice_steps_ios : deviceEnv() === "android" ? t.voice_steps_android : t.voice_steps_desktop).map((x: string, k: number) => <li key={k}>{x}</li>)}</ol>
+              : <p>{voiceHelp === "inapp" ? t.voice_inapp : t.voice_service}</p>}
+            <div className="voice-help-actions">
+              <button type="button" className="tool" onClick={() => { setVoiceHelp(""); void dictate(); }}>{t.voice_retry}</button>
+              <button type="button" className="tool" onClick={() => setVoiceHelp("")}>{t.voice_close}</button>
+            </div>
           </div>
         )}
         {(voiceMsg || !canDictate) && <p className="voice-msg" role="status" aria-live="polite">{voiceMsg || t.voice_hint}</p>}
@@ -409,7 +419,7 @@ function PrivacyPage({ t, keep, archive }: { t: Dict; keep: number; archive: num
       {parts.map((n) => (
         <div key={n}>
           <h2>{t[`privacy_h${n}` as keyof Dict] as string}</h2>
-          <p>{fill((n === 4 && archive === 0 ? t.privacy_p4_none : t[`privacy_p${n}` as keyof Dict]) as string, { keep, archive })}</p>
+          <p>{fill((n === 4 && archive === 0 ? t.privacy_p4_none : t[`privacy_p${n}` as keyof Dict]) as string, { keep, archive, years: Math.round(archive / 12) })}</p>
         </div>
       ))}
       <p><a className="ghost" href="/">{t.privacy_back}</a></p>

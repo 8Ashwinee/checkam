@@ -362,8 +362,8 @@ def all_alerts_for_admin() -> list[dict]:
 
 
 # ---------- retention and administration ----------
-DEFAULTS = {"check_keep_days": 730, "archive_keep_days": 2190, "answer_keep_days": 30, "alert_show_days": 90}
-BOUNDS = {"check_keep_days": (30, 3650), "archive_keep_days": (0, 3650), "answer_keep_days": (1, 365), "alert_show_days": (7, 3650)}
+DEFAULTS = {"check_keep_days": 730, "archive_keep_days": 7300, "answer_keep_days": 30, "alert_show_days": 90}
+BOUNDS = {"check_keep_days": (30, 3650), "archive_keep_days": (0, 10950), "answer_keep_days": (1, 365), "alert_show_days": (7, 3650)}
 
 
 def settings() -> dict:

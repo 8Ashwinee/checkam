@@ -63,6 +63,24 @@ NEGATED_FR = re.compile(r"(?i)(?:\bne\s+(?:\w+\s+){0,2}|\bn['’])$")
 NEGATED = re.compile(r"(?i)(do not|don'?t|dont|never|ne\s+\w+\s+pas|n'\w+\s+pas|jamais|ne partagez|not|no one|nobody|personne)\W+(?:\w+\W+){0,3}$")
 # the only routes a real operator promotion uses: USSD codes, short codes, the official app
 OFFICIAL_ROUTE = re.compile(r"(?i)[*#]\d{2,4}(?:\*\d+)*\*?#|\b(?:dial|composez|tape[rz]?)\b[^.\n]{0,20}\b\d{3,4}\b|\b(?:new )?momo ?app\b|\bmy ?mtn\b|\bmax it\b|\borange money app\b|\bsend \w+ (?:to|au) \d{3,4}\b|\benvoyez \w+ au \d{3,4}\b")
+# a notice that something was already bought, recharged or activated is the confirmation of what the reader did. A bonus that
+# comes with the bundle is part of the purchase, not a windfall: only words of winning or claiming make it a promise
+COMPLETED = re.compile(r"(?i)\byou (?:have |'ve )?(?:just |successfully )?(?:bought|purchased|recharged|topped up|activated|subscribed|renewed|paid)\b"
+                       r"|\b(?:has|have) been (?:activated|credited|debited|processed|renewed|confirmed)\b"
+                       r"|\b(?:purchase|payment|recharge|activation|subscription|transaction)\s+(?:was |is )?(?:successful|confirmed|completed)\b"
+                       r"|\bbundle (?:purchase )?(?:successful|activated)\b"
+                       r"|\bvous avez (?:bien )?(?:achet|recharg|souscrit|activ|pay|renouvel)\w*"
+                       r"|\ba (?:bien )?[ée]t[ée] (?:activ|cr[ée]dit|d[ée]bit|trait|renouvel|confirm)\w*"
+                       r"|\b(?:achat|paiement|recharge|activation|souscription|transaction)\s+(?:r[ée]ussie?|confirm[ée]e?|effectu[ée]e?)\b"
+                       r"|\bvotre (?:forfait|souscription)\b[^.]{0,60}(?:activ|confirm)\w*")
+WINNING = re.compile(r"(?i)congratulations|f[ée]licitations|you (?:have )?won|vous avez gagn|winner|gagnant|s[ée]lectionn|selected|lottery|loterie|prize|\bprix\b|\bclaim\b|r[ée]clam|"
+                     r"entitled|avez droit|eligible|gagnez|win \d|jackpot|tirage|\bdraw\b")
+
+
+def completed_purchase(text: str) -> bool:
+    return bool(COMPLETED.search(text)) and not WINNING.search(text)
+
+
 # unearned windfalls: prizes, gifts, grants, mass recruitment, easy returns
 PROMISE = re.compile(r"(?i)\bclaim (?:your|the) (?:prize|gift|reward|gain|bonus)\b|\br[ée]clam\w* (?:votre|le) (?:gain|prix|cadeau)\b|\b(congratulations|f[ée]licitations|you (?:have )?won|vous avez gagn|winner|gagnant|s[ée]lectionn[ée]|selected|free (?:data|money|gift)|gratuit|cadeau|gift|"
                      r"subvention|grant|subsidy|aide financi|financement|recrutement|recruitment|recrute|recruiting|stages? r[ée]mun[ée]r|paid internship|offres? d'emploi|"
@@ -478,6 +496,8 @@ def intake(text: str, trace: Trace, image: tuple[str, str] | None = None, sender
     # notices do not (hundreds of posts, a free mailbox, a fee, a private number, a link to follow)
     windfall = staked or bool(FREE_CASH.search(facts["text"])) or bool(PROMISE.search(RECRUITING.sub(" ", facts["text"])))
     out["windfall"] = bool(windfall)  # a prize, gift, grant or free money: not a job notice
+    if completed_purchase(facts["text"]):
+        out["promise"] = out["windfall"] = False  # "you bought 500 MB, 100 MB bonus included" confirms a purchase, it promises nothing
     if out["promise"] and not windfall and advice.announcement(facts["text"]) and not announcement_bait(out):
         out["promise"] = False
     trace.log("Intake", "facts", input=f"{len(facts['text'])} chars via {channel}",
@@ -1407,7 +1427,7 @@ def arbitrate(case: Case, trace: Trace) -> None:
     elif official_only and not any(f.tool == "official_route" for f in case.findings):
         case.findings.append(Finding(_fid(), "official_route", L(case, "Everything it asks you to do goes through official channels: a code you dial yourself, a short number or the official app",
                                        "Tout ce qu'il vous demande passe par les canaux officiels : un code que vous composez vous-même, un numéro court ou l'application officielle"),
-                                     "genuine", "medium", [{"table": "message", "id": "route", "detail": OFFICIAL_ROUTE.search(case.facts["text"]).group(0)}],
+                                     "genuine", "strong" if completed_purchase(case.facts["text"]) else "medium", [{"table": "message", "id": "route", "detail": OFFICIAL_ROUTE.search(case.facts["text"]).group(0)}],
                                      status="accepted"))
 
 def critique(case: Case, trace: Trace) -> list[dict]:
