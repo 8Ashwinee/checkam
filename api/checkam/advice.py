@@ -30,7 +30,7 @@ SCHEMES = {
                    "someone after your PIN or account", "quelqu'un qui veut votre code ou votre compte"),
     "prize": (r"gagn|won|winner|prize|lottery|loterie|tombola|raffle|jackpot|lot |cadeau|gift|promo|f[ée]licitations|congratulations|anniversaire|tirage|fake_prize_promo",
               "a fake prize", "un faux gain"),
-    "seller": (r"livraison|delivery|colis|parcel|douane|customs|seller|vendeur|commande|order|fake_seller_delivery", "a fake seller or delivery", "un faux vendeur ou une fausse livraison"),
+    "seller": (r"seller|vendeur|commande|order|boutique|\bshop\b|annonce|marketplace|jumia|iphone|occasion|second[- ]hand|billets?|tickets?|fake_seller_delivery", "a fake seller or shop", "un faux vendeur ou une fausse boutique"),
     "family": (r"maman|papa|tonton|tata|ma ch[ée]rie|mon fr[èe]re|ma s[œo]e?ur|hospital|h[ôo]pital|accident(?!al)s?|urgence|emergency|stuck|bloqu[ée]e? [àa]|border|fronti[èe]re|"
                r"phone is (?:almost )?(?:off|dead)|batterie|family_emergency|hacked_account_money", "a fake emergency from someone you know",
                "une fausse urgence d'un proche"),
@@ -51,6 +51,8 @@ SCHEMES = {
                "a fake rental or housing deposit", "un faux loyer ou une fausse caution"),
     "charity": (r"donat|\bdons?\b|orphelin|orphan|charity|church building|aide humanitaire|cagnotte|fundrais|sick child|enfant malade|help (?:us )?(?:build|rebuild)|aidez[- ]nous",
                 "a fake charity appeal", "un faux appel aux dons"),
+    "parcel": (r"livraison|delivery|colis|parcel|package|douane|customs|\bdhl\b|fedex|\bups\b|chronopost|colissimo|re-?delivery|tracking (?:number|code)|num[ée]ro de suivi",
+               "a parcel held for a fee", "un colis retenu contre des frais"),
     "fake_page": (r"fake_social_profile|fake_document|fake (?:page|profile|account|communiqu[ée]|memo)|faux (?:profil|compte|communiqu[ée])|fausse page",
                   "a fake page or document using a known name", "une fausse page ou un faux document au nom d'une personne ou d'une marque connue"),
 }
@@ -110,6 +112,10 @@ LINES = {
                "Gardez les messages comme preuve, parlez-en à une personne de confiance, et signalez-le au commissariat ou à la brigade de gendarmerie la plus proche"),
         "dont": [("Do not pay: paying once brings more demands", "Ne payez pas : payer une fois amène d'autres demandes"),
                  ("Do not send more photos or personal details", "N'envoyez plus de photos ni d'informations personnelles")]},
+    "parcel": {
+        "do": ("Track the parcel yourself on the carrier's own website, with the tracking number you were given when it was sent. A real carrier never asks for a fee through a link or a mobile money number",
+               "Suivez le colis vous-même sur le site du transporteur, avec le numéro de suivi qu'on vous a donné à l'envoi. Un vrai transporteur ne demande jamais de frais par un lien ou un numéro mobile money"),
+        "dont": [("Do not pay customs or delivery fees to a mobile money number or through a link", "Ne payez pas de frais de douane ou de livraison à un numéro mobile money ni par un lien")]},
     "rental": {
         "do": ("Visit the place yourself and meet the owner in person, with a witness, before you pay anything", "Visitez le logement vous-même et rencontrez le propriétaire en personne, avec un témoin, avant de payer quoi que ce soit"),
         "dont": [("Do not pay rent or a deposit by mobile money before you have seen the place and signed a contract", "Ne payez ni loyer ni caution par mobile money avant d'avoir vu le logement et signé un contrat")]},
@@ -145,6 +151,8 @@ ASK_LINES = {
     "send_money": ("Do not send any money", "N'envoyez pas d'argent"),
 }
 WARN_OTHERS = ("Warn the people who may have received it too", "Prévenez les personnes qui ont pu le recevoir aussi")
+TREAT_AS_SCAM = ("Do not follow its instructions. If you want to check, use the official source, with a number or site you find yourself",
+                "Ne suivez pas ses instructions. Pour vérifier, passez par la source officielle, avec un numéro ou un site que vous trouvez vous-même")
 NOT_YET = ("Do not act on it yet. Check with the official source first, using a number or site you find yourself",
            "N'agissez pas encore. Vérifiez d'abord auprès de la source officielle, avec un numéro ou un site que vous trouvez vous-même")
 
@@ -157,7 +165,8 @@ NAMING_HINTS = {
     "family": r"new number|nouveau num[ée]ro|changed my number|chang[ée] de num[ée]ro|phone (?:don )?spoil|\bna me\b|t[ée]l[ée]phone (?:est )?(?:cass[ée]|perdu)|lost my phone|\buncle\b|\btonton\b",
     "exam": r"(?:questions?|papers?|sujets?|[ée]preuves?)\W+(?:\w+\W+){0,3}(?:leaked|fuit[ée]s?|d'avance)|\bgce\b|probatoire|baccalaur[ée]at|\bbepc\b",
     "credential": r"\bpuk\b|sim (?:card|swap)|votre sim|carte sim",
-    "seller": r"\bdhl\b|fedex|\bups\b|chronopost|colissimo|stockage|storage fee|re-?delivery|reschedule|frais de (?:douane|livraison|stockage)|delivery fee|colis (?:est )?bloqu[ée]|parcel (?:is )?(?:held|blocked)",
+    "parcel": r"\bdhl\b|fedex|\bups\b|chronopost|colissimo|stockage|storage fee|re-?delivery|reschedule|frais de (?:douane|livraison|stockage)|delivery fee|colis (?:est )?bloqu[ée]|parcel (?:is )?(?:held|blocked)",
+    "seller": r"pay (?:in )?advance|avance|acompte|deposit before|paiement (?:d'avance|avant)|cheap(?:er)? than|moins cher",
     "reversal": r"mauvais num[ée]ro|\bfloat\b|rends-?moi|rendez-?moi|garde le reste|keep the rest",
 }
 
@@ -171,13 +180,14 @@ SCHEME_GUIDE = {
     "reversal": "'money sent by mistake' or a fake credit receipt, asking you to send money back or cash",
     "credential": "someone after your PIN, OTP, password, SIM or account (fake bank, operator, agent or customer service)",
     "prize": "a fake prize, lottery, raffle, gift or promotion",
-    "seller": "a fake seller, delivery, parcel or customs or storage fee",
+    "seller": "a fake online seller or shop: something you pay for in advance and never receive",
     "family": "a fake emergency or request from a relative or friend (new number, hospital, stranded)",
     "romance": "a romance or relationship story that leads to money or a parcel (soldier, doctor abroad)",
     "extortion": "blackmail or threats (intimate photos, kidnapping)",
     "official": "someone posing as police, tax, court, immigration or another official",
     "advance_fee": "a fee demanded before a payout that fits none of the others",
     "phishing": "a link made to steal your login",
+    "parcel": "a parcel or delivery said to be held until a customs or delivery fee is paid",
     "rental": "a house, room or rental deposit scam",
     "charity": "a fake charity or donation appeal",
     "fake_page": "a fake page, account or document using a known name",
@@ -329,7 +339,7 @@ def steps(verdict: str, scheme: str | None, facts: dict, lang: str, route: str =
     elif fit and plan.get("do"):
         do.append(plan["do"][i])
     else:
-        do.append(NOT_YET[i])  # no kind the text supports: what is true for every scam, nothing written for a different one
+        do.append(NOT_YET[i] if verdict == "suspicious" else TREAT_AS_SCAM[i])  # no kind the text supports: what is true for every scam, nothing written for a different one
     money_scheme = fit and scheme in ("reversal", "credential")  # the operator's balance line fits money that may have moved
     if brand and money_scheme:
         do.append(OPERATOR[brand][lang if lang in ("en", "fr") else "en"])

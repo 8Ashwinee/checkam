@@ -1,3 +1,4 @@
+import Contribute from "./Contribute";
 import { useState } from "react";
 import { api, type Card, type Evidence } from "./api";
 import { fill, type Dict } from "./i18n";
@@ -135,6 +136,7 @@ export default function VerdictReport({ card, t, onAgain, askSender, followUp }:
         {card.receipt && <a className="ghost" href={new URL(card.receipt.url).pathname} target="_blank" rel="noopener">{t.signed_answer}</a>}
         <button className="primary inline" onClick={onAgain}>{t.check_another}</button>
       </footer>
+      {card.check_id && <Contribute t={t} checkId={card.check_id} />}
       {card.check_id && (
         <div className="flag">
           {flagged ? <p className="muted small">{t.flag_thanks}</p> : !flagOpen ? (

@@ -8,11 +8,12 @@ import threading
 from fastapi.exceptions import RequestValidationError
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import agents, config, dossier, ledger, retention, security, seed, store, telegram, totp
+from .timeline import Timeline
+from . import agents, config, dossier, ledger, privacy, retention, security, seed, store, telegram, totp
 from .adapters import memory, nvidia, scout, world
 from .adapters.data import data
 
@@ -30,14 +31,14 @@ app.add_middleware(security.Compress)
 
 @app.on_event("startup")
 def _startup():
-    if config.env("CHECKAM_ADMIN_EMAIL") and config.env("CHECKAM_ADMIN_PASSWORD"):
+    if config.env("CHECKAM_ADMIN_EMAIL") and len(config.env("CHECKAM_ADMIN_PASSWORD") or "") >= 12:
         store.add_analyst(config.env("CHECKAM_ADMIN_EMAIL"), config.env("CHECKAM_ADMIN_PASSWORD"), "Administrator", "CheckAm", role="admin")
     if config.env("CHECKAM_ADMIN_EMAIL") and config.flag("CHECKAM_ADMIN_RESET_2FA", False):
         store.twofa_clear(config.env("CHECKAM_ADMIN_EMAIL"))  # remove the variable again after signing in and setting up a new phone
-    if config.env("CHECKAM_JUDGE_EMAIL"):
+    if config.env("CHECKAM_JUDGE_EMAIL") and len(config.env("CHECKAM_JUDGE_PASSWORD") or "") >= 12:
         store.add_analyst(config.env("CHECKAM_JUDGE_EMAIL"), config.env("CHECKAM_JUDGE_PASSWORD"), "Judge analyst", "Open Agent Hackathon")
     def warm():
-        from .trace import Trace
+        from .trace import Trace, public_line
         agents._scam_messages(Trace(echo=False))  # data session open and the meaning vectors on their way first
         if config.flag("CHECKAM_SEED_ON_START", True):
             seed.run()
@@ -143,7 +144,7 @@ def _stream(run):
 
     def work():
         try:
-            card = run(lambda line: q.put(("step", line)))
+            card = run(lambda line: q.put(("step", public_line(line))))
             q.put(("card", card))
         except Exception as e:  # the stream must always end with something the app can show
             import logging
@@ -342,10 +343,16 @@ def campaign(campaign_id: str, _: str = Depends(analyst)):
     return dossier.investigate(campaign_id)
 
 
+def scope(email: str) -> str:
+    """The operator an account is limited to, or "" for everyone's view."""
+    return store.analyst_operator(email)
+
+
 @app.get("/analyst/stats")
-def stats(operator: str = "", _: str = Depends(analyst)):
+def stats(operator: str = "", email: str = Depends(analyst)):
     w = world.health() or {}
-    return {**store.analytics(operator=operator.lower()), "world": {"observations": w.get("observations"), "entities": w.get("entities"), "edges": w.get("edges")},
+    operator = scope(email) or operator.lower()  # an operator account always sees its own operator, whatever it asks for
+    return {**store.analytics(operator=operator), "world": {"observations": w.get("observations"), "entities": w.get("entities"), "edges": w.get("edges")},
             "data_backend": data().mode}
 
 
@@ -362,12 +369,74 @@ def public_stats():
 
 
 @app.get("/analyst/checks")
-def checks(_: str = Depends(analyst)):
-    return {"checks": store.recent_checks(100), "stats": store.check_stats()}
+def checks(email: str = Depends(analyst)):
+    return {"checks": store.checks_in_scope(scope(email), 100), "stats": store.check_stats()}
+
+
+class WatchIn(BaseModel):
+    kind: str = Field(pattern=r"^(number|link)$")
+    code: str = Field(min_length=3, max_length=120, pattern=r"^[A-Za-z0-9_.:/-]+$")
+    status: str = Field(max_length=20)
+    note: str = Field("", max_length=500)
+    operator: str = Field("", max_length=20)
+
+
+@app.get("/analyst/watchlist")
+def watchlist(email: str = Depends(analyst)):
+    """The fraud team's case files: a status and a note per number or link, each with how often CheckAm has seen it."""
+    op = scope(email)
+    out = []
+    for w in store.watch_list(op):
+        rows = store.checks_with_number(w["code"]) if w["kind"] == "number" else store.checks_with_link(w["code"])
+        if op:
+            rows = [r for r in rows if (store.get_check(r["id"]) or {}).get("operator") == op]
+        tl = Timeline.of([r["created"] for r in rows])
+        out.append({**w, "checks": len(rows), "first_seen": tl.first_seen.isoformat() if tl.first_seen else None, "recent_7d": tl.recent(7)})
+    return {"watchlist": out, "statuses": list(store.WATCH_STATUS), "operator": op}
+
+
+@app.post("/analyst/watchlist")
+def watchlist_set(body: WatchIn, email: str = Depends(analyst)):
+    op = scope(email) or body.operator.lower()
+    try:
+        row = store.watch_set(body.kind, body.code, op, body.status, body.note, email)
+    except ValueError:
+        raise HTTPException(400, "Unknown status")
+    store.admin_log(email, "watch_" + body.status, f"{body.kind} {body.code}")
+    return {"ok": True, "watch": row}
+
+
+class LookupIn(BaseModel):
+    number: str = Field(min_length=6, max_length=30)
+
+
+@app.post("/analyst/lookup")
+def lookup(body: LookupIn, email: str = Depends(analyst)):
+    """A real number typed by the fraud team: it is turned into CheckAm's code here and never stored, and the history of that code is
+    returned. This is how an operator, who knows the real numbers, uses a database that only holds codes."""
+    ex = privacy.extract(body.number)
+    code = next((n["code"] for n in ex["numbers"] if n.get("code")), None)
+    if not code:
+        raise HTTPException(400, "That does not look like a Cameroon phone number")
+    return number_detail(code, email)
+
+
+@app.get("/analyst/watchlist/export")
+def watchlist_export(email: str = Depends(analyst)):
+    """The case files as CSV, for the operator's own systems."""
+    import csv
+    import io
+    rows = watchlist(email)["watchlist"]
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["kind", "code", "operator", "status", "note", "checks", "first_seen", "last_7_days", "updated", "updated_by"])
+    for r in rows:
+        w.writerow([r["kind"], r["code"], r["operator"], r["status"], r["note"], r["checks"], r["first_seen"] or "", r["recent_7d"], r["updated"], r["updated_by"]])
+    return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=checkam-watchlist.csv"})
 
 
 @app.get("/analyst/numbers/{code}")
-def number_detail(code: str, _: str = Depends(analyst)):
+def number_detail(code: str, email: str = Depends(analyst)):
     """One number code and everything held about it: the dataset's record, the reports and public alerts that name it, and citizen checks."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", code):
         raise HTTPException(400, "That is not a number code")
@@ -377,14 +446,17 @@ def number_detail(code: str, _: str = Depends(analyst)):
     record = d.sql(f"SELECT phone_id, prefix, times_reported, times_in_alerts, top_scam_types, first_seen FROM {agents.DB}.scam_numbers WHERE phone_id = {q}", t, why="number record")
     reports = d.sql(f"SELECT id, submitted_month, channel, scam_types, region FROM {agents.DB}.reports WHERE array_contains(phone_ids, {q})", t, why="reports naming the number")
     alerts_ = d.sql(f"SELECT id, title, date_published, source FROM {agents.DB}.public_alerts WHERE array_contains(phone_ids, {q})", t, why="alerts naming the number")
-    return {"code": code, "record": record[0] if record else None, "reports": reports, "alerts": alerts_, "checks": store.checks_with_number(code)}
+    mine = store.checks_with_number(code)
+    if scope(email):
+        mine = [c for c in mine if (store.get_check(c["id"]) or {}).get("operator") == scope(email)]
+    return {"code": code, "record": record[0] if record else None, "reports": reports, "alerts": alerts_, "checks": mine}
 
 
 @app.get("/analyst/checks/{check_id}")
-def check_detail(check_id: str, _: str = Depends(analyst)):
+def check_detail(check_id: str, email: str = Depends(analyst)):
     """Everything held about one check: the saved record, the review flags on it, the signed answer and the agents' steps."""
     c = store.check_detail(check_id)
-    if not c:
+    if not c or (scope(email) and (c.get("operator") or "other") != scope(email)):
         raise HTTPException(404, "No such check")
     p = config.LOG_DIR / f"trace-{c['run_id']}.jsonl" if c.get("run_id") and str(c["run_id"]).isalnum() else None
     trace = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()] if p and p.exists() else []
@@ -441,6 +513,29 @@ def flag(check_id: str, body: FlagIn):
     if not row:
         raise HTTPException(404, "Unknown check")
     return {"ok": True, "flag": row["id"]}
+
+
+class ContributeIn(BaseModel):
+    agree: bool = False
+    label: str = Field("not_sure", max_length=20)
+
+
+@app.post("/checks/{check_id}/contribute")
+def contribute(check_id: str, body: ContributeIn):
+    """'You may use this message to improve CheckAm.' It needs the person's yes, and a real check; what they say it was is kept
+    beside it for the honest evaluation. It changes no answer."""
+    if not re.fullmatch(r"C-[0-9a-f]{8}", check_id) or body.label not in ("scam", "genuine", "not_sure"):
+        raise HTTPException(400, "Unknown check or label")
+    if not body.agree:
+        raise HTTPException(400, "The person has not agreed")
+    if not store.add_contribution(check_id, body.label):
+        raise HTTPException(404, "Unknown check")
+    return {"ok": True}
+
+
+@app.get("/analyst/contributions")
+def contributions_list(_: str = Depends(analyst)):
+    return {"contributions": store.contributions()}
 
 
 @app.get("/analyst/flags")
@@ -579,6 +674,7 @@ class NewAnalyst(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     org: str = Field("", max_length=80)
     password: str = Field(min_length=12, max_length=200)
+    role: str = Field("analyst", pattern=r"^(analyst|operator)$")
 
 
 @app.get("/admin/analysts")
@@ -591,8 +687,8 @@ def admin_add_analyst(body: NewAnalyst, who: str = Depends(admin)):
     """New accounts are analysts. The administrator account comes only from the host's secrets."""
     if store.analyst_role(body.email):
         raise HTTPException(409, "That email already has an account")
-    store.add_analyst(body.email, body.password, body.name.strip(), body.org.strip(), role="analyst")
-    store.admin_log(who, "add_analyst", body.email.lower())
+    store.add_analyst(body.email, body.password, body.name.strip(), body.org.strip(), role=body.role)
+    store.admin_log(who, "add_" + body.role, body.email.lower())
     return {"ok": True}
 
 
@@ -692,11 +788,15 @@ def receipt_match(rid: str, body: Match):
 
 
 @app.get("/traces/{run_id}")
-def get_trace(run_id: str):
+def get_trace(run_id: str, authorization: str = Header(default="")):
+    """The steps of one run. Everyone sees what happened and how long it took; analysts, signed in, see every detail."""
     p = config.LOG_DIR / f"trace-{run_id}.jsonl"
     if not run_id.isalnum() or not p.exists():
         raise HTTPException(404, "No such run")
-    return {"run_id": run_id, "lines": [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()]}
+    lines = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()]
+    if not store.read_token(authorization.removeprefix("Bearer ").strip()):
+        lines = [public_line(x) for x in lines]
+    return {"run_id": run_id, "lines": lines}
 
 
 WEB = config.ROOT / "web" / "dist"

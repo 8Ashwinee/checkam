@@ -10,7 +10,8 @@
   --paper: #eef1f6;
   --text: #d9dfe8;
   --muted: #8693a6;
-  --faint: #5d6a7e;
+  --faint: #8593a8;
+  --focus: #f5a524;
   --signal: #f5a524;
   --signal-ink: #1d1203;
   --danger: #ff6a3d;
@@ -360,7 +361,8 @@ section > h2 { font: 500 clamp(32px, 4vw, 48px)/1.05 var(--display); letter-spac
   --paper: #0f1620;
   --text: #27313e;
   --muted: #586373;
-  --faint: #8a93a0;
+  --faint: #5b6573;
+  --focus: #8a5200;
   --signal: #f5a524;
   --signal-ink: #1d1203;
   --danger: #c93c12;
@@ -500,7 +502,7 @@ a.primary, a.ghost { text-decoration: none; }
 .chip-btn.rec { background: var(--danger, #d64545); color: #fff; }
 .voice-msg { margin: 6px 0 10px; font-size: 0.9rem; opacity: 0.9; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.file:focus-within, .chip-btn:focus-visible, .chip:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--signal, #f5a623); outline-offset: 2px; }
+.file:focus-within, .chip-btn:focus-visible, .chip:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--focus, #f5a623); outline-offset: 2px; }
 .chip-btn { min-height: 40px; white-space: nowrap; }
 .context .chip, .acted .chip { min-height: 40px; }
 :root[data-theme="light"] .brand b, :root[data-theme="light"] .n, :root[data-theme="light"] .hero h1 em, :root[data-theme="light"] .eyebrow { color: #8a5200; }
@@ -603,3 +605,15 @@ li.clickable:hover, li.clickable:focus-visible, .kpi.clickable:hover, .kpi.click
 tr.expand td { background: var(--ink-1); padding: 12px 16px; }
 button.back { margin: 0 0 12px; }
 td .link.mono, .detail-grid .link.mono { margin-right: 8px; }
+
+/* the verdict must not slide under the sticky header when the page scrolls to it */
+.hero, .report-wrap, #check { scroll-margin-top: 88px; }
+/* white text on the recording button needs a darker red than the warning colour */
+.tool.mic.on { background: #b3321a; color: #fff; }
+.chip-btn.rec { background: #b3321a; color: #fff; }
+
+.contribute { margin-top: 14px; text-align: center; }
+.contribute.box { text-align: left; border: 1px solid var(--line-2); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; max-width: 520px; margin-inline: auto; }
+.contribute .check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.contribute .check input { width: 22px; height: 22px; accent-color: var(--signal); flex: none; }
+.contribute .row { flex-wrap: wrap; gap: 8px; }

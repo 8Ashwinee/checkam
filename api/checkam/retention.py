@@ -50,6 +50,23 @@ def _expire_archives(cfg: dict) -> list[str]:
     return gone
 
 
+TRACE_KEEP_DAYS = 90
+
+
+def _expire_traces(days: int = TRACE_KEEP_DAYS) -> int:
+    """Step logs are for debugging a check, not for keeping: they go after 90 days. The masked check itself follows its own retention."""
+    horizon = datetime.now(timezone.utc).timestamp() - days * 86400
+    gone = 0
+    for f in config.LOG_DIR.glob("trace-*.jsonl"):
+        try:
+            if f.stat().st_mtime < horizon:
+                f.unlink()
+                gone += 1
+        except OSError:
+            continue
+    return gone
+
+
 def run(dry_run: bool = False, who: str = "system") -> dict:
     cfg = store.settings()
     cut = _iso(cfg["check_keep_days"])
@@ -71,6 +88,7 @@ def run(dry_run: bool = False, who: str = "system") -> dict:
     result["deleted"] = store.purge_old()
     result["campaign_graph"] = world.forget(before=cut)
     result["archives_expired"] = _expire_archives(cfg)
+    result["traces_expired"] = _expire_traces()
     store.set_setting("last_retention", json.dumps({**result, "at": store.now(), "by": who}, default=str))
     return result
 

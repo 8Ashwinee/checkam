@@ -64,5 +64,23 @@ SCOUT_URL = os.environ.get("SCOUT_URL", "http://127.0.0.1:8791")
 PSEUDONYM_KEY_FILE = env("PSEUDONYM_KEY_FILE")
 PSEUDONYM_KEY_B64 = env("PSEUDONYM_KEY")
 
-SECRET = env("CHECKAM_SECRET", "dev-only-change-me")
+def _secret() -> str:
+    """The key that signs sessions. Set CHECKAM_SECRET in production; without it a random key is made once and kept in the data folder."""
+    given = env("CHECKAM_SECRET")
+    if given:
+        return given
+    import secrets
+    path = DATA_DIR / "checkam_secret"
+    try:
+        if path.exists() and path.read_text(encoding="utf-8").strip():
+            return path.read_text(encoding="utf-8").strip()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        token = secrets.token_hex(32)
+        path.write_text(token, encoding="utf-8")
+        return token
+    except OSError:
+        return secrets.token_hex(32)  # read-only disk: a key that lasts until the process restarts, never a known one
+
+
+SECRET = _secret()
 MAX_AGENT_ROUNDS = int(env("MAX_AGENT_ROUNDS", "3"))

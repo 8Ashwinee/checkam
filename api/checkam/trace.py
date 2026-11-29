@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import threading
 import time
@@ -13,6 +14,20 @@ def _short(v, n=200):
     s = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, default=str)
     s = mask(s)
     return s if len(s) <= n else s[: n - 3] + "..."
+
+
+# what the public may see of a step: what happened, which agent, how long. Queries, internal paths, addresses and keys stay with the
+# analysts, who read the full trace from the file
+_UNSAFE = re.compile(r"(?i)\b(?:select|insert|update|delete)\b.*\bfrom\b|\bfrom\s+\w+\.\w+|[a-z]:\\|/(?:app|var|home|data)/|\.jsonl?\b|\.py\b|https?://|api[_-]?key|bearer\b")
+
+
+def public_line(line: dict) -> dict:
+    """The part of one trace line that is safe to show to anyone."""
+    out = {k: line.get(k) for k in ("timestamp", "run_id", "agent_name", "action", "target_agent", "retry_count", "status", "latency_ms", "sponsor", "why")}
+    out["input_summary"] = None
+    summary = line.get("output_summary")
+    out["output_summary"] = summary if summary and line.get("sponsor") != "zetaris" and not _UNSAFE.search(str(summary)) else None
+    return out
 
 
 class Trace:
@@ -56,6 +71,9 @@ class Trace:
         if self.echo:
             print(f"[{self.run_id}] {agent}.{action} {status} {sponsor} {line['output_summary'] or ''}"[:220], file=sys.stderr)
         return line
+
+    def public(self) -> list[dict]:
+        return [public_line(x) for x in self.lines]
 
 
 class timer:

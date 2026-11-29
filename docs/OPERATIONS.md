@@ -32,7 +32,7 @@ limited to 5 tries a minute per address, and a session lasts 12 hours.
 | Record | Default | Then |
 |---|---|---|
 | Saved check (message with numbers as codes, verdict, kind of scam) | 24 months | Counted into anonymous monthly totals, written to a compressed archive, removed from the database and from the campaign graph |
-| Compressed archive (`checks-YYYY-MM.jsonl.gz`) | Up to 20 years after the live period | Deleted |
+| Compressed archive (`checks-YYYY-MM.jsonl.gz`) | Up to 6 years after the live period | Deleted |
 | Cache of finished answers | 30 days | Deleted |
 | Review flags | Until an analyst reads them, then 24 months | Deleted |
 | Monthly totals | Kept | They keep the public counter correct |
@@ -64,7 +64,7 @@ from them and entities nothing refers to any more. The open dataset is never tou
 
 ## Backups and long-term data
 
-The masked checks are the project's long-term asset: they are kept live for 24 months, then in a compressed archive for up to 20 years (both periods can be changed by the administrator). A copy must also live somewhere other than the server.
+The masked checks are the project's long-term asset: they are kept live for 24 months, then in a compressed archive for up to 6 years (both periods can be changed by the administrator; a longer archive needs legal review and a clear notice first). A copy must also live somewhere other than the server.
 
 | What | How |
 |---|---|

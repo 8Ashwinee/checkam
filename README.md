@@ -98,7 +98,7 @@ Set `MODEL_API_KEY` (an OpenAI-compatible endpoint; we use NVIDIA Nemotron) for 
 
 ## Tests
 ```bash
-python -m pytest -q api/tests          # about 500 tests, offline
+python -m pytest -q api/tests          # about 540 tests, offline
 cd engines/world-model && npm run conformance
 cd engines/scout-intent && npm run evals
 ```
@@ -134,7 +134,7 @@ How to read it:
 - Abuse limits per client, stricter on sign-in; request bodies capped; screenshots accepted only when the first bytes are a real image; no path outside the built site is ever served.
 - Strict Content-Security-Policy, HSTS, no framing, no sniffing, microphone allowed for this site only.
 - Analyst sign-in with hashed passwords, short-lived tokens and optional two-factor authentication (authenticator app, recovery codes); publishing needs a signed contract and a verified signature.
-- Phone numbers are masked before storage and before every call to a language model. Codes typed into a message ("my PIN is 4821") are removed. Screenshots are never stored. Checks are kept live for 24 months, then archived (compressed, masked) for up to 20 years on the server's disk, and the public counter survives both. A person's data can be removed on request.
+- Phone numbers are masked before storage and before every call to a language model. Codes typed into a message ("my PIN is 4821") are removed. Screenshots are never stored. Checks are kept live for 24 months, then archived (compressed, masked) for up to 6 years on the server's disk, and the public counter survives both. A person's data can be removed on request.
 - Messages are untrusted data for every model call. Secrets live only in the environment.
 - Official channels come from a validated file: a number listed for two operators, or an entry without a source, fails CI and is never loaded.
 Report a vulnerability privately: [SECURITY.md](SECURITY.md).
