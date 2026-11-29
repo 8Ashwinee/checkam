@@ -59,7 +59,20 @@ TEXT = {
 # a message worth checking carries something that can cost money: a link, a number, an amount, a code, a demand
 SIGNALS = re.compile(r"(?i)https?://|www\.|\b[a-z0-9-]+\.(com|cm|net|org|me|xyz|top|online|site|link|info|app)\b|[*#]\d{2,4}|\b[26]\d{8}\b|\d[\d .,]*\s*(f|fcfa|xaf|frs?|francs?)\b|"
                      r"\b(pin|otp|code|momo|mobile money|orange money|transf|envoy|send|pay|pai|gagn|won|prize|visa|bourse|scholarship|recrut|job|emploi|loan|pr[êe]t|invest|bonus|cadeau|promo)\b")
-_pending: dict[int, tuple[float, str, str]] = {}  # chat -> (when, message waiting for more, sender known so far)
+# Conversations are threads: a person replies to a particular answer, and only then is the reply a follow-up to that case.
+# (chat, id of one of our messages) -> (when, the message that was checked, the sender known so far)
+_threads: dict[tuple[int, int], tuple[float, str, str]] = {}
+THREAD_SECONDS = 24 * 3600
+
+
+def _remember(chat_id: int, message_ids: list, held: str, sender: str) -> None:
+    """Tie our messages about one check (the answer and its questions) to that check, so a reply to either continues it."""
+    now = time.monotonic()
+    for stale in [k for k, v in _threads.items() if now - v[0] > THREAD_SECONDS]:
+        _threads.pop(stale, None)
+    for mid in message_ids:
+        if mid:
+            _threads[(chat_id, mid)] = (now, held, sender)
 _prefs: dict[int, str] = {}  # chat -> language chosen with /language
 
 MORE = {
@@ -69,7 +82,7 @@ MORE = {
            "about": "<b>CheckAm</b> protects people in Cameroon from scams before they lose money. I compare what you send with real scam reports, public alerts and genuine operator messages, "
                     "and I explain every answer. Free, no sign-up, in English and French, and I understand Pidgin.\nOpen source: github.com/kadian-arch/checkam\nWebsite: checkam.me",
            "privacy": "<b>Your privacy</b>\nI do not keep your phone number. Numbers in the messages you send are replaced by codes before anything is saved, codes and PINs you type are removed, "
-                      "and screenshots are never stored. The masked checks help spot scam campaigns and are kept in a compressed archive for up to 20 years, and I never share a message. "
+                      "and screenshots are never stored. The masked checks help spot scam campaigns and are kept in a compressed archive for up to {years} years. I do not publish or sell messages. "
                       "To have a check removed, write to groundtruth.cm@gmail.com with its signed link.",
            "alerts_title": "📣 Latest public alerts", "alerts_none": "There is no public alert right now.", "alerts_more": "All alerts and how to verify them:",
            "radar_title": "📊 This week in Cameroon", "radar_line": "{c} messages checked, {f} flagged.", "radar_none": "Not enough checks this week to show a trend yet.",
@@ -84,7 +97,7 @@ MORE = {
            "about": "<b>CheckAm</b> protège les gens au Cameroun des arnaques avant qu'ils ne perdent de l'argent. Je compare ce que vous envoyez à de vrais signalements, aux alertes publiques et à de vrais messages d'opérateurs, "
                     "et j'explique chaque réponse. Gratuit, sans inscription, en français et en anglais, et je comprends le pidgin.\nCode ouvert : github.com/kadian-arch/checkam\nSite : checkam.me",
            "privacy": "<b>Votre vie privée</b>\nJe ne garde pas votre numéro. Les numéros des messages que vous envoyez sont remplacés par des codes avant toute sauvegarde, les codes et PIN que vous tapez sont supprimés, "
-                      "et les captures d'écran ne sont jamais conservées. Les vérifications masquées aident à repérer les campagnes d'arnaque et sont gardées dans une archive compressée jusqu'à 20 ans, et je ne partage jamais un message. "
+                      "et les captures d'écran ne sont jamais conservées. Les vérifications masquées aident à repérer les campagnes d'arnaque et sont gardées dans une archive compressée jusqu'à {years} ans. Je ne publie ni ne vends aucun message. "
                       "Pour faire supprimer une vérification, écrivez à groundtruth.cm@gmail.com avec son lien signé.",
            "alerts_title": "📣 Dernières alertes publiques", "alerts_none": "Il n'y a pas d'alerte publique pour le moment.", "alerts_more": "Toutes les alertes et comment les vérifier :",
            "radar_title": "📊 Cette semaine au Cameroun", "radar_line": "{c} messages vérifiés, {f} signalés.", "radar_none": "Pas assez de vérifications cette semaine pour montrer une tendance.",
@@ -115,6 +128,11 @@ def menu(ui: str) -> list:
     t = TEXT[ui]
     return [[{"text": t["m_alerts"], "callback_data": "m:alerts"}, {"text": t["m_radar"], "callback_data": "m:radar"}],
             [{"text": t["m_privacy"], "callback_data": "m:privacy"}, {"text": t["m_lang"], "callback_data": "m:lang"}]]
+
+
+def _privacy_text(ui: str) -> str:
+    from . import store
+    return TEXT[ui]["privacy"].format(years=round(store.settings()["archive_keep_days"] / 365))
 
 
 def _alerts_text(ui: str) -> str:
@@ -293,13 +311,15 @@ def _check(chat_id: int, ui: str, text: str, photo_id: str | list[str], sender: 
             _edit(chat_id, mid, html.escape(card.get("error", TEXT[lang]["error"]), quote=False))
             return
         _edit(chat_id, mid, render(card, ui, time.monotonic() - started), buttons(card, ui))
+        thread = [mid]
         if card["verdict"] in ("cant_tell", "suspicious") and text and (card.get("questions") or card.get("ask_sender")):
-            # the agents ask what they need to decide; the next reply goes back to them with the message
+            # the agents ask what they need to decide; a reply to this answer or to the questions goes back to them with the message
             lang_ = card.get("language") if card.get("language") in TEXT else ui
             t = TEXT[lang_]
             asked = ([claims.GENERAL["sender"][1 if lang_ == "fr" else 0]] if card.get("ask_sender") else []) + card.get("questions", [])
-            _pending[chat_id] = (time.monotonic(), text, sender)
-            _send(chat_id, "\n".join([t["ask"]] + [f"❓ {html.escape(q, quote=False)}" for q in asked[:3]] + ["", t["reply"]]))
+            thread.append(_send(chat_id, "\n".join([t["ask"]] + [f"❓ {html.escape(q, quote=False)}" for q in asked[:3]] + ["", t["reply"]])))
+        if text:
+            _remember(chat_id, thread, text, sender)
     except Exception:
         _edit(chat_id, mid, TEXT[lang]["error"])
 
@@ -375,7 +395,7 @@ def _callback(cq: dict) -> None:
         elif what == "radar":
             _send(chat_id, _radar_text(ui))
         elif what == "privacy":
-            _send(chat_id, t["privacy"])
+            _send(chat_id, _privacy_text(ui))
         elif what == "help":
             _send(chat_id, t["help"], menu(ui))
         elif what == "lang":
@@ -419,7 +439,7 @@ def _command(chat_id: int, ui: str, text: str) -> bool:
     elif name == "about":
         _send(chat_id, t["about"], menu(ui))
     elif name == "privacy":
-        _send(chat_id, t["privacy"])
+        _send(chat_id, _privacy_text(ui))
     elif name == "alerts":
         _send(chat_id, _alerts_text(ui))
     elif name == "radar":
@@ -477,15 +497,16 @@ def _handle(update: dict) -> None:
     if not text and not photo_id:
         _send(chat_id, TEXT[ui]["start"], menu(ui))
         return
-    # a reply right after the agents' questions is judged first: the sender they asked for, an answer, a new message,
-    # or just conversation, which is answered as conversation and never checked as if it were the message
-    waiting = _pending.get(chat_id)
-    if waiting and time.monotonic() - waiting[0] >= 900:
-        _pending.pop(chat_id, None)
+    # Only a reply to one of our answers can be a follow-up, and then to that very case. A message sent on its own is never one:
+    # it is a new message to check, or conversation. A reply is judged by what it says: the sender we asked for, an answer, a new
+    # message, or conversation, which is answered as conversation and never checked as if it were the message.
+    replied_to = (msg.get("reply_to_message") or {}).get("message_id")
+    waiting = _threads.get((chat_id, replied_to)) if replied_to else None
+    if waiting and time.monotonic() - waiting[0] >= THREAD_SECONDS:
+        _threads.pop((chat_id, replied_to), None)
         waiting = None
     kind = follow_up_kind(text, waiting[2]) if waiting and not photo_id and "forward_origin" not in msg else None
     if kind in ("sender", "answer"):
-        _pending.pop(chat_id, None)
         when, held, known = waiting
         if kind == "sender":
             target, args = _check, (chat_id, ui, held, "", text.strip())
@@ -493,7 +514,6 @@ def _handle(update: dict) -> None:
             more = f"{held}\n\n{TEXT['fr' if agents._guess_lang(held) == 'fr' else ui]['more']} {text.strip()})"
             target, args = _check, (chat_id, ui, more, "", known)
     elif kind == "new" or (kind is None and wants_check(msg, text)):
-        _pending.pop(chat_id, None)
         target, args = _check, (chat_id, ui, text, photo_id)
     else:
         ok, wait = security.allowed(f"tgchat:{chat_id}", "default")

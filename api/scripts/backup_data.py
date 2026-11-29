@@ -42,6 +42,12 @@ with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as z:
         if f.exists():
             z.write(f, key)
 
+from checkam import storage  # noqa: E402
+
+cloud = storage.cloud_store()
+if cloud:
+    cloud.put_file(f"backups/{name.name}", name)  # a second place that is not this machine: for example Huawei Cloud OBS
+    print(f"copied to {cloud.where}")
 backups = sorted(target.glob("checkam-*.zip"))
 for old in backups[:-keep]:
     old.unlink()

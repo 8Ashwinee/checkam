@@ -1,0 +1,5501 @@
+{
+ "meta": {
+  "title": "CheckAm Project Document"
+ },
+ "blocks": [
+  {
+   "kind": "image",
+   "fmt": {
+    "spacing": {
+     "before": "700",
+     "after": "120"
+    },
+    "align": "center"
+   },
+   "image": "images/logo.png",
+   "alt": "CheckAm shield logo",
+   "size": [
+    914400,
+    914400
+   ]
+  },
+  {
+   "kind": "para",
+   "text": [
+    {
+     "t": "Check",
+     "b": true,
+     "s": 36.0
+    },
+    {
+     "t": "Am",
+     "b": true,
+     "s": 36.0,
+     "c": "F5A623"
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    },
+    "align": "center"
+   }
+  },
+  {
+   "kind": "para",
+   "text": [
+    {
+     "t": "Project Document",
+     "b": true,
+     "s": 20.0
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    },
+    "align": "center"
+   }
+  },
+  {
+   "kind": "para",
+   "text": [
+    {
+     "t": "Product, requirements and system design",
+     "i": true,
+     "s": 13.0
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "100"
+    },
+    "align": "center"
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Version 2.2   |   29 November 2026",
+   "fmt": {
+    "spacing": {
+     "after": "360"
+    },
+    "align": "center",
+    "border": {
+     "bottom": {
+      "val": "single",
+      "sz": "12",
+      "space": "8",
+      "color": "F5A623"
+     }
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": [
+    {
+     "t": "Contents",
+     "b": true,
+     "s": 16.0
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "before": "120",
+     "after": "120"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "1.  Purpose and scope",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "2.  Background and problem",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "3.  Users and use cases",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "4.  Functional requirements",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "5.  Non-functional requirements",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "6.  Architecture",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "7.  How a check works",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "8.  Data",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "9.  Interfaces",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "10.  Quality assurance and evaluation",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "11.  Security, privacy and ethics",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "12.  Development roadmap",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "13.  Deployment and operation",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "14.  Glossary",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Appendix A.  Scam types",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Appendix B.  Configuration variables",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Appendix C.  Changes since the first release",
+   "fmt": {
+    "spacing": {
+     "after": "40",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "1. Purpose and scope"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "1.1 Purpose of this document"
+  },
+  {
+   "kind": "para",
+   "text": "This document describes CheckAm: what it is for, what it must do, how it is built, how it is checked and how it will develop. A reader with no prior knowledge of the project should be able to understand it, and a developer should be able to rebuild and verify the system from this document and the repository.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "1.2 The product"
+  },
+  {
+   "kind": "para",
+   "text": "CheckAm is a multi-agent fraud intelligence and protection platform for Cameroon, in English, French and Pidgin English. For a person it answers one question: is this message, link, offer or story a scam? It covers every kind of scam that reaches people as a message or a story, for example mobile money \"sent by mistake\" and \"account blocked\" messages, fake prizes and loans, fake jobs and scholarships, \"multiply your money\" investment schemes, fake sellers and parcels, impersonation of operators and officials, and romance scams. A person submits a message, up to six screenshots, or speaks it, and receives a verdict, the evidence behind each reason and the next steps to take, on a web app that installs like an ordinary app, in a Telegram bot, or through a programming interface. For institutions it turns every check into intelligence: messages are linked into campaigns, and an analyst desk lets the fraud teams of operators, banks and regulators open any record, see the numbers and links behind a campaign, and publish signed public alerts.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "1.3 Scope"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    4513,
+    4513
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "In scope",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Out of scope",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Checking pasted text, screenshots and dictated speech of messages, offers and job or scholarship notices",
+      "Messages in English, French, Pidgin English and mixtures of them",
+      "A verdict with evidence, advice and a signed record of the answer",
+      "A web app, a Telegram bot and a REST interface",
+      "An analyst desk for investigating campaigns and publishing signed alerts",
+      "The open dataset the system is built on"
+     ],
+     [
+      "Analysing phone calls or audio recordings (speech dictated in the browser is accepted as text)",
+      "Recovering money that was lost",
+      "Legal advice",
+      "Blocking messages on the phone",
+      "Replacing the police, the operator or the bank"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "1.4 Conventions"
+  },
+  {
+   "kind": "para",
+   "text": "Requirements are numbered FR (functional) and NFR (non-functional). \"Shall\" marks behaviour the system has today, and the right-hand column of each table says how it is checked. Names of files, tests, settings, routes and commands are set in a fixed-width font. Section 12 sets out how the system will develop, and Appendix C lists what changed since the first release.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "1.5 Revision history"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2000,
+    4400,
+    2626
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Version",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Date",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Change",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "1.0"
+     ],
+     [
+      "21 November 2026"
+     ],
+     [
+      "First complete document: product, requirements, design and evaluation as of the first release."
+     ]
+    ],
+    [
+     [
+      "1.1"
+     ],
+     [
+      "25 November 2026"
+     ],
+     [
+      "Voice dictation, address checks, retention and two-factor sign-in, version 6 evaluation."
+     ]
+    ],
+    [
+     [
+      "2.0"
+     ],
+     [
+      "26 November 2026"
+     ],
+     [
+      "Restructured for review: wider scope and Pidgin English, new requirements FR-39 to FR-45 and NFR-11, Huawei Cloud target deployment, development roadmap, changes since the first release."
+     ]
+    ],
+    [
+     [
+      "2.1"
+     ],
+     [
+      "28 November 2026"
+     ],
+     [
+      "Positioning as a fraud intelligence platform; Pidgin dictation and help for phones that block the microphone; Telegram menu and conversation handling; purchase confirmations are never called a fake prize; every analyst record opens; six-year archive and backups; new requirements FR-46 to FR-49 and NFR-12."
+     ]
+    ],
+    [
+     [
+      "2.2"
+     ],
+     [
+      "29 November 2026"
+     ],
+     [
+      "A payment or purchase confirmation is read by its structure and never called a prize; replies in Telegram continue the case they answer; first-seen and rising history for numbers and links; contributions with consent; parcel advice; public step logs redacted; six-year archive; object storage for backups; the document is built from a source file."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "2. Background and problem"
+  },
+  {
+   "kind": "para",
+   "text": "Scams reach people in Cameroon by SMS, phone call, WhatsApp and social media. Mobile money is the most common route: the wrong-number transfer, the fake prize, the call that asks for a code. Behind it come fake investment schemes that promise to multiply money, fake jobs and scholarships that ask for a fee, fake sellers and parcels, and impersonation of operators and officials. Public alerts exist, but they are scattered across ministry pages, news sites and fact-checker pages, and most describe fake job notices and impersonated institutions. The everyday scams are the least documented. Victims usually face them alone, and operators, banks and regulators see only fragments of each campaign.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    5600,
+    3426
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Field survey measure",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Value",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "People surveyed (8 regions, mostly South-West)"
+     ],
+     [
+      "68"
+     ]
+    ],
+    [
+     [
+      "People who described a scam"
+     ],
+     [
+      "60"
+     ]
+    ],
+    [
+     [
+      "Of those, lost money or nearly did"
+     ],
+     [
+      "32"
+     ]
+    ],
+    [
+     [
+      "Told their family"
+     ],
+     [
+      "38"
+     ]
+    ],
+    [
+     [
+      "Told their mobile operator"
+     ],
+     [
+      "7"
+     ]
+    ],
+    [
+     [
+      "Would use a free checker (maybe)"
+     ],
+     [
+      "43 (15)"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "The 60 reports in the dataset arrived by WhatsApp (30), phone call (20), SMS (7) and social media (3). Of the 60, 35 mention at least one scam beyond the seven money-transfer and account tricks, most often fake prizes (13 mentions), investment offers (9), fake sellers (9), fake jobs (6) and family emergencies (6). A report can name several types, so these counts overlap.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Cameroon is bilingual in English and French, and Cameroonian Pidgin English is the everyday language of a large part of the population. Scam messages arrive in all three and in mixtures of them, spelt the way people speak. A checker that needs standard grammar or standard English would fail exactly the people who need it most. The labelled messages in the dataset are 181 English, 81 French, 3 mixed and 2 Pidgin, so Pidgin English is the first language target of the next data release (section 12).",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "2.1 Design principles"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2600,
+    6426
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Principle",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Meaning in the design",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Evidence over assertion"
+     ],
+     [
+      "Every reason in an answer opens to a record: a report, an alert, a genuine message, a registry entry."
+     ]
+    ],
+    [
+     [
+      "Say less than we know"
+     ],
+     [
+      "The word \"scam\" needs hard evidence. What cannot be confirmed from the message is said to be unconfirmed."
+     ]
+    ],
+    [
+     [
+      "Never invent official facts"
+     ],
+     [
+      "Phone numbers, short codes and websites in advice come from a validated list. The language model cannot supply them."
+     ]
+    ],
+    [
+     [
+      "Privacy by default"
+     ],
+     [
+      "Phone numbers become codes. Secrets typed into a message are removed. Nothing is stored unmasked."
+     ]
+    ],
+    [
+     [
+      "Work on small phones and weak links"
+     ],
+     [
+      "Screens from 320 px, installable, and rule-based fallbacks when the language model is unreachable."
+     ]
+    ],
+    [
+     [
+      "Treat every message as hostile input"
+     ],
+     [
+      "Instructions inside a message are data, never commands. Trying to steer the checker counts as evidence of a scam."
+     ]
+    ],
+    [
+     [
+      "Judge the message, not the writer"
+     ],
+     [
+      "Spelling, grammar, Pidgin English, mixed languages and speech-recognition mistakes are never evidence for or against a message. Only what the message asks and does counts."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "3. Users and use cases"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "3.1 Users"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    1800,
+    3200,
+    4026
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "User",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Description",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Needs",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Citizen"
+     ],
+     [
+      "Anyone who received a suspicious message or offer: students, traders, parents, job seekers, mobile money customers. English or French, often on a basic phone and a weak connection."
+     ],
+     [
+      "A clear answer in seconds, in their language. Steps to take. No blame for having been targeted."
+     ]
+    ],
+    [
+     [
+      "Analyst"
+     ],
+     [
+      "A fraud analyst, fact-checker or security staff member who investigates campaigns and publishes alerts."
+     ],
+     [
+      "Campaigns, the evidence for each claim, a review queue for disputed answers, a signed public alert feed."
+     ]
+    ],
+    [
+     [
+      "Maintainer"
+     ],
+     [
+      "A developer who runs and changes the system."
+     ],
+     [
+      "Tests, traces of every check, safe configuration, a reproducible build."
+     ]
+    ],
+    [
+     [
+      "Operator or institution analyst"
+     ],
+     [
+      "A fraud team member at a mobile operator, bank or regulator."
+     ],
+     [
+      "The campaigns and numbers behind the checks of their own customers, signed alerts, a view for their own operator, evidence to act on a number or a link."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "3.2 Use cases"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    2200,
+    4200,
+    1826
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Use case",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Main flow",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Result",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "UC-1"
+     ],
+     [
+      "Check a message"
+     ],
+     [
+      "The citizen pastes the text, optionally adds the sender, and presses Check. Progress is shown. The verdict appears as soon as it is decided, then the explanation."
+     ],
+     [
+      "Verdict card"
+     ]
+    ],
+    [
+     [
+      "UC-2"
+     ],
+     [
+      "Check screenshots"
+     ],
+     [
+      "The citizen adds up to six screenshots, which are read in order as one conversation, with or without text."
+     ],
+     [
+      "Verdict card"
+     ]
+    ],
+    [
+     [
+      "UC-3"
+     ],
+     [
+      "Check on Telegram"
+     ],
+     [
+      "The citizen forwards a message or sends photos to the bot. An album is checked once."
+     ],
+     [
+      "Verdict card in chat"
+     ]
+    ],
+    [
+     [
+      "UC-4"
+     ],
+     [
+      "Answer the agents' questions"
+     ],
+     [
+      "When the evidence is thin, the answer asks up to two questions. The citizen replies and the system checks again with the reply."
+     ],
+     [
+      "Updated verdict"
+     ]
+    ],
+    [
+     [
+      "UC-5"
+     ],
+     [
+      "Share and verify an answer"
+     ],
+     [
+      "The citizen shares a link to the signed answer. Anyone opening it sees whether the record is genuine and, if they paste the message, whether it is about that message."
+     ],
+     [
+      "Verified record"
+     ]
+    ],
+    [
+     [
+      "UC-6"
+     ],
+     [
+      "Report a wrong answer"
+     ],
+     [
+      "The citizen marks an answer as wrong and may suggest the right verdict."
+     ],
+     [
+      "Item in review queue"
+     ]
+    ],
+    [
+     [
+      "UC-7"
+     ],
+     [
+      "Investigate a campaign"
+     ],
+     [
+      "The analyst signs in, opens a campaign and reads the dossier built from linked reports, alerts and checks."
+     ],
+     [
+      "Dossier"
+     ]
+    ],
+    [
+     [
+      "UC-8"
+     ],
+     [
+      "Publish an alert"
+     ],
+     [
+      "The analyst prepares an alert. Publishing needs a signed contract and an approval. The alert is signed and chained to the previous one."
+     ],
+     [
+      "Public alert"
+     ]
+    ],
+    [
+     [
+      "UC-9"
+     ],
+     [
+      "Review a reported answer"
+     ],
+     [
+      "The analyst confirms or corrects a flagged check. The confirmation becomes memory recalled for similar messages."
+     ],
+     [
+      "Memory entry"
+     ]
+    ],
+    [
+     [
+      "UC-10"
+     ],
+     [
+      "Dictate a message"
+     ],
+     [
+      "The citizen taps \"Speak it\", chooses English, French or Pidgin and speaks. The words are written into the box and checked like pasted text. Spoken numbers become digits."
+     ],
+     [
+      "Verdict card"
+     ]
+    ],
+    [
+     [
+      "UC-11"
+     ],
+     [
+      "Say what you already did"
+     ],
+     [
+      "After an answer the citizen presses \"I paid\", \"I gave a code\" or \"I sent my ID\", on the website or in Telegram, and receives the steps for that situation."
+     ],
+     [
+      "Steps for the situation"
+     ]
+    ],
+    [
+     [
+      "UC-12"
+     ],
+     [
+      "See what an operator's customers are checking"
+     ],
+     [
+      "An operator's analyst opens the desk, picks the operator and reads the figures, the most reported numbers and the latest flagged checks."
+     ],
+     [
+      "Operator view"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "4. Functional requirements"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "4.1 Input"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    5826,
+    2400
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Checked by",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "FR-1"
+     ],
+     [
+      "The system shall accept pasted text of up to 4,000 characters."
+     ],
+     [
+      "test_security"
+     ]
+    ],
+    [
+     [
+      "FR-2"
+     ],
+     [
+      "The system shall accept up to six screenshots (PNG, JPEG, GIF or WEBP, up to 6 MB each), accepted by their first bytes and not their file names, and read them in order as one conversation."
+     ],
+     [
+      "test_screenshots, test_security"
+     ]
+    ],
+    [
+     [
+      "FR-3"
+     ],
+     [
+      "The system shall accept an optional sender name or number."
+     ],
+     [
+      "test_pipeline"
+     ]
+    ],
+    [
+     [
+      "FR-4"
+     ],
+     [
+      "The system shall accept messages forwarded to the Telegram bot, photos and photo albums, and text shared from other apps."
+     ],
+     [
+      "test_telegram, test_screenshots"
+     ]
+    ],
+    [
+     [
+      "FR-5"
+     ],
+     [
+      "The system shall answer a greeting, empty input or a few characters with a friendly note and no verdict."
+     ],
+     [
+      "test_triage, test_extremes"
+     ]
+    ],
+    [
+     [
+      "FR-39"
+     ],
+     [
+      "The system shall accept speech dictated in the browser (English, French or Pidgin, the last heard as the closest English the phone offers) as text and mark it as dictated, so that mistakes from speech recognition are never held against the message."
+     ],
+     [
+      "test_voice_tolerance; manual"
+     ]
+    ],
+    [
+     [
+      "FR-49"
+     ],
+     [
+      "When dictation cannot start, the person shall be told why and how to fix it for their kind of phone (microphone blocked, page opened inside another app, speech service unavailable), with a way to try again."
+     ],
+     [
+      "manual"
+     ]
+    ],
+    [
+     [
+      "FR-52"
+     ],
+     [
+      "The step log shown to the public shall give what happened and how long it took, never queries, internal paths, addresses or keys; signed-in analysts shall see the full log."
+     ],
+     [
+      "manual"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "4.2 Analysis"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    5826,
+    2400
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Checked by",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "FR-6"
+     ],
+     [
+      "The system shall remove hidden characters (but not emoji joiners and selectors), turn spoken numbers and amounts into digits, and replace phone numbers with codes before analysis and storage."
+     ],
+     [
+      "test_privacy, test_wide_scope"
+     ]
+    ],
+    [
+     [
+      "FR-7"
+     ],
+     [
+      "The system shall find numbers, links, email domains, brand names, requests (for money, a code, documents, a call or a click) and promises in the message."
+     ],
+     [
+      "test_pipeline, test_rules"
+     ]
+    ],
+    [
+     [
+      "FR-8"
+     ],
+     [
+      "The system shall look up each number and link in the reports and alerts."
+     ],
+     [
+      "test_pipeline"
+     ]
+    ],
+    [
+     [
+      "FR-9"
+     ],
+     [
+      "The system shall compare the message with known scam wording by word overlap and by meaning, and with verified genuine messages."
+     ],
+     [
+      "test_pipeline, test_rules"
+     ]
+    ],
+    [
+     [
+      "FR-10"
+     ],
+     [
+      "The system shall check how old a linked site is, whether it belongs to the organisation the message claims to come from, and what the address itself gives away: a look-alike of a known name, a bare number address, look-alike foreign letters, a free page builder, a cheap ending."
+     ],
+     [
+      "test_rules, test_link_shape"
+     ]
+    ],
+    [
+     [
+      "FR-11"
+     ],
+     [
+      "The system shall recognise 18 kinds of claim it cannot verify from the text and give, for each, the one check the person can make themselves."
+     ],
+     [
+      "test_rules"
+     ]
+    ],
+    [
+     [
+      "FR-12"
+     ],
+     [
+      "The system shall treat instructions aimed at AI checkers as evidence of a scam."
+     ],
+     [
+      "test_extremes"
+     ]
+    ],
+    [
+     [
+      "FR-13"
+     ],
+     [
+      "A second agent shall re-verify every scam-side finding against its source and may send the work back for up to three rounds."
+     ],
+     [
+      "test_pipeline"
+     ]
+    ],
+    [
+     [
+      "FR-14"
+     ],
+     [
+      "When the evidence is thin, the system shall ask up to two questions and check again with the answer."
+     ],
+     [
+      "test_rules"
+     ]
+    ],
+    [
+     [
+      "FR-40"
+     ],
+     [
+      "The system shall judge a message by what it asks and does, never by its spelling, grammar or language. Pidgin English, French, texting spellings and mixtures shall be understood."
+     ],
+     [
+      "test_voice_tolerance (26 messages)"
+     ]
+    ],
+    [
+     [
+      "FR-41"
+     ],
+     [
+      "A notice that speaks for an organisation, whether it is on the system's list of names or only written as a company, bank, group, university or ministry, and gives no address, link or contact to check, shall be marked \"we cannot confirm this\"."
+     ],
+     [
+      "test_unlisted_issuers, test_wide_scope"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "4.3 Verdict and explanation"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    5826,
+    2400
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Checked by",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "FR-15"
+     ],
+     [
+      "The system shall give one of five answers: scam, be careful, looks genuine, nothing to check yet, need more details."
+     ],
+     [
+      "test_pipeline, test_triage"
+     ]
+    ],
+    [
+     [
+      "FR-16"
+     ],
+     [
+      "The system shall give the answer \"scam\" only when there is hard evidence (section 7.3)."
+     ],
+     [
+      "test_wide_scope, test_rules"
+     ]
+    ],
+    [
+     [
+      "FR-17"
+     ],
+     [
+      "The system shall show an evidence level in words (strong, positive signs, limited, nothing risky, not enough) and no numeric probability."
+     ],
+     [
+      "test_triage"
+     ]
+    ],
+    [
+     [
+      "FR-18"
+     ],
+     [
+      "Each reason shall carry the records that support it."
+     ],
+     [
+      "test_pipeline"
+     ]
+    ],
+    [
+     [
+      "FR-19"
+     ],
+     [
+      "A headline or explanation written by the language model that contradicts the verdict shall be replaced by a fixed template."
+     ],
+     [
+      "test_wide_scope"
+     ]
+    ],
+    [
+     [
+      "FR-20"
+     ],
+     [
+      "The system shall name the kind of scam where it can (23 types and \"other\", Appendix A)."
+     ],
+     [
+      "test_scam_types"
+     ]
+    ],
+    [
+     [
+      "FR-21"
+     ],
+     [
+      "A harmless message that nothing vouches for shall be called \"nothing to check yet\", not \"looks genuine\"."
+     ],
+     [
+      "test_triage"
+     ]
+    ],
+    [
+     [
+      "FR-22"
+     ],
+     [
+      "A message that is a near copy of a reported scam shall count as hard evidence, except when it comes from an operator's own sender name or also matches a real operator message."
+     ],
+     [
+      "test_wide_scope"
+     ]
+    ],
+    [
+     [
+      "FR-23"
+     ],
+     [
+      "A notice that speaks for a well-known organisation but gives no address, link, contact or place to apply shall be marked \"we cannot confirm this\"."
+     ],
+     [
+      "test_wide_scope"
+     ]
+    ],
+    [
+     [
+      "FR-47"
+     ],
+     [
+      "A message that confirms something the reader already did (a purchase, a recharge, a payment) and asks for nothing shall be recognised by its structure (a completed action, an amount, and a reference or a balance) and never called a fake prize, whatever politeness words such as \"Congratulations\" it contains. A prize is a message that grants one: it says the reader won, was selected or may claim something."
+     ],
+     [
+      "test_completed_notices"
+     ]
+    ],
+    [
+     [
+      "FR-50"
+     ],
+     [
+      "The system shall say when a number or a link was first seen and whether it is being reported more often (the last 7 days against the 7 days before)."
+     ],
+     [
+      "test_timeline"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "4.4 Advice and language"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    5826,
+    2400
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Checked by",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "FR-24"
+     ],
+     [
+      "The system shall give next steps and things not to do suited to the kind of scam. Official numbers and websites shall come only from a validated list."
+     ],
+     [
+      "test_rules, test_scam_types"
+     ]
+    ],
+    [
+     [
+      "FR-25"
+     ],
+     [
+      "A job offer that gives only a private contact shall come with safety steps: ask for the employer's name and address, meet in a public place, tell someone."
+     ],
+     [
+      "test_wide_scope"
+     ]
+    ],
+    [
+     [
+      "FR-26"
+     ],
+     [
+      "The interface and answers shall be in English or French, following the phone or the person's choice. Messages in English, French, Pidgin or a mix shall be understood."
+     ],
+     [
+      "test_wording"
+     ]
+    ],
+    [
+     [
+      "FR-27"
+     ],
+     [
+      "Text written by the model shall be checked word by word against dictionaries. Text in the wrong language or with lost accents shall be replaced by a fixed sentence."
+     ],
+     [
+      "test_wording"
+     ]
+    ],
+    [
+     [
+      "FR-42"
+     ],
+     [
+      "The system shall give next steps and things not to do from what the message does first (asks for money back, a code, a document, a fee, a call). It shall use the lines of one of nineteen kinds of scam only where the text supports that kind. A message that fits none shall get safe general steps, a note that the kind is not known, and a place in the analyst review queue."
+     ],
+     [
+      "test_advice_fits_the_message, test_scam_types"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "4.5 Trust, sharing and feedback"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    5826,
+    2400
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Checked by",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "FR-28"
+     ],
+     [
+      "Each answer shall be signed (Ed25519). A shareable page shall show whether a record is genuine, and a match call shall show whether a message is the one it was made for."
+     ],
+     [
+      "test_ledger"
+     ]
+    ],
+    [
+     [
+      "FR-29"
+     ],
+     [
+      "A message checked in the last hours shall be answered from the earlier result in about a second, and say so."
+     ],
+     [
+      "test_pipeline"
+     ]
+    ],
+    [
+     [
+      "FR-30"
+     ],
+     [
+      "The home page shall show which scams are going round this week, counted from anonymous checks."
+     ],
+     [
+      "manual"
+     ]
+    ],
+    [
+     [
+      "FR-31"
+     ],
+     [
+      "A citizen shall be able to mark an answer as wrong. The mark shall wait for an analyst."
+     ],
+     [
+      "test_security (input checks)"
+     ]
+    ],
+    [
+     [
+      "FR-43"
+     ],
+     [
+      "After an answer the person shall be able to say what they already did (paid, gave a code, sent an ID, opened a link, installed an app) and get the steps for that situation, on the website and in Telegram."
+     ],
+     [
+      "test_after_action, test_telegram"
+     ]
+    ],
+    [
+     [
+      "FR-51"
+     ],
+     [
+      "A person shall be able to agree that a saved, masked check may be used to test and improve CheckAm, and say what it really was. Nothing shall be kept without the agreement."
+     ],
+     [
+      "test_contribute"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "4.6 Analyst desk and Telegram bot"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    5826,
+    2400
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Checked by",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "FR-32"
+     ],
+     [
+      "Analysts shall sign in with a password and see campaigns, dossiers and flagged checks."
+     ],
+     [
+      "test_security (sign-in limits); manual"
+     ]
+    ],
+    [
+     [
+      "FR-33"
+     ],
+     [
+      "An analyst shall be able to confirm or correct a check. Confirmed corrections shall be remembered and recalled as evidence on similar messages."
+     ],
+     [
+      "manual"
+     ]
+    ],
+    [
+     [
+      "FR-34"
+     ],
+     [
+      "Publishing an alert shall need a signed contract and an approval. Alerts shall be signed and chained so that an edit or deletion is detected."
+     ],
+     [
+      "test_ledger"
+     ]
+    ],
+    [
+     [
+      "FR-35"
+     ],
+     [
+      "The bot shall show progress by editing one message, ask its follow-up questions in chat and, in groups, speak only when mentioned, replied to or called with /check."
+     ],
+     [
+      "test_telegram"
+     ]
+    ],
+    [
+     [
+      "FR-46"
+     ],
+     [
+      "An analyst shall be able to open any record the desk shows (a check, a number, a campaign, a published alert, a memory entry) to see everything held about it, and to return to the page before."
+     ],
+     [
+      "manual; test_admin"
+     ]
+    ],
+    [
+     [
+      "FR-48"
+     ],
+     [
+      "In Telegram, a reply to one of the bot's answers shall continue that case: it is judged as the sender asked for, an answer, a new message or conversation. A message sent on its own is never a follow-up. Every button press shall be answered on screen."
+     ],
+     [
+      "test_telegram"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "4.7 Resilience"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    800,
+    5826,
+    2400
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Checked by",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "FR-36"
+     ],
+     [
+      "If the language model is down or slow, the system shall still answer from rules and data. If the screenshot model is busy, it shall read the screenshot with Tesseract OCR."
+     ],
+     [
+      "test_pipeline (model and data down); OCR manual"
+     ]
+    ],
+    [
+     [
+      "FR-37"
+     ],
+     [
+      "If an optional engine (campaign graph, guard, memory) is down, it shall be skipped after a short timeout and the check shall continue."
+     ],
+     [
+      "Tests run with the engines absent"
+     ]
+    ],
+    [
+     [
+      "FR-38"
+     ],
+     [
+      "Every check shall leave a trace of each agent's step, available to analysts."
+     ],
+     [
+      "test_pipeline"
+     ]
+    ],
+    [
+     [
+      "FR-44"
+     ],
+     [
+      "When a shared cache is configured (Redis), repeat answers and request limits shall be shared across instances. When it is not configured or does not answer, the service shall continue from local state."
+     ],
+     [
+      "test_kv"
+     ]
+    ],
+    [
+     [
+      "FR-45"
+     ],
+     [
+      "The case store shall run in SQLite or, when configured, in PostgreSQL, through the same interface."
+     ],
+     [
+      "test_pgcompat"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "5. Non-functional requirements"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    1160,
+    1700,
+    3640,
+    2526
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "ID",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Quality",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Requirement",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Current measure",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "NFR-1"
+     ],
+     [
+      "Speed"
+     ],
+     [
+      "A new message is answered within seconds; the verdict is shown the moment it is decided."
+     ],
+     [
+      "10 to 40 s with the hosted model; about 1 s for a repeat"
+     ]
+    ],
+    [
+     [
+      "NFR-2"
+     ],
+     [
+      "Availability"
+     ],
+     [
+      "The service answers without the language model. A health call reports the state."
+     ],
+     [
+      "Rules and data fallback; /health"
+     ]
+    ],
+    [
+     [
+      "NFR-3"
+     ],
+     [
+      "Privacy"
+     ],
+     [
+      "No phone number is stored in the clear or sent to a language model. Secrets typed into a message are never stored. Screenshots are never stored. Retention is stated: 24 months live, then a compressed archive for up to 6 years."
+     ],
+     [
+      "Codes from a keyed hash; masked checks; masking before every model call"
+     ]
+    ],
+    [
+     [
+      "NFR-4"
+     ],
+     [
+      "Security"
+     ],
+     [
+      "Limits per client, capped bodies, byte-checked images, strict browser headers, hashed analyst passwords with two-factor authentication and recovery codes."
+     ],
+     [
+      "test_security"
+     ]
+    ],
+    [
+     [
+      "NFR-5"
+     ],
+     [
+      "Usability"
+     ],
+     [
+      "Works from 320 px screens, installable, light and dark, English and French, with dictation by voice."
+     ],
+     [
+      "Manual"
+     ]
+    ],
+    [
+     [
+      "NFR-6"
+     ],
+     [
+      "Explainability"
+     ],
+     [
+      "Every reason has records and every check has a trace."
+     ],
+     [
+      "FR-18, FR-38"
+     ]
+    ],
+    [
+     [
+      "NFR-7"
+     ],
+     [
+      "Correctness of advice"
+     ],
+     [
+      "A wrong official number sends people to a scammer, so advice lists are validated and a bad entry stops the build."
+     ],
+     [
+      "Validated list; tests"
+     ]
+    ],
+    [
+     [
+      "NFR-8"
+     ],
+     [
+      "Maintainability"
+     ],
+     [
+      "Automated tests and continuous integration on every push."
+     ],
+     [
+      "539 tests in 36 files; three required jobs"
+     ]
+    ],
+    [
+     [
+      "NFR-9"
+     ],
+     [
+      "Portability"
+     ],
+     [
+      "One container image. A mode with no keys runs the same agents on public files."
+     ],
+     [
+      "Docker; sample mode"
+     ]
+    ],
+    [
+     [
+      "NFR-10"
+     ],
+     [
+      "Language coverage"
+     ],
+     [
+      "English, French and Pidgin English are supported; people are never judged on grammar or spelling."
+     ],
+     [
+      "26 Pidgin, spoken and elder messages, all correct (rules only); Pidgin data is being extended"
+     ]
+    ],
+    [
+     [
+      "NFR-11"
+     ],
+     [
+      "Scalability"
+     ],
+     [
+      "More than one instance can serve requests: repeat answers and limits are shared in Redis and the case store can be PostgreSQL."
+     ],
+     [
+      "test_kv, test_pgcompat"
+     ]
+    ],
+    [
+     [
+      "NFR-12"
+     ],
+     [
+      "Data preservation"
+     ],
+     [
+      "Masked checks are kept for the long term: 24 months live and an archive of up to 6 years, extended only after a legal review; step logs are deleted after 90 days; copies go to a second place such as object storage."
+     ],
+     [
+      "Retention settings; backup script; test_admin, test_storage"
+     ]
+    ],
+    [
+     [
+      "NFR-13"
+     ],
+     [
+      "Accessibility"
+     ],
+     [
+      "Text contrast of at least 4.5 to 1 in both themes, a visible focus on every control, and targets of at least 44 px for the main controls."
+     ],
+     [
+      "Computed from the style tokens"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "6. Architecture"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "6.1 Overview"
+  },
+  {
+   "kind": "para",
+   "text": "A message enters through the web app, the Telegram bot or the REST interface. Five agents process it in turn, using the data, three supporting engines and hosted language models, and the Reporter returns a signed answer.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "image",
+   "fmt": {
+    "spacing": {
+     "before": "120",
+     "after": "80"
+    },
+    "align": "center"
+   },
+   "image": "images/architecture.png",
+   "alt": "A message flows through five agents using data, engines and language models to a verdict card",
+   "size": [
+    4953000,
+    3705225
+   ]
+  },
+  {
+   "kind": "para",
+   "text": [
+    {
+     "t": "Figure 1. How a message moves through the system.",
+     "i": true,
+     "s": 11.0
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "160",
+     "line": "300",
+     "lineRule": "auto"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    1700,
+    4600,
+    2726
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Component",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Responsibility",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Where",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Intake"
+     ],
+     [
+      "Reads text and screenshots, cleans the text, finds numbers, links, requests and brands"
+     ],
+     [
+      "api/checkam/agents.py"
+     ]
+    ],
+    [
+     [
+      "Planner"
+     ],
+     [
+      "Forms hypotheses and chooses tools; re-plans on the Critic's objections"
+     ],
+     [
+      "agents.py"
+     ]
+    ],
+    [
+     [
+      "Investigator"
+     ],
+     [
+      "Runs the tools in parallel (section 7.1)"
+     ],
+     [
+      "agents.py"
+     ]
+    ],
+    [
+     [
+      "Critic"
+     ],
+     [
+      "Re-counts claims in the data, arbitrates between findings, argues the message is genuine"
+     ],
+     [
+      "agents.py"
+     ]
+    ],
+    [
+     [
+      "Reporter"
+     ],
+     [
+      "Writes the answer from accepted findings, chooses advice, signs the record"
+     ],
+     [
+      "agents.py, advice.py"
+     ]
+    ],
+    [
+     [
+      "Advice and claims"
+     ],
+     [
+      "Fixed, validated lines for each kind of scam and claim; official channel lists"
+     ],
+     [
+      "advice.py, claims.py, data/"
+     ]
+    ],
+    [
+     [
+      "Engines"
+     ],
+     [
+      "World Model (campaign graph), Scout (guard against instructions aimed at AI), H-MEM (analyst memory)"
+     ],
+     [
+      "engines/"
+     ]
+    ],
+    [
+     [
+      "Web app"
+     ],
+     [
+      "The citizen and analyst interfaces"
+     ],
+     [
+      "web/"
+     ]
+    ],
+    [
+     [
+      "Telegram bot"
+     ],
+     [
+      "Chat interface"
+     ],
+     [
+      "api/checkam/telegram.py"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "6.2 Technology"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2000,
+    4400,
+    2626
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Layer",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Technology",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Note",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Web app"
+     ],
+     [
+      "React, TypeScript, Vite; installable web app"
+     ],
+     [
+      "English and French"
+     ]
+    ],
+    [
+     [
+      "API and agents"
+     ],
+     [
+      "Python 3.12, FastAPI, Uvicorn"
+     ],
+     [
+      "26 routes (section 9.3)"
+     ]
+    ],
+    [
+     [
+      "Engines"
+     ],
+     [
+      "Node and TypeScript services"
+     ],
+     [
+      "Local to the machine"
+     ]
+    ],
+    [
+     [
+      "Data"
+     ],
+     [
+      "Stop Arnaque 237 tables in Zetaris (SQL over JDBC) or in DuckDB over parquet files"
+     ],
+     [
+      "The second needs no keys"
+     ]
+    ],
+    [
+     [
+      "Stores"
+     ],
+     [
+      "SQLite for checks, receipts and alerts, or PostgreSQL when CHECKAM_DATABASE_URL is set"
+     ],
+     [
+      "PostgreSQL is how several instances share one store"
+     ]
+    ],
+    [
+     [
+      "Language models"
+     ],
+     [
+      "NVIDIA Nemotron through an OpenAI-compatible interface: a vision model, a fast model, an embedding model and a content-safety model"
+     ],
+     [
+      "Provider set by configuration"
+     ]
+    ],
+    [
+     [
+      "Screenshots"
+     ],
+     [
+      "Vision model, Tesseract OCR (English, French) as fallback"
+     ],
+     [
+      ""
+     ]
+    ],
+    [
+     [
+      "Learned weights"
+     ],
+     [
+      "Logistic regression (scikit-learn) exported to JSON"
+     ],
+     [
+      "Applied with one dot product"
+     ]
+    ],
+    [
+     [
+      "Site age"
+     ],
+     [
+      "Public domain registry (RDAP)"
+     ],
+     [
+      "Skipped if unreachable"
+     ]
+    ],
+    [
+     [
+      "Shared cache"
+     ],
+     [
+      "Redis (any Redis, for example Huawei Cloud DCS for Redis), optional"
+     ],
+     [
+      "Repeat answers and request limits shared across instances"
+     ]
+    ],
+    [
+     [
+      "Speech"
+     ],
+     [
+      "Browser speech recognition (English, French)"
+     ],
+     [
+      "Dictation only; no audio leaves the phone except to the browser's own service"
+     ]
+    ],
+    [
+     [
+      "Object storage"
+     ],
+     [
+      "Any S3-compatible service, for example Huawei Cloud OBS, optional"
+     ],
+     [
+      "Backups and copies, through one ObjectStore interface"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "6.3 Deployment view"
+  },
+  {
+   "kind": "para",
+   "text": "One container runs the API, the three engines and the built web app. A persistent disk holds the stores, the traces, the campaign graph and the analyst memory. All settings come from environment variables (Appendix B). The only outbound calls are to the model provider, the domain registry and the Telegram interface, and to Redis and PostgreSQL when they are configured.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "6.4 Target deployment on Huawei Cloud"
+  },
+  {
+   "kind": "para",
+   "text": "CheckAm is being moved to Huawei Cloud for the Huawei ICT Competition. Each row names the layer, what runs today and the Huawei Cloud service that takes it over or adds to it. Rows are marked as planned until the service is in use, and this section is updated as each one goes live.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2000,
+    4400,
+    2626
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Layer",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Today",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Huawei Cloud (planned)",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Users"
+     ],
+     [
+      "Installable web app, Telegram bot"
+     ],
+     [
+      "DNS and ELB in front"
+     ]
+    ],
+    [
+     [
+      "API and agents"
+     ],
+     [
+      "FastAPI service in a container"
+     ],
+     [
+      "ECS for compute; CodeArts for build and release"
+     ]
+    ],
+    [
+     [
+      "Case store"
+     ],
+     [
+      "SQLite on a persistent disk; PostgreSQL option built"
+     ],
+     [
+      "RDS for PostgreSQL"
+     ]
+    ],
+    [
+     [
+      "Repeat answers and rate limits"
+     ],
+     [
+      "Local memory and database; Redis option built"
+     ],
+     [
+      "DCS for Redis"
+     ]
+    ],
+    [
+     [
+      "Archive of old checks"
+     ],
+     [
+      "Compressed files on the disk"
+     ],
+     [
+      "OBS (object storage)"
+     ]
+    ],
+    [
+     [
+      "Screenshots and speech"
+     ],
+     [
+      "Vision model, Tesseract OCR, browser dictation"
+     ],
+     [
+      "OCR service and SIS speech recognition (also for voice notes)"
+     ]
+    ],
+    [
+     [
+      "Language model"
+     ],
+     [
+      "Provider-neutral model API"
+     ],
+     [
+      "Huawei Cloud model services (MaaS, ModelArts) for explanations, translation and Pidgin"
+     ]
+    ],
+    [
+     [
+      "Monitoring and alerts"
+     ],
+     [
+      "Health endpoint and traces"
+     ],
+     [
+      "Cloud Eye, LTS and SMN"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "7. How a check works"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "7.1 Steps"
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Triage.",
+     "b": true
+    },
+    {
+     "t": " A greeting or an empty input ends here with a note."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Intake.",
+     "b": true
+    },
+    {
+     "t": " Hidden characters are removed, numbers become codes, links and email domains, requests, brands and promises are extracted, and the sender is classified (operator name, registered short name, personal number, unknown). Screenshots are read in order."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Plan.",
+     "b": true
+    },
+    {
+     "t": " The Planner chooses tools from the facts."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Investigate.",
+     "b": true
+    },
+    {
+     "t": " Tools run in parallel: number history, link history and site age, wording similarity (word overlap and embeddings), genuine twin, sender check, an analyst-style reading by the language model that is shown the closest labelled examples, analyst memory, campaign membership, and the claims table."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Critique.",
+     "b": true
+    },
+    {
+     "t": " The Critic re-counts each claim in the data, rejects findings without a record, lets a real operator match overrule look-alike findings, and argues the message is genuine. If evidence changed it sends work back (up to three rounds)."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Decide.",
+     "b": true
+    },
+    {
+     "t": " Findings are weighed (7.3). Learned weights may settle a message the rules left unsure."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Report.",
+     "b": true
+    },
+    {
+     "t": " The Reporter writes the answer, checks it, picks advice and signs it. The check is stored masked."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "7.2 Evidence model"
+  },
+  {
+   "kind": "para",
+   "text": "Each tool returns findings. A finding has a tool name, a direction (scam, genuine or context), a weight (strong 3, medium 2, weak 1), the records that support it and a status (accepted or rejected by the Critic). The score is the sum of accepted scam-side weights, plus fixed additions for a PIN request, hidden characters, a forged date, a dial code that pays a person, a near copy of a reported scam and an instruction aimed at AI.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "7.3 Verdict rules"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2000,
+    7026
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Answer",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Condition",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Scam"
+     ],
+     [
+      "Score of 4 or more and at least one piece of hard evidence: a strong finding that is not the language model's opinion; a request for a PIN or code; a demand to send money; a pay-now-get-more offer; a forged date; a dial code that pays a person; an instruction aimed at AI; a near copy of a reported scam; or a prize, gift or grant promised by a sender anyone can type."
+     ]
+    ],
+    [
+     [
+      "Be careful"
+     ],
+     [
+      "Score of 2 or more without hard evidence (for example only the kind of message, a private number to contact, a free mailbox or the model's opinion), or a notice that cannot be confirmed. Notices carry the headline \"We cannot confirm this offer\"."
+     ]
+    ],
+    [
+     [
+      "Looks genuine"
+     ],
+     [
+      "Genuine evidence of weight 3 or more and a score of 0, with at least one positive source: a matching real operator message, a sender name a personal phone cannot use, or an official route."
+     ]
+    ],
+    [
+     [
+      "Nothing to check yet"
+     ],
+     [
+      "No risk signals and no positive source. The message asks for nothing, promises nothing and has no link or number."
+     ]
+    ],
+    [
+     [
+      "Need more details"
+     ],
+     [
+      "Anything else. The agents ask up to two questions."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "7.4 Special handling"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    3000,
+    6026
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Case",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Rule",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Job, scholarship or concours notice"
+     ],
+     [
+      "The kind of message is not evidence. It becomes evidence only with bait: a fee, a private number, a free mailbox, a link to follow, mass hiring (by digits or words), or a speaker named as a well-known organisation with no verifiable address, link, contact or place to apply."
+     ]
+    ],
+    [
+     [
+      "Email address"
+     ],
+     [
+      "Not a link. An address on a domain that carries the organisation's name is checked for the domain's age: two years or more supports the notice, under six months counts against it."
+     ]
+    ],
+    [
+     [
+      "Shortened link"
+     ],
+     [
+      "From an operator or registered sender it is neutral, because the destination is unknown and unknown is not wrong."
+     ]
+    ],
+    [
+     [
+      "Near copy of a reported scam"
+     ],
+     [
+      "Hard evidence when the wording overlaps 80 percent or more and the message has at least eight words. It yields to a strong genuine match and never applies to an operator's own sender name, because scammers copy real formats on purpose."
+     ]
+    ],
+    [
+     [
+      "Paying when you collect, or at a counter"
+     ],
+     [
+      "Not a request to send money."
+     ]
+    ],
+    [
+     [
+      "\"No application fee\""
+     ],
+     [
+      "A fee that is ruled out is not a fee that is asked."
+     ]
+    ],
+    [
+     [
+      "Emoji"
+     ],
+     [
+      "Keycap digits, variation selectors and joiners are not hidden characters. Zero-width characters inside a word are."
+     ]
+    ],
+    [
+     [
+      "Words that look like institutions"
+     ],
+     [
+      "\"UN\", \"WHO\" and \"OMS\" count only in capitals, so the French word \"un\" and the English word \"who\" do not name an organisation."
+     ]
+    ],
+    [
+     [
+      "Learned weights"
+     ],
+     [
+      "Consulted only when a message could cost the reader something or retells a call, and never on a notice with none of the signs of a fake."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "7.5 What is rules, what is learned, what is the language model"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2300,
+    2000,
+    4726
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Component",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Kind",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Role and limit",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Requests, brands, claims, schemes, official lines, hard evidence, arbitration"
+     ],
+     [
+      "Rules"
+     ],
+     [
+      "Decide the verdict and the advice. Chosen for explainability and safety."
+     ]
+    ],
+    [
+     [
+      "Wording similarity by overlap"
+     ],
+     [
+      "Statistics"
+     ],
+     [
+      "Compares with 87 labelled scams and 180 genuine messages."
+     ]
+    ],
+    [
+     [
+      "Wording similarity by meaning"
+     ],
+     [
+      "Pretrained embeddings"
+     ],
+     [
+      "Finds reworded scams. Needs the model service."
+     ]
+    ],
+    [
+     [
+      "Learned weights"
+     ],
+     [
+      "Trained by the project (logistic regression)"
+     ],
+     [
+      "Trained on 267 messages. Settles messages the rules leave unsure. Cannot clear a flag or raise one the rules cleared."
+     ]
+    ],
+    [
+     [
+      "Fraud-analyst reading"
+     ],
+     [
+      "Pretrained language model, few-shot with retrieved examples"
+     ],
+     [
+      "Adds a finding. Its opinion alone can never produce \"scam\"."
+     ]
+    ],
+    [
+     [
+      "Extraction, planning, card writing"
+     ],
+     [
+      "Pretrained language model"
+     ],
+     [
+      "Reads and writes. Output is checked: numbers preserved, dictionary check, content safety, no contradiction with the verdict."
+     ]
+    ],
+    [
+     [
+      "Campaign graph and analyst memory"
+     ],
+     [
+      "Engines"
+     ],
+     [
+      "Link messages that share signals; recall analyst-confirmed corrections."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "7.6 Advice"
+  },
+  {
+   "kind": "para",
+   "text": "The kind of scam is found from what the message does, from the model's own choice among the nineteen kinds, and from the types of similar reports. A kind is used for advice only when the text supports it; otherwise the advice comes from the behaviours alone (it asks for money back, a code, a document, a fee or a call). Each of the nineteen kinds has a name and lines in both languages. Operator lines (MTN and Orange) come from a fixed list. The model writes the headline and explanation but cannot supply a number or website. A message that fits no kind gets safe general steps, a note that the kind is not known yet, and a place in the analyst review queue.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "8. Data"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "8.1 The dataset"
+  },
+  {
+   "kind": "para",
+   "text": "The system is built on Stop Arnaque 237, an open dataset released under CC BY 4.0 (DOI 10.5281/zenodo.23287617). Phone numbers are replaced by codes made with a keyed hash. Names become a tag. The collection form never asks for names, PINs, codes, balances or identity documents.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2800,
+    1200,
+    5026
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Table",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Rows",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Source",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Reports"
+     ],
+     [
+      "60"
+     ],
+     [
+      "Anonymous bilingual public form"
+     ]
+    ],
+    [
+     [
+      "Public alerts"
+     ],
+     [
+      "160"
+     ],
+     [
+      "Ministry, operator, news and fact-checker pages; public social posts (the scammer's words only)"
+     ]
+    ],
+    [
+     [
+      "Genuine messages"
+     ],
+     [
+      "180"
+     ],
+     [
+      "Real messages from the phones of contributors who agreed to share them"
+     ]
+    ],
+    [
+     [
+      "Labelled messages"
+     ],
+     [
+      "267"
+     ],
+     [
+      "87 scam, 180 not scam. Origin: 180 contributed, 56 public alert, 27 report, 4 social post. Language: 181 English, 81 French, 3 mixed, 2 Pidgin"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "8.2 What the system stores"
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Checks: masked text, verdict, scheme, number codes, links, channel, language, timestamps. No raw phone number. Numbers are masked before every call to a language model as well as before storage. Screenshots are never stored.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Receipts:",
+     "b": true
+    },
+    {
+     "t": " a fingerprint of the message and the verdict, signed. Never the message."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Traces:",
+     "b": true
+    },
+    {
+     "t": " each agent step, with message text cut to 200 characters."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Retention: checks are kept for 24 months, then moved to a compressed archive on the server's persistent disk for up to 6 years, because the masked checks are the project's long-term data asset. Backups copy the database, the archive, the campaign graph and the signing key to a second place. The public counter of checks and the figures behind the scam radar survive both. A person's data can be removed on request.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Alerts:",
+     "b": true
+    },
+    {
+     "t": " published, signed and chained."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Memory:",
+     "b": true
+    },
+    {
+     "t": " analyst-confirmed corrections with their source."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "9. Interfaces"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "9.1 Web app"
+  },
+  {
+   "kind": "para",
+   "text": "A home page with the message box, a paste button, a sender box and a screenshot picker that adds to a list of up to six. The answer page shows the verdict stamp, the evidence level, the headline, the reasons with their records, what to do now and what not to do, questions when the evidence is thin, a share button, a \"looks wrong\" button and the full trace for experts. Further pages show how it works, the alert feed and the analyst desk.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "9.2 Telegram bot"
+  },
+  {
+   "kind": "para",
+   "text": "Forward a message or send photos. The bot edits one message from \"checking\" to the answer, asks follow-up questions, answers questions about itself like a person, and in groups speaks only when called.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "9.3 REST interface"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    3300,
+    5726
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Route",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Purpose",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "POST /check, /check/stream"
+     ],
+     [
+      "Check pasted text (stream reports each step as it happens)"
+     ]
+    ],
+    [
+     [
+      "POST /check/image, /check/image/stream"
+     ],
+     [
+      "Check one to six screenshots, with optional text and sender"
+     ]
+    ],
+    [
+     [
+      "POST /run"
+     ],
+     [
+      "Run a check or an investigation by mode"
+     ]
+    ],
+    [
+     [
+      "GET /health"
+     ],
+     [
+      "Service health"
+     ]
+    ],
+    [
+     [
+      "GET /stats/public"
+     ],
+     [
+      "Counts behind the scam radar"
+     ]
+    ],
+    [
+     [
+      "GET /alerts, /alerts/verify, /alerts/verify/{id}"
+     ],
+     [
+      "Published alerts and verification of the chain"
+     ]
+    ],
+    [
+     [
+      "GET /receipts/{id}, POST /receipts/{id}/match"
+     ],
+     [
+      "Is this answer genuine, and is it about this message"
+     ]
+    ],
+    [
+     [
+      "GET /traces/{run_id}"
+     ],
+     [
+      "Every step of one check"
+     ]
+    ],
+    [
+     [
+      "POST /checks/{id}/flag"
+     ],
+     [
+      "Mark an answer as wrong"
+     ]
+    ],
+    [
+     [
+      "POST /auth/login"
+     ],
+     [
+      "Analyst sign-in"
+     ]
+    ],
+    [
+     [
+      "GET /analyst/campaigns, /campaigns/{id}, /stats, /checks, /flags, /memory"
+     ],
+     [
+      "Analyst reading routes"
+     ]
+    ],
+    [
+     [
+      "POST /analyst/alerts, /flags/{id}, /checks/{id}/correct, /memory/sleep"
+     ],
+     [
+      "Analyst actions"
+     ]
+    ],
+    [
+     [
+      "POST /telegram/{secret}"
+     ],
+     [
+      "Telegram webhook (closed without the secret)"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "9.4 The answer"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2300,
+    6726
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Field",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Meaning",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "verdict"
+     ],
+     [
+      "scam, suspicious (be careful), looks_genuine, cant_tell (need more details)"
+     ]
+    ],
+    [
+     [
+      "quiet"
+     ],
+     [
+      "True when a looks_genuine answer is only \"nothing to check yet\""
+     ]
+    ],
+    [
+     [
+      "evidence_level"
+     ],
+     [
+      "strong, positive, limited, quiet or none"
+     ]
+    ],
+    [
+     [
+      "confidence"
+     ],
+     [
+      "A number kept for compatibility. Not shown to people and not a measured probability"
+     ]
+    ],
+    [
+     [
+      "headline, explain"
+     ],
+     [
+      "Plain-language summary of the verdict and its strongest evidence"
+     ]
+    ],
+    [
+     [
+      "why"
+     ],
+     [
+      "Up to five reasons, each with a weight and its records"
+     ]
+    ],
+    [
+     [
+      "do_now, dont"
+     ],
+     [
+      "Up to three steps each, suited to the scam type"
+     ]
+    ],
+    [
+     [
+      "scheme"
+     ],
+     [
+      "The kind of scam in plain words, when known"
+     ]
+    ],
+    [
+     [
+      "questions, ask_sender"
+     ],
+     [
+      "What would settle a thin case"
+     ]
+    ],
+    [
+     [
+      "genuine_twin, campaign"
+     ],
+     [
+      "The real operator message it matches or imitates; the campaign it belongs to"
+     ]
+    ],
+    [
+     [
+      "receipt"
+     ],
+     [
+      "Identifier and shareable link of the signed record"
+     ]
+    ],
+    [
+     [
+      "trace"
+     ],
+     [
+      "The steps of the check"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "10. Quality assurance and evaluation"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "10.1 Automated tests"
+  },
+  {
+   "kind": "para",
+   "text": "539 tests in 36 files run on every push, offline and without keys.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2600,
+    6426
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "File",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Covers",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "test_pipeline, test_rules"
+     ],
+     [
+      "End-to-end checks; the Critic's re-counts; each rule above"
+     ]
+    ],
+    [
+     [
+      "test_wide_scope"
+     ],
+     [
+      "73 hand-written messages: scams that are not money messages, ordinary genuine messages, and messages that cannot be settled from the text"
+     ]
+    ],
+    [
+     [
+      "test_robustness"
+     ],
+     [
+      "The same message with emoji, bold, spacing or a greeting must get the same kind of answer; hidden characters inside a scam must not get it through"
+     ]
+    ],
+    [
+     [
+      "test_scam_types, test_triage"
+     ],
+     [
+      "Every scam type has a name and advice in both languages; greetings and harmless messages"
+     ]
+    ],
+    [
+     [
+      "test_screenshots, test_telegram"
+     ],
+     [
+      "Several screenshots in order; albums; bot behaviour and limits"
+     ]
+    ],
+    [
+     [
+      "test_security, test_extremes"
+     ],
+     [
+      "Headers, throttling, input limits, image checks, odd input, attempts to steer the checker"
+     ]
+    ],
+    [
+     [
+      "test_privacy, test_ledger, test_wording, test_pacer, test_learn_weights"
+     ],
+     [
+      "Number codes; signatures and the alert chain; translations and the dictionary check; model call pacing; the learned weights"
+     ]
+    ],
+    [
+     [
+      "test_voice_tolerance, test_link_shape, test_unlisted_issuers, test_completed_notices"
+     ],
+     [
+      "26 Pidgin, spoken and elder messages; what an address gives away; notices from organisations that are not on a list"
+     ]
+    ],
+    [
+     [
+      "test_advice_fits_the_message, test_after_action, test_context"
+     ],
+     [
+      "Advice that follows what the message does; steps for what the person already did; the reader's own context"
+     ]
+    ],
+    [
+     [
+      "test_kv, test_pgcompat, test_admin, test_totp, test_hardening"
+     ],
+     [
+      "Shared cache and limits; PostgreSQL translation; administrator, retention and two-factor sign-in"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "10.2 Evaluation method"
+  },
+  {
+   "kind": "para",
+   "text": "Each of the 267 labelled messages is checked by the full system with its own record hidden from every tool and with every near copy of it hidden (75 percent or more shared wording). The sender shown on the phone is given. \"Be careful\" counts as flagged. Precision is the share of flagged messages that are scams. Recall is the share of scams that are flagged. A false alarm is a genuine message that is flagged.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    4400,
+    1500,
+    1500,
+    1626
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Setting",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Precision",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Recall",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "False alarms (of 180)",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Version 6, rules and hosted model, near copies hidden (23 Nov 2026)"
+     ],
+     [
+      "0.954"
+     ],
+     [
+      "0.954"
+     ],
+     [
+      "4"
+     ]
+    ],
+    [
+     [
+      "Version 5, rules only, near copies hidden (20 Nov 2026)"
+     ],
+     [
+      "0.987"
+     ],
+     [
+      "0.897"
+     ],
+     [
+      "1"
+     ]
+    ],
+    [
+     [
+      "Hosted model, near copies hidden (17 Nov 2026, earlier rules)"
+     ],
+     [
+      "0.948"
+     ],
+     [
+      "0.839"
+     ],
+     [
+      "4"
+     ]
+    ],
+    [
+     [
+      "First release, nested cross-validation (27 Oct 2026; a different method)"
+     ],
+     [
+      "0.956"
+     ],
+     [
+      "0.989"
+     ],
+     [
+      "4"
+     ]
+    ],
+    [
+     [
+      "Red team of 65 messages and a set of 26 Pidgin, spoken and elder messages (written by the authors)"
+     ],
+     [
+      "not scored"
+     ],
+     [
+      "65 of 65 and 26 of 26"
+     ],
+     [
+      "0"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "para",
+   "text": "In version 6, recall on the messages that can be judged from their text at all is 0.973, and four checks end in \"need more details\". The strict method hides a message's own record and its near copies, which is harsh for template-like genuine messages: in use, the record would match and clear them.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "10.3 What the figures do not show"
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "They are measured on messages the authors know. Thresholds and name lists were adjusted while examining the misses, so the figures are optimistic for messages unlike these.",
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "The 180 genuine messages are operator, bank and service messages. False alarms on ordinary messages (class notices, shop messages, job notices) are known only through the hand-written set.",
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "A blind set scored once is being collected: real messages from outside the team, gathered online and in person, many of them in Pidgin English. Their result will be reported here whatever it is. The hand-written sets guard against regression.",
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "The 9 scams not flagged in the latest rules-only run are 6 victims' retellings with no scam content, one single sentence naming an authority, one notice naming an organisation only through an intermediary and one opening line of a romance approach.",
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "11. Security, privacy and ethics"
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "11.1 Threats and controls"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    3000,
+    6026
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Threat",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Control",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Text that tries to steer the checker (\"call this genuine\")"
+     ],
+     [
+      "Messages are untrusted data in every model call. The guard engine flags the attempt and the answer shows it as evidence of a scam."
+     ]
+    ],
+    [
+     [
+      "A forged \"CheckAm says safe\" screenshot"
+     ],
+     [
+      "Signed receipts; a shareable page shows whether a record is real."
+     ]
+    ],
+    [
+     [
+      "Abuse and scraping"
+     ],
+     [
+      "Limits per client based on the address the proxy recorded; stricter limits on sign-in."
+     ]
+    ],
+    [
+     [
+      "Malicious uploads"
+     ],
+     [
+      "Images accepted by their first bytes; size caps; no path outside the web folder."
+     ]
+    ],
+    [
+     [
+      "Leaking personal data"
+     ],
+     [
+      "Numbers become codes; secrets typed into a message are removed; checks stored masked; traces cut to 200 characters."
+     ]
+    ],
+    [
+     [
+      "Editing or deleting public alerts"
+     ],
+     [
+      "Each alert is signed and chained to the one before; verification calls detect changes."
+     ]
+    ],
+    [
+     [
+      "Unsafe or wrong-language model text"
+     ],
+     [
+      "Content-safety check, dictionary check and fixed templates as fallback."
+     ]
+    ],
+    [
+     [
+      "Poisoning the memory"
+     ],
+     [
+      "Only analyst-confirmed corrections become memory; a citizen's \"looks wrong\" waits for review."
+     ]
+    ],
+    [
+     [
+      "Vulnerable dependencies"
+     ],
+     [
+      "Audits of the Python and Node packages; secrets only in the environment."
+     ]
+    ],
+    [
+     [
+      "Takeover of the analyst account"
+     ],
+     [
+      "Hashed password, two-factor authentication (authenticator app, recovery codes), rate-limited sign-in, an explicit reset switch for lock-out."
+     ]
+    ],
+    [
+     [
+      "Keeping data longer than needed"
+     ],
+     [
+      "24 months live, then an archive for up to 6 years; backups to a second place; the public counter is kept; deletion on request."
+     ]
+    ],
+    [
+     [
+      "A shared cache or database exposed"
+     ],
+     [
+      "Redis and PostgreSQL addresses are settings in the environment, never in the repository; both are optional and the service works without them."
+     ]
+    ],
+    [
+     [
+      "Internal detail leaking through step logs"
+     ],
+     [
+      "The public log gives what happened and how long; queries, paths and addresses stay with signed-in analysts; step logs are deleted after 90 days."
+     ]
+    ],
+    [
+     [
+      "A guessable signing secret"
+     ],
+     [
+      "Without CHECKAM_SECRET a random key is generated once and kept in the data folder; there is no default value anyone could read."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "11.2 Harms the system could cause"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    3000,
+    6026
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Harm",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Mitigation",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Calling a genuine message a scam, for example a real employer's notice"
+     ],
+     [
+      "\"Scam\" needs hard evidence; unconfirmed notices get \"we cannot confirm\"; false alarms on everyday messages are tested."
+     ]
+    ],
+    [
+     [
+      "Calling a harmful message safe"
+     ],
+     [
+      "\"Looks genuine\" needs positive evidence; harmless but unvouched messages get \"nothing to check yet\"; advice never promises safety."
+     ]
+    ],
+    [
+     [
+      "Unsafe job offers"
+     ],
+     [
+      "A job ad with only a private contact gets safety steps."
+     ]
+    ],
+    [
+     [
+      "Data from contributors harming them"
+     ],
+     [
+      "Names, numbers and identity details are removed before release; posts by private individuals are not linked."
+     ]
+    ],
+    [
+     [
+      "Over-reliance"
+     ],
+     [
+      "Every answer says to confirm through official channels; evidence is shown so the person can judge."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "12. Development roadmap"
+  },
+  {
+   "kind": "para",
+   "text": "The system is developed in releases. The table shows what version 2.0 already addresses and what comes next, with what each next step depends on. Items that depend on more data wait for the next release of the dataset; the others are built.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2400,
+    3300,
+    3326
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Area",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "State in version 2.0",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Next step and what it depends on",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Thin messages and retellings"
+     ],
+     [
+      "Addressed: the reader can say where it came from, who it says it is and what it wants; speech can be dictated; \"I paid\" and \"I gave a code\" lead to the right steps."
+     ],
+     [
+      "A server speech route for voice notes (Huawei Cloud SIS)."
+     ]
+    ],
+    [
+     [
+      "Advice suited to the person"
+     ],
+     [
+      "Addressed: advice follows what the message does first; the lines of a kind of scam are used only when the text supports it."
+     ],
+     [
+      "Add behaviours as analysts find new patterns."
+     ]
+    ],
+    [
+     [
+      "Messages unlike anything seen"
+     ],
+     [
+      "Addressed: the distance to known messages is measured; an unfamiliar message gets safe general steps and an analyst review."
+     ],
+     [
+      "A detector trained on the larger genuine set."
+     ]
+    ],
+    [
+     [
+      "Pidgin English"
+     ],
+     [
+      "Understood and tested on a set of 26 messages; a person can dictate in Pidgin, which the phone hears as the closest English. Data is thin (2 of 267 labelled messages)."
+     ],
+     [
+      "Pidgin programme: more Pidgin scam and genuine messages, answers written in Pidgin, speech recognition for it. Depends on the field collection."
+     ]
+    ],
+    [
+     [
+      "Notices that speak for an organisation"
+     ],
+     [
+      "Addressed: any organisation written as a company, bank, group, university or ministry is recognised, not only the listed names."
+     ],
+     [
+      "Check each organisation's own pages where they exist."
+     ]
+    ],
+    [
+     [
+      "Learned component"
+     ],
+     [
+      "One logistic regression on 267 messages that only settles messages the rules leave unsure."
+     ],
+     [
+      "Retrain with calibration on the next dataset release, and learn from analyst-confirmed corrections behind a release check."
+     ]
+    ],
+    [
+     [
+      "Size and balance of the data"
+     ],
+     [
+      "60 reports, 160 alerts, 267 labelled messages, regional skew."
+     ],
+     [
+      "Stop Arnaque 237 release 2.0 (target 1,000 records, including genuine everyday messages and Pidgin) from online sources and field collection."
+     ]
+    ],
+    [
+     [
+      "Blind evaluation"
+     ],
+     [
+      "The figures are measured on messages the authors know."
+     ],
+     [
+      "Score an outside set of real messages once and report the result here."
+     ]
+    ],
+    [
+     [
+      "Outcomes"
+     ],
+     [
+      "Every check records the amount the message asked for, and the desk totals it."
+     ],
+     [
+      "A pilot with an operator's fraud team, measuring reports made and losses prevented."
+     ]
+    ],
+    [
+     [
+      "Scale and providers"
+     ],
+     [
+      "Addressed in code: provider-neutral model settings, a shared Redis cache and limits, a PostgreSQL option."
+     ],
+     [
+      "Run several instances on Huawei Cloud (ECS, RDS, DCS) and record the speed and cost."
+     ]
+    ],
+    [
+     [
+      "Institutional use"
+     ],
+     [
+      "An analyst desk with campaigns, signed alerts and a view per operator."
+     ],
+     [
+      "Partner access for operators, banks and regulators so that a fraud team can act on the numbers and links of a campaign as soon as it appears."
+     ]
+    ],
+    [
+     [
+      "Evidence levels"
+     ],
+     [
+      "Words, not measured probabilities, by design."
+     ],
+     [
+      "Calibrate against the blind set and show a figure only if it helps people."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "13. Deployment and operation"
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Run it:",
+     "b": true
+    },
+    {
+     "t": " build the image with docker build -t checkam . and start it with docker run -p 8000:8000 checkam. With an empty settings file it runs in sample mode on the public files."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Full mode:",
+     "b": true
+    },
+    {
+     "t": " set the data connection and the model key (Appendix B), start the three engines and the API, build the web app."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Health:",
+     "b": true
+    },
+    {
+     "t": " GET /health reports the data backend, the engines and counts of checks."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Continuous integration:",
+     "b": true
+    },
+    {
+     "t": " three required jobs on every pull request: the agent tests in sample mode, the engines' official suites, and the web app's type check and build."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Persistence:",
+     "b": true
+    },
+    {
+     "t": " a mounted disk holds the database, traces, campaign graph and memory."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Several instances: set CHECKAM_REDIS_URL to share repeat answers and request limits, and CHECKAM_DATABASE_URL to keep the case store in PostgreSQL. Both are optional.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Secrets:",
+     "b": true
+    },
+    {
+     "t": " signing key, pseudonym key, analyst accounts and model keys are environment variables and are never in the repository."
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "14. Glossary"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2500,
+    6526
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Term",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Meaning",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Agent"
+     ],
+     [
+      "A component with one job in a check, such as reading the message or arguing the other side."
+     ]
+    ],
+    [
+     [
+      "Critic"
+     ],
+     [
+      "The agent that re-counts claims and looks for proof the message is genuine."
+     ]
+    ],
+    [
+     [
+      "Hard evidence"
+     ],
+     [
+      "What a message does or what the records show, as opposed to what it looks like."
+     ]
+    ],
+    [
+     [
+      "Near copy"
+     ],
+     [
+      "A message sharing 75 percent or more of its wording with another."
+     ]
+    ],
+    [
+     [
+      "Genuine twin"
+     ],
+     [
+      "A verified real operator message that a message matches."
+     ]
+    ],
+    [
+     [
+      "Campaign"
+     ],
+     [
+      "Messages that share a number, a link or wording and probably come from one source."
+     ]
+    ],
+    [
+     [
+      "Receipt"
+     ],
+     [
+      "A signed record of an answer."
+     ]
+    ],
+    [
+     [
+      "Precision, recall, false alarm"
+     ],
+     [
+      "See section 10.2."
+     ]
+    ],
+    [
+     [
+      "Leave-one-out"
+     ],
+     [
+      "Testing a message with its own record hidden so it cannot confirm itself."
+     ]
+    ],
+    [
+     [
+      "OCR"
+     ],
+     [
+      "Turning the text in a picture into text."
+     ]
+    ],
+    [
+     [
+      "MoMo"
+     ],
+     [
+      "Mobile money, for example MTN MoMo and Orange Money."
+     ]
+    ],
+    [
+     [
+      "RDAP"
+     ],
+     [
+      "The public protocol for looking up when a domain was registered."
+     ]
+    ],
+    [
+     [
+      "Pidgin English"
+     ],
+     [
+      "Cameroonian Pidgin English, spoken and written by a large part of the population. CheckAm treats it as a first-class language."
+     ]
+    ],
+    [
+     [
+      "Dictation"
+     ],
+     [
+      "Speech turned into text by the browser, then checked like a pasted message."
+     ]
+    ],
+    [
+     [
+      "Redis"
+     ],
+     [
+      "An in-memory store used here for repeat answers and request counters shared by several instances."
+     ]
+    ],
+    [
+     [
+      "PostgreSQL"
+     ],
+     [
+      "A database server, the option for the case store when more than one instance runs."
+     ]
+    ],
+    [
+     [
+      "Unfamiliar"
+     ],
+     [
+      "A message unlike anything the system holds; it gets safe general steps and an analyst review."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "Appendix A. Scam types"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    3000,
+    6026
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Code",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Meaning",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "wrong_number_reversal"
+     ],
+     [
+      "Money sent \"by mistake\" and the victim asked to send it back"
+     ]
+    ],
+    [
+     [
+      "deposit_withdrawal_trap"
+     ],
+     [
+      "A small deposit followed by a withdrawal request the victim approves"
+     ]
+    ],
+    [
+     [
+      "fake_prize_promo"
+     ],
+     [
+      "Fake prize, promo, lottery, coupon or giveaway"
+     ]
+    ],
+    [
+     [
+      "account_blocked"
+     ],
+     [
+      "\"Your account is blocked or suspended\""
+     ]
+    ],
+    [
+     [
+      "fake_agent_support"
+     ],
+     [
+      "Fake operator or bank agent, or customer care"
+     ]
+    ],
+    [
+     [
+      "credential_request"
+     ],
+     [
+      "Asked for a PIN, a code, or to dial a code"
+     ]
+    ],
+    [
+     [
+      "family_emergency"
+     ],
+     [
+      "A relative or friend \"in an emergency\""
+     ]
+    ],
+    [
+     [
+      "hacked_account_money"
+     ],
+     [
+      "A hacked social media account asking contacts for money"
+     ]
+    ],
+    [
+     [
+      "fake_job"
+     ],
+     [
+      "Fake job, recruitment or internship"
+     ]
+    ],
+    [
+     [
+      "fake_scholarship_visa"
+     ],
+     [
+      "Fake scholarship, visa, DV lottery or travel abroad"
+     ]
+    ],
+    [
+     [
+      "fake_concours_admission"
+     ],
+     [
+      "Fake concours, exam results, admission or leaked exams"
+     ]
+    ],
+    [
+     [
+      "investment_ponzi_crypto"
+     ],
+     [
+      "Investment, \"double your money\", Ponzi, crypto"
+     ]
+    ],
+    [
+     [
+      "loan_scam"
+     ],
+     [
+      "Loan offer or loan app"
+     ]
+    ],
+    [
+     [
+      "fake_seller_delivery"
+     ],
+     [
+      "Fake seller, online shopping, tickets or delivery"
+     ]
+    ],
+    [
+     [
+      "official_impersonation"
+     ],
+     [
+      "Fake government, police, customs, tax or public body"
+     ]
+    ],
+    [
+     [
+      "romance"
+     ],
+     [
+      "Romance or relationship scam"
+     ]
+    ],
+    [
+     [
+      "threat_extortion"
+     ],
+     [
+      "Threats or blackmail to extort money"
+     ]
+    ],
+    [
+     [
+      "sim_swap"
+     ],
+     [
+      "SIM swap, or loss of control of a number"
+     ]
+    ],
+    [
+     [
+      "fake_social_profile"
+     ],
+     [
+      "Fake social media profile or page of a public figure or brand"
+     ]
+    ],
+    [
+     [
+      "fake_document"
+     ],
+     [
+      "Forged communiqué, memo or tender circulated online"
+     ]
+    ],
+    [
+     [
+      "phishing_link"
+     ],
+     [
+      "A link or site that harvests personal data or logins"
+     ]
+    ],
+    [
+     [
+      "advance_fee"
+     ],
+     [
+      "An upfront fee demanded for a service, file, auction or funding"
+     ]
+    ],
+    [
+     [
+      "other"
+     ],
+     [
+      "Anything else"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "Appendix B. Configuration variables"
+  },
+  {
+   "kind": "table",
+   "widths": [
+    2600,
+    6426
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Group",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "Variables",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Data connection"
+     ],
+     [
+      "ZETARIS_JDBC_URL, ZETARIS_JDBC_JAR, ZETARIS_REST_URL, ZETARIS_ORG_ID, ZETARIS_API_KEY, ZETARIS_DB, ZETARIS_ADMIN_EMAIL, ZETARIS_ADMIN_PASSWORD, SAMPLE_MODE"
+     ]
+    ],
+    [
+     [
+      "Language models"
+     ],
+     [
+      "MODEL_BASE_URL, MODEL_API_KEY, NEMOTRON_MODEL, NEMOTRON_FAST_MODEL, NEMOTRON_EMBED_MODEL, NEMOTRON_SAFETY_MODEL, NVIDIA_RPM, NVIDIA_MAX_INFLIGHT"
+     ]
+    ],
+    [
+     [
+      "Engines"
+     ],
+     [
+      "WORLD_MODEL_URL, WORLD_MODEL_PORT, WORLD_MODEL_FILE, SCOUT_URL, SCOUT_PORT, SCOUT_SECRET, HMEM_URL, HMEM_PORT, HMEM_DIR"
+     ]
+    ],
+    [
+     [
+      "Keys and signing"
+     ],
+     [
+      "PSEUDONYM_KEY, PSEUDONYM_KEY_FILE, CHECKAM_SECRET, CHECKAM_SIGNING_KEY"
+     ]
+    ],
+    [
+     [
+      "Service"
+     ],
+     [
+      "CHECKAM_PUBLIC_URL, CHECKAM_ORIGINS, CHECKAM_PROXY_HOPS, CHECKAM_DATA_DIR, CHECKAM_DB, CHECKAM_LOG_DIR, CHECKAM_SEED_ON_START, CHECKAM_LINKCHECK, MAX_AGENT_ROUNDS"
+     ]
+    ],
+    [
+     [
+      "Analyst sign-in"
+     ],
+     [
+      "CHECKAM_ADMIN_EMAIL, CHECKAM_ADMIN_PASSWORD, CHECKAM_ADMIN_2FA, CHECKAM_ADMIN_RESET_2FA (CHECKAM_JUDGE_EMAIL and CHECKAM_JUDGE_PASSWORD are still read for older set-ups)"
+     ]
+    ],
+    [
+     [
+      "Telegram"
+     ],
+     [
+      "TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET"
+     ]
+    ],
+    [
+     [
+      "Shared cache and database"
+     ],
+     [
+      "CHECKAM_REDIS_URL, CHECKAM_DATABASE_URL"
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "heading1",
+   "style": "Heading 1",
+   "text": "Appendix C. Changes since the first release"
+  },
+  {
+   "kind": "para",
+   "text": "The first release was submitted on 27 October 2026 and has been developed continuously since (more than forty changes in the history of the repository). The main changes, by theme:",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Verdicts and evidence. The word \"scam\" now needs hard evidence and a model's opinion alone can never produce it. A message is judged by what it does, not by its kind, which stopped genuine notices, links and appointments being flagged. Near copies of reported scams and well-known fake notices count as evidence. Answers carry an evidence level in words.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Reach. Scams beyond money messages are covered: romance, login links, referral and pyramid platforms, rentals, charity appeals. Every type in the taxonomy has its own advice in English and French. Several screenshots are read as one conversation.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "The person at the centre. The reader can add context (where it came from, who it says it is, what it wants), dictate by voice, and say what they already did, which leads to the right steps. A harmless message gets \"nothing to check yet\" and a greeting gets a friendly note.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Language. Pidgin English, French, texting spellings and dictated speech are judged by meaning; spoken numbers become digits; a Pidgin, spoken and elder set of 26 messages is checked on every change.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Links. Site age from the domain registry, and now what the address itself gives away.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Unknown cases. Unfamiliar messages are flagged, get safe general steps and are queued for analysts. The kind of scam is chosen from nineteen kinds with the model's help and used for advice only when the text supports it.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Telegram. Plain wording, progress by editing one message, a menu (alerts, this week, privacy, language), buttons for what the person already did and for \"right\" or \"wrong\" that always answer on screen, replies to the agents' questions told apart from conversation, and a kind answer to voice notes and stickers.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Privacy. Numbers are masked before every call to a language model; a plain-wording privacy page; retention of 24 months with an archive of up to 6 years, backups, and removal on request.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Security and administration. An administrator role, two-factor sign-in with recovery codes, alert takedown, an audit log, the internal engines kept off the public interface, and the microphone permission limited to the site itself.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Desk. Every record opens: a check, a number, a campaign, a published alert, a memory entry; Back returns to the page before; figures and bars open the records behind them.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Dictation. English, French or Pidgin, the microphone requested from the tap itself, and plain steps for phones that block it or open the page inside another app.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Data. Retention of 24 months live and an archive of up to 6 years, with a backup script for the database, archive, campaign graph and signing key.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "Notices. A payment, recharge or purchase confirmation is read by its structure and never called a prize, whatever polite words it carries. What a message grants decides, not the words around it.",
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "Threads. In Telegram a reply to an answer continues that case, and a message sent on its own is always new. Every button press answers on screen.",
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "History. Numbers and links now carry when they were first seen and whether they are being reported more often.",
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "Contributions. A person can agree that a saved, masked check may be used to improve CheckAm and say what it really was.",
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "Advice. A parcel held for a fee has its own advice, a message called a scam is never told to wait, and the institution named in advice is the one the message speaks for.",
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "Honesty. The privacy page states what the system does and does not do, including that a screenshot reaches the AI service as an image, who runs the service and how to ask for removal.",
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Scale. A shared Redis cache and request limits, and a PostgreSQL option for the case store, so that more than one instance can serve requests.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": [
+    {
+     "t": "Evaluation. A red team of 65 messages, the Pidgin set, a strict method that hides a message's own record and near copies, and every result kept, including the first blind measurement.",
+     "b": true
+    }
+   ],
+   "fmt": {
+    "spacing": {
+     "after": "80"
+    }
+   },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "blank"
+  }
+ ]
+}

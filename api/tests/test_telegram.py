@@ -40,13 +40,17 @@ def test_short_reply_after_who_sent_it_rechecks_with_that_sender(monkeypatch):
     monkeypatch.setattr(telegram, "_send", lambda *a, **k: None)
     monkeypatch.setattr(telegram, "_check", lambda *a: ran.append(a))
     monkeypatch.setattr(telegram.threading, "Thread", lambda target, args, daemon: type("T", (), {"start": lambda self: target(*args)})())
-    telegram._pending[77] = (telegram.time.monotonic(), "You have received 30 000 FCFA, transaction 123", "")
-    telegram.handle({"message": {"chat": {"id": 77}, "from": {"language_code": "en"}, "text": "MobileMoney"}})
+    telegram._remember(77, [501, 502], "You have received 30 000 FCFA, transaction 123", "")
+    reply = lambda text, to: {"message": {"chat": {"id": 77}, "from": {"language_code": "en"}, "text": text, "reply_to_message": {"message_id": to}}}
+    telegram.handle(reply("MobileMoney", 502))
     assert ran and ran[-1][2].startswith("You have received") and ran[-1][4] == "MobileMoney"
     # a longer answer is what the person adds, checked together with the message
-    telegram._pending[77] = (telegram.time.monotonic(), "You have received 30 000 FCFA, transaction 123", "")
-    telegram.handle({"message": {"chat": {"id": 77}, "from": {"language_code": "en"}, "text": "Then a man called asking me to send it back to him"}})
+    telegram.handle(reply("Then a man called asking me to send it back to him", 501))
     assert "send it back" in ran[-1][2] and ran[-1][2].startswith("You have received") and ran[-1][4] == ""
+    # the same words sent on their own, not as a reply to an answer, are not a follow-up to anything
+    before = len(ran)
+    telegram.handle({"message": {"chat": {"id": 77}, "from": {"language_code": "en"}, "text": "MobileMoney"}})
+    assert len(ran) == before
 
 
 def test_the_bot_speaks_plainly_like_the_website():
@@ -110,17 +114,22 @@ def test_replies_while_the_agents_wait_are_told_apart():
 
 def test_small_talk_while_waiting_is_answered_as_talk_and_the_message_is_not_checked_again(monkeypatch):
     sent, calls, ran = _capture(monkeypatch)
-    telegram._pending[88] = (telegram.time.monotonic(), "You have received 30 000 FCFA, transaction 123", "")
-    telegram.handle({"message": {"chat": {"id": 88}, "from": {"language_code": "en"}, "text": "How are you"}})
+    telegram._remember(88, [601], "You have received 30 000 FCFA, transaction 123", "")
+    on = lambda text, **extra: {"message": {"chat": {"id": 88}, "from": {"language_code": "en"}, "text": text, **extra}}
+    telegram.handle(on("How are you", reply_to_message={"message_id": 601}))
     assert ran == [] and "doing well" in sent[-1] and "still waiting" in sent[-1]
-    assert 88 in telegram._pending                                    # the questions still stand
-    telegram.handle({"message": {"chat": {"id": 88}, "from": {"language_code": "en"}, "text": "he asked me to send it back"}})
-    assert ran and ran[-1][2].startswith("You have received") and 88 not in telegram._pending
+    assert (88, 601) in telegram._threads                              # the thread stays open
+    telegram.handle(on("he asked me to send it back", reply_to_message={"message_id": 601}))
+    assert ran and ran[-1][2].startswith("You have received")
+    # without a reply, "he asked me to send it back" belongs to no case: it is conversation, not a check of the old message
+    before = len(ran)
+    telegram.handle(on("How are you"))
+    assert len(ran) == before and "still waiting" not in sent[-1]
 
 
 def test_menu_commands_answer_and_unknown_ones_are_told_so(monkeypatch):
     sent, calls, ran = _capture(monkeypatch)
-    for command, expect in (("/help", "What I can do"), ("/about", "CheckAm"), ("/privacy", "20 years"), ("/radar", "This week"), ("/alerts", "alert"), ("/nonsense", "do not know")):
+    for command, expect in (("/help", "What I can do"), ("/about", "CheckAm"), ("/privacy", "6 years"), ("/radar", "This week"), ("/alerts", "alert"), ("/nonsense", "do not know")):
         telegram.handle({"message": {"chat": {"id": 90}, "from": {"language_code": "en"}, "text": command}})
         assert expect in sent[-1], command
     telegram.handle({"message": {"chat": {"id": 90}, "from": {"language_code": "en"}, "text": "/language"}})

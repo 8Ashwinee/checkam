@@ -2,10 +2,10 @@
 // Built files carry a hash in their name, so they are cached once and served from the cache; pages go to
 // the network first. Only a page may fall back to the cached home page: a script or stylesheet never gets
 // HTML in its place, which would leave a blank screen.
-const SHELL = "checkam-shell-v3";
+const SHELL = "checkam-shell-v4";
 const API = /^\/(check|checks|run|auth|analyst|alerts|traces|health|stats|telegram|receipts|v\/)/;
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/theme.js"])));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/theme.js"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => {
@@ -22,7 +22,7 @@ const keep = (req, res) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== location.origin || API.test(url.pathname)) return;
+  if (req.method !== "GET" || url.origin !== location.origin || API.test(url.pathname) || url.searchParams.has("text") || url.searchParams.has("url")) return;
   if (url.pathname.startsWith("/assets/")) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => keep(req, r))));
     return;

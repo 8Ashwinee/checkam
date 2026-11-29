@@ -13,11 +13,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
-from . import advice, claims, config, learned, ledger, privacy, store, wording
+from . import notices, timeline, advice, claims, config, learned, ledger, privacy, store, wording
 from .adapters import linkcheck, memory, nvidia, ocr, scout, world
 from .adapters.data import data
 from .similarity import containment, cosine, jaccard, norm, shingles, words
-from .trace import Trace, timer
+from .trace import Trace, public_line, timer
 
 DB = config.ZETARIS_DB
 WEIGHT = {"strong": 3, "medium": 2, "weak": 1}
@@ -63,26 +63,10 @@ NEGATED_FR = re.compile(r"(?i)(?:\bne\s+(?:\w+\s+){0,2}|\bn['’])$")
 NEGATED = re.compile(r"(?i)(do not|don'?t|dont|never|ne\s+\w+\s+pas|n'\w+\s+pas|jamais|ne partagez|not|no one|nobody|personne)\W+(?:\w+\W+){0,3}$")
 # the only routes a real operator promotion uses: USSD codes, short codes, the official app
 OFFICIAL_ROUTE = re.compile(r"(?i)[*#]\d{2,4}(?:\*\d+)*\*?#|\b(?:dial|composez|tape[rz]?)\b[^.\n]{0,20}\b\d{3,4}\b|\b(?:new )?momo ?app\b|\bmy ?mtn\b|\bmax it\b|\borange money app\b|\bsend \w+ (?:to|au) \d{3,4}\b|\benvoyez \w+ au \d{3,4}\b")
-# a notice that something was already bought, recharged or activated is the confirmation of what the reader did. A bonus that
-# comes with the bundle is part of the purchase, not a windfall: only words of winning or claiming make it a promise
-COMPLETED = re.compile(r"(?i)\byou (?:have |'ve )?(?:just |successfully )?(?:bought|purchased|recharged|topped up|activated|subscribed|renewed|paid)\b"
-                       r"|\b(?:has|have) been (?:activated|credited|debited|processed|renewed|confirmed)\b"
-                       r"|\b(?:purchase|payment|recharge|activation|subscription|transaction)\s+(?:was |is )?(?:successful|confirmed|completed)\b"
-                       r"|\bbundle (?:purchase )?(?:successful|activated)\b"
-                       r"|\bvous avez (?:bien )?(?:achet|recharg|souscrit|activ|pay|renouvel)\w*"
-                       r"|\ba (?:bien )?[ée]t[ée] (?:activ|cr[ée]dit|d[ée]bit|trait|renouvel|confirm)\w*"
-                       r"|\b(?:achat|paiement|recharge|activation|souscription|transaction)\s+(?:r[ée]ussie?|confirm[ée]e?|effectu[ée]e?)\b"
-                       r"|\bvotre (?:forfait|souscription)\b[^.]{0,60}(?:activ|confirm)\w*")
-WINNING = re.compile(r"(?i)congratulations|f[ée]licitations|you (?:have )?won|vous avez gagn|winner|gagnant|s[ée]lectionn|selected|lottery|loterie|prize|\bprix\b|\bclaim\b|r[ée]clam|"
-                     r"entitled|avez droit|eligible|gagnez|win \d|jackpot|tirage|\bdraw\b")
-
-
-def completed_purchase(text: str) -> bool:
-    return bool(COMPLETED.search(text)) and not WINNING.search(text)
-
-
-# unearned windfalls: prizes, gifts, grants, mass recruitment, easy returns
-PROMISE = re.compile(r"(?i)\bclaim (?:your|the) (?:prize|gift|reward|gain|bonus)\b|\br[ée]clam\w* (?:votre|le) (?:gain|prix|cadeau)\b|\b(congratulations|f[ée]licitations|you (?:have )?won|vous avez gagn|winner|gagnant|s[ée]lectionn[ée]|selected|free (?:data|money|gift)|gratuit|cadeau|gift|"
+# a confirmation of something the reader already did is read by its structure (notices.py), not by its words
+# unearned windfalls: prizes, gifts, grants, mass recruitment, easy returns. "Congratulations" alone grants nothing: it counts
+# only with what it announces (notices.GRANT), so a payment confirmation that starts with it is not a prize
+PROMISE = re.compile(r"(?i)\bclaim (?:your|the) (?:prize|gift|reward|gain|bonus)\b|\br[ée]clam\w* (?:votre|le) (?:gain|prix|cadeau)\b|\b(you (?:have )?won|vous avez gagn|winner|gagnant|s[ée]lectionn[ée]|selected|free (?:data|money|gift)|gratuit|cadeau|gift|"
                      r"subvention|grant|subsidy|aide financi|financement|recrutement|recruitment|recrute|recruiting|stages? r[ée]mun[ée]r|paid internship|offres? d'emploi|"
                      r"ont droit (?:[àa]|de|aux?)|avez droit|droit de retirer|are entitled to|eligible to (?:receive|withdraw)|double your money|doublez|daily income|revenu journalier|investissez|invest today|gagnez \d|earn \d|win \d|re[çc]evoir jusqu|receive up to|"
                      # grant money and testimonial bait: "proof" that a payout is real, to pull the next victim in
@@ -496,8 +480,12 @@ def intake(text: str, trace: Trace, image: tuple[str, str] | None = None, sender
     # notices do not (hundreds of posts, a free mailbox, a fee, a private number, a link to follow)
     windfall = staked or bool(FREE_CASH.search(facts["text"])) or bool(PROMISE.search(RECRUITING.sub(" ", facts["text"])))
     out["windfall"] = bool(windfall)  # a prize, gift, grant or free money: not a job notice
-    if completed_purchase(facts["text"]):
+    notice = notices.TransactionNotice.parse(facts["text"])
+    out["notice"] = notice.summary if notice else None
+    if notice:
         out["promise"] = out["windfall"] = False  # "you bought 500 MB, 100 MB bonus included" confirms a purchase, it promises nothing
+    elif notices.grants_something(facts["text"]):
+        out["promise"] = out["windfall"] = True   # what the message grants decides, whatever words surround it
     if out["promise"] and not windfall and advice.announcement(facts["text"]) and not announcement_bait(out):
         out["promise"] = False
     trace.log("Intake", "facts", input=f"{len(facts['text'])} chars via {channel}",
@@ -663,7 +651,7 @@ def _tool_number_history(case: Case, trace: Trace) -> list[Finding]:
             if set(case.facts["asks"]) & {"call_back", "send_money"}:
                 out.append(Finding(_fid(), "number_history", L(case, f"It asks you to call or pay a personal number starting {n['prefix']}", f"Il vous demande d'appeler ou de payer un numéro personnel commençant par {n['prefix']}"), "scam", "medium"))
             continue
-        reps = data().sql(f"SELECT id, scam_types, region, amount_lost_fcfa FROM {DB}.reports WHERE (array_contains(phone_ids, {_q(code)}) OR sender_phone_id = {_q(code)}){_not_held(case)}", trace, why=f"reports naming {code}")
+        reps = data().sql(f"SELECT id, scam_types, region, amount_lost_fcfa, submitted_month FROM {DB}.reports WHERE (array_contains(phone_ids, {_q(code)}) OR sender_phone_id = {_q(code)}){_not_held(case)}", trace, why=f"reports naming {code}")
         alr = data().sql(f"SELECT id, title, source, date_published FROM {DB}.public_alerts WHERE array_contains(phone_ids, {_q(code)}){_not_held(case)}", trace, why=f"alerts naming {code}")
         prior = [] if case.holdout else [p for p in store.checks_with_number(code, exclude=case.check_id) if p.get("verdict") in ("scam", "suspicious")]
         # the same message checked again is not new evidence: count different messages, never this one
@@ -687,9 +675,10 @@ def _tool_number_history(case: Case, trace: Trace) -> list[Finding]:
             said = [L(case, f"reported as a scam {_times(len(reps))}", f"signalé comme arnaque {_times(len(reps), 'fr')}")] if reps else []
             said += [L(case, f"named in {len(alr)} public warning{'s' if len(alr) != 1 else ''}", f"cité dans {len(alr)} alerte{'s' if len(alr) != 1 else ''} publique{'s' if len(alr) != 1 else ''}")] if alr else []
             said += [L(case, f"flagged as a scam in {len(prior)} earlier CheckAm check{'s' if len(prior) != 1 else ''}", f"signalé comme arnaque dans {len(prior)} vérification{'s' if len(prior) != 1 else ''} CheckAm précédente{'s' if len(prior) != 1 else ''}")] if prior else []
+            when = timeline.Timeline.of([r.get("submitted_month") for r in reps], [a.get("date_published") for a in alr], [p["created"] for p in prior]).sentence(case.language)
             out.append(Finding(_fid(), "number_history",
                                (f"Le numéro commençant par {n['prefix']} a déjà été " if fr else f"The number starting {n['prefix']} has already been ")
-                               + (" et " if fr else " and ").join(said),
+                               + (" et " if fr else " and ").join(said) + (f" ({when})" if when else ""),
                                "scam", "strong" if total else "medium", ev, verify={"kind": "number", "code": code, "count": total}))
         else:
             out.append(Finding(_fid(), "number_history", L(case, f"The number starting {n['prefix']} has not been reported yet", f"Le numéro commençant par {n['prefix']} n'a pas encore été signalé"), "context", "weak"))
@@ -699,11 +688,14 @@ def _tool_number_history(case: Case, trace: Trace) -> list[Finding]:
 def _tool_link_history(case: Case, trace: Trace) -> list[Finding]:
     out = []
     for host in case.facts["links"]:
-        reps = data().sql(f"SELECT id FROM {DB}.reports WHERE array_contains(domains, {_q(host)}){_not_held(case)}", trace, why=f"reports with {host}")
-        alr = data().sql(f"SELECT id, title FROM {DB}.public_alerts WHERE array_contains(domains, {_q(host)}){_not_held(case)}", trace, why=f"alerts with {host}")
+        reps = data().sql(f"SELECT id, submitted_month FROM {DB}.reports WHERE array_contains(domains, {_q(host)}){_not_held(case)}", trace, why=f"reports with {host}")
+        alr = data().sql(f"SELECT id, title, date_published FROM {DB}.public_alerts WHERE array_contains(domains, {_q(host)}){_not_held(case)}", trace, why=f"alerts with {host}")
         if reps or alr:  # a reported link is evidence whoever sends it
             ev = [{"table": "reports", "id": r["id"]} for r in reps] + [{"table": "public_alerts", "id": a["id"], "detail": a["title"]} for a in alr]
-            out.append(Finding(_fid(), "link_history", L(case, f"The link {host} has already been reported in {len(reps) + len(alr)} scam(s)", f"Le lien {host} a déjà été signalé dans {len(reps) + len(alr)} arnaque(s)"), "scam", "strong", ev,
+            when = timeline.Timeline.of([r.get("submitted_month") for r in reps], [a.get("date_published") for a in alr],
+                                        [] if case.holdout else [c["created"] for c in store.checks_with_link(host, exclude=case.check_id) if c.get("verdict") in ("scam", "suspicious")]).sentence(case.language)
+            out.append(Finding(_fid(), "link_history", L(case, f"The link {host} has already been reported in {len(reps) + len(alr)} scam(s)" + (f" ({when})" if when else ""),
+                                                        f"Le lien {host} a déjà été signalé dans {len(reps) + len(alr)} arnaque(s)" + (f" ({when})" if when else "")), "scam", "strong", ev,
                                verify={"kind": "link", "host": host, "count": len(reps) + len(alr)}))
         age = _site_age(case, host, trace)
         # a sender a personal phone cannot use, linking to a site that has existed for years: that is the
@@ -806,7 +798,7 @@ BALANCE_LINE = re.compile(r"(?i)\b(new balance|nouveau solde|solde (?:actuel|dis
 
 def receipt_without_ask(f: dict) -> bool:
     """A balance statement (a receipt or a notification of a payment that already happened) that asks nothing of the reader."""
-    return bool(BALANCE_LINE.search(f["text"])) and not f.get("asks") and not f.get("promise")
+    return (bool(BALANCE_LINE.search(f["text"])) or bool(f.get("notice"))) and not f.get("asks") and not f.get("promise")
 
 
 def _tool_similar_scams(case: Case, trace: Trace) -> list[Finding]:
@@ -1421,13 +1413,16 @@ def arbitrate(case: Case, trace: Trace) -> None:
                     f"Il ne vous demande rien et ne promet rien, et son lien mène à {site}, un site qui existe depuis des années. Ne tapez jamais un code secret ou un mot de passe sur une page ouverte depuis un message"),
                     "genuine", "strong", [{"table": "message", "id": site}], status="accepted"))
             else:
-                case.findings.append(Finding(_fid(), "no_harm_path", L(case, "It asks you for nothing, promises nothing and carries no link or number to call: nothing in it can cost you money",
-                                               "Il ne vous demande rien, ne promet rien et ne contient ni lien ni numéro à appeler : rien dedans ne peut vous coûter de l'argent"),
-                                             "genuine", "strong", [], status="accepted"))
+                notice_ = case.facts.get("notice")
+                case.findings.append(Finding(_fid(), "no_harm_path", (L(case, "It confirms a payment or purchase that has already happened and asks you for nothing. If you did not make it, check your balance yourself with the operator's own code",
+                                               "Il confirme un paiement ou un achat déjà effectué et ne vous demande rien. Si ce n'est pas vous, vérifiez vous-même votre solde avec le code de l'opérateur") if notice_ else
+                                               L(case, "It asks you for nothing, promises nothing and carries no link or number to call: nothing in it can cost you money",
+                                               "Il ne vous demande rien, ne promet rien et ne contient ni lien ni numéro à appeler : rien dedans ne peut vous coûter de l'argent")),
+                                             "genuine", "strong", [{"table": "message", "id": "notice", "detail": notice_}] if notice_ else [], status="accepted"))
     elif official_only and not any(f.tool == "official_route" for f in case.findings):
         case.findings.append(Finding(_fid(), "official_route", L(case, "Everything it asks you to do goes through official channels: a code you dial yourself, a short number or the official app",
                                        "Tout ce qu'il vous demande passe par les canaux officiels : un code que vous composez vous-même, un numéro court ou l'application officielle"),
-                                     "genuine", "strong" if completed_purchase(case.facts["text"]) else "medium", [{"table": "message", "id": "route", "detail": OFFICIAL_ROUTE.search(case.facts["text"]).group(0)}],
+                                     "genuine", "strong" if case.facts.get("notice") else "medium", [{"table": "message", "id": "route", "detail": OFFICIAL_ROUTE.search(case.facts["text"]).group(0)}],
                                      status="accepted"))
 
 def critique(case: Case, trace: Trace) -> list[dict]:
@@ -1770,7 +1765,7 @@ def report(case: Case, verdict: str, confidence: float, trace: Trace) -> dict:
                   and case.facts.get("sender_kind") not in ("official", "registered", "contact") and case.facts.get("relation") != "known"
                   and verdict in ("looks_genuine", "cant_tell", "suspicious"))
     route = OFFICIAL_ROUTE.search(case.facts["text"])
-    do_now, dont = advice.steps(verdict, scheme, case.facts, lang, route.group(0) if route else "", linkcheck.claimed(case.facts["text"], lang))
+    do_now, dont = advice.steps(verdict, scheme, case.facts, lang, route.group(0) if route else "", linkcheck.claimed(case.facts["text"], lang, strict=True))
     scheme_note = case.facts.get("scheme_note") if scheme is None else None
     if scheme is None and verdict in ("scam", "suspicious") and config.MODEL_API_KEY and why:
         tail = nvidia.chat_json([
@@ -1826,7 +1821,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
                           "links": hit.get("facts", {}).get("links", []), "scam_types": [], "campaign_id": (hit.get("campaign") or {}).get("id"),
                           "run_id": trace.run_id, "channel": "text", "operator": hit.get("operator", "other"), "amount_fcfa": hit.get("amount_fcfa"),
                           "scheme": hit.get("scheme")})
-        return {**hit, "check_id": check_id, "run_id": trace.run_id, "trace": trace.lines + hit.get("trace", []), "receipt": _receipt(check_id, hit, text)}
+        return {**hit, "check_id": check_id, "run_id": trace.run_id, "trace": trace.public() + [public_line(x) for x in hit.get("trace", [])], "receipt": _receipt(check_id, hit, text)}
     facts = intake(text, trace, images=images, sender=sender, lang_hint=language)
     apply_context(facts, context, trace)
     facts["scam_story"] = scam_story(facts["text"])
@@ -1887,7 +1882,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
     card["profile"] = profile(case, score)
     card["learned_probability"] = case.facts.get("learned_probability")
     card["rounds"] = case.rounds
-    card["trace"] = trace.lines
+    card["trace"] = trace.public()
     if persist and not holdout:
         card["receipt"] = _receipt(check_id, card, text or facts["text"])
     if key and verdict != "cant_tell":

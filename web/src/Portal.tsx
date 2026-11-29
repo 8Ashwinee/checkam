@@ -6,7 +6,7 @@ import TraceView from "./TraceView";
 const KEY = "checkam.analyst";
 type Session = { token: string; name: string; org: string; role: string };
 type Filter = { label: string; flagged?: boolean; scamType?: string; number?: string; operator?: string };
-type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" }
+type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "watchlist" }
   | { name: "check"; id: string } | { name: "number"; code: string } | { name: "alert"; id: string };
 type Go = (v: View) => void;
 // what each detail page belongs to in the left rail
@@ -139,7 +139,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
   const back = () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
   const [toast, setToast] = useState("");
   const say = (m: string) => { setToast(m); window.clearTimeout((say as unknown as { t?: number }).t); (say as unknown as { t?: number }).t = window.setTimeout(() => setToast(""), 8000); };
-  const nav: [View["name"], string][] = [["overview", "Overview"], ["campaigns", "Campaigns"], ["checks", "Citizen checks"], ["memory", "Review & memory"], ["alerts", "Published alerts"], ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
+  const nav: [View["name"], string][] = [["overview", "Overview"], ["campaigns", "Campaigns"], ["checks", "Citizen checks"], ["watchlist", "Watchlist"], ["memory", "Review & memory"], ["alerts", "Published alerts"], ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
   const guard = (p: Promise<any>) => p.catch((e) => { if (e.status === 401) out(); throw e; });
   const here = PARENT[view.name] ?? view.name;
   return (
@@ -161,6 +161,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
         {view.name === "checks" && <Checks token={s.token} guard={guard} go={go} filter={view.filter} clear={() => setStack((st) => [...st.slice(0, -1), { name: "checks" }])} />}
         {view.name === "check" && <CheckDetail token={s.token} guard={guard} id={view.id} say={say} back={back} go={go} />}
         {view.name === "number" && <NumberDetail token={s.token} guard={guard} code={view.code} go={go} />}
+        {view.name === "watchlist" && <Watchlist token={s.token} guard={guard} say={say} go={go} />}
         {view.name === "memory" && <Memory token={s.token} guard={guard} say={say} open={(id) => go({ name: "check", id })} />}
         {view.name === "alerts" && <PublishedAlerts go={go} />}
         {view.name === "alert" && <AlertDetail id={view.id} go={go} />}
@@ -511,6 +512,53 @@ function NumberDetail({ token, guard, code, go }: { token: string; guard: G; cod
   );
 }
 
+// the fraud team's case files: a status and a note for each number or link, a lookup that takes a real number,
+// and a download for the operator's own systems
+function Watchlist({ token, guard, say, go }: { token: string; guard: G; say: (m: string) => void; go: Go }) {
+  const [d, setD] = useState<{ watchlist: any[]; statuses: string[]; operator: string } | null>(null);
+  const [number, setNumber] = useState("");
+  const [found, setFound] = useState<any>(null);
+  const [form, setForm] = useState({ kind: "number", code: "", status: "investigating", note: "" });
+  const load = () => guard(api.watchlist(token)).then(setD).catch(() => setD({ watchlist: [], statuses: [], operator: "" }));
+  useEffect(() => { load(); }, [token]);
+  const look = () => guard(api.lookup(token, number)).then((r) => { setFound(r); setForm((f) => ({ ...f, kind: "number", code: r.code })); }).catch((e) => { setFound(null); say(e.message || "That does not look like a Cameroon phone number."); });
+  const save = (body: Record<string, string>) => guard(api.watchSet(token, body)).then(() => { say("Saved."); load(); }).catch((e) => say(e.message || "Could not save."));
+  const download = () => guard(api.watchExport(token)).then((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "checkam-watchlist.csv"; a.click(); URL.revokeObjectURL(a.href); }).catch(() => say("Could not download."));
+  if (!d) return <p className="muted">Loading…</p>;
+  return (
+    <>
+      <header className="pane-head"><h1>Watchlist</h1><p className="muted">{d.operator ? `Case files for ${d.operator.toUpperCase()}.` : "Case files for every operator."} A status and a note for each number or link, kept so the fraud team can follow it.</p></header>
+      <div className="cards">
+        <section className="card wide"><h3>Look up a real number</h3>
+          <p className="muted small">The number is turned into CheckAm's code on the server and is not stored. Only the code is kept.</p>
+          <div className="row"><label className="field"><span>Phone number</span><input value={number} inputMode="tel" onChange={(e) => setNumber(e.target.value)} /></label><button className="primary inline" disabled={number.length < 6} onClick={look}>Look up</button></div>
+          {found && <p>Code <span className="mono">{found.code}</span>: {found.reports.length} reports, {found.alerts.length} public alerts, {found.checks.length} citizen checks. <button className="link" onClick={() => go({ name: "number", code: found.code })}>Open</button></p>}
+        </section>
+        <section className="card wide"><h3>Add or update a case file</h3>
+          <div className="row">
+            <label className="field"><span>Kind</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="number">Number code</option><option value="link">Link</option></select></label>
+            <label className="field"><span>Code or address</span><input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></label>
+            <label className="field"><span>Status</span><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{d.statuses.map((x) => <option key={x}>{x}</option>)}</select></label>
+          </div>
+          <label className="field"><span>Note</span><input value={form.note} maxLength={500} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
+          <button className="primary inline" disabled={form.code.length < 3} onClick={() => save(form)}>Save</button>
+        </section>
+        <section className="card wide"><h3>Case files ({d.watchlist.length})</h3>
+          {d.watchlist.length ? <ul className="adm-list">{d.watchlist.map((w) => (
+            <li key={w.kind + w.code + w.operator}>
+              <span><span className="mono">{w.code}</span> <span className="muted small">{w.kind}, {w.operator}</span></span>
+              <span className="muted small">{w.checks} checks, {w.recent_7d} in the last 7 days{w.first_seen ? `, first seen ${w.first_seen}` : ""}</span>
+              <select value={w.status} aria-label={`Status of ${w.code}`} onChange={(e) => save({ kind: w.kind, code: w.code, status: e.target.value, note: w.note, operator: w.operator === "all" ? "" : w.operator })}>{d.statuses.map((x) => <option key={x}>{x}</option>)}</select>
+              {w.note && <span className="clip">{w.note}</span>}
+            </li>
+          ))}</ul> : <p className="muted small">No case files yet.</p>}
+          {d.watchlist.length > 0 && <button className="link" onClick={download}>Download as a spreadsheet (CSV)</button>}
+        </section>
+      </div>
+    </>
+  );
+}
+
 // people's "this looks wrong" waits here; what an analyst confirms becomes memory (Meterless H-MEM) and
 // later checks of similar messages recall it as evidence
 function Memory({ token, guard, say, open }: { token: string; guard: G; say: (m: string) => void; open: (id: string) => void }) {
@@ -701,7 +749,7 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
   const [preview, setPreview] = useState<any>(null);
   const [delId, setDelId] = useState("");
   const [people, setPeople] = useState<any[]>([]);
-  const [np, setNp] = useState({ email: "", name: "", org: "", password: "" });
+  const [np, setNp] = useState({ email: "", name: "", org: "", password: "", role: "analyst" });
   const [editing, setEditing] = useState<string | null>(null);
   const [ed, setEd] = useState({ name: "", org: "", password: "" });
   const load = () => {
@@ -727,7 +775,7 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
     if (!window.confirm(`Delete check ${delId} everywhere (database, signed answer, review flags, campaign graph)?`)) return;
     guard(api.adminDeleteCheck(token, delId.trim())).then((r) => { say(`Deleted: ${r.checks} check, ${r.receipts} signed answer, ${r.flags} flags.`); setDelId(""); load(); }).catch((e) => say(e.message || "Could not delete"));
   };
-  const addPerson = () => guard(api.adminAddAnalyst(token, np)).then(() => { say(`Account created for ${np.email}.`); setNp({ email: "", name: "", org: "", password: "" }); load(); }).catch((e) => say(e.message || "Could not create the account (password needs 12 characters or more)"));
+  const addPerson = () => guard(api.adminAddAnalyst(token, np)).then(() => { say(`Account created for ${np.email}.`); setNp({ email: "", name: "", org: "", password: "", role: "analyst" }); load(); }).catch((e) => say(e.message || "Could not create the account (password needs 12 characters or more)"));
   const saveEdit = (email: string) => {
     const body: Record<string, string> = { email, name: ed.name, org: ed.org };
     if (ed.password) body.password = ed.password;
@@ -824,6 +872,12 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
           <label className="field"><span>Work email</span><input value={np.email} onChange={(e) => setNp({ ...np, email: e.target.value })} autoComplete="off" /></label>
           <label className="field"><span>Name</span><input value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} /></label>
           <label className="field"><span>Organisation</span><input value={np.org} onChange={(e) => setNp({ ...np, org: e.target.value })} /></label>
+          <label className="field"><span>Kind of account</span>
+            <select value={np.role} onChange={(e) => setNp({ ...np, role: e.target.value })}>
+              <option value="analyst">Analyst (sees everything)</option>
+              <option value="operator">Operator fraud team (sees only its own operator, organisation must be MTN, Orange or Camtel)</option>
+            </select>
+          </label>
           <label className="field"><span>Password (12 characters or more)</span><input type="password" value={np.password} onChange={(e) => setNp({ ...np, password: e.target.value })} autoComplete="new-password" /></label>
         </div>
         <button className="primary inline" disabled={!np.email || !np.name || np.password.length < 12} onClick={addPerson}>Create account</button>

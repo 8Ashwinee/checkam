@@ -22,6 +22,8 @@ TABLES: dict[str, tuple[list[str], list[str]]] = {
     "alerts": (["id", "created", "published_by", "campaign_id", "title", "body_en", "body_fr", "body_pcm", "numbers", "status", "run_id", "contract_id", "prev_hash", "hash", "signature"], ["id"]),
     "monthly_stats": (["month", "scheme", "verdict", "n"], ["month", "scheme", "verdict"]),
     "admin_audit": (["id", "at", "who", "action", "detail"], ["id"]),
+    "watch": (["kind", "code", "operator", "status", "note", "updated", "updated_by"], ["kind", "code", "operator"]),
+    "contributions": (["check_id", "created", "label", "language"], ["check_id"]),
 }
 
 SCHEMA = """
@@ -49,6 +51,8 @@ CREATE TABLE IF NOT EXISTS alert_i18n (alert_id TEXT PRIMARY KEY, title_fr TEXT)
 CREATE TABLE IF NOT EXISTS alert_hidden (alert_id TEXT PRIMARY KEY, reason TEXT, at TEXT, "by" TEXT);
 CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, enrolled_at TEXT, last_step INTEGER DEFAULT 0, recovery TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS admin_audit (id BIGSERIAL PRIMARY KEY, at TEXT, who TEXT, action TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
+CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
 """
 
 _REPLACE = re.compile(r"^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*(?:\(([^)]*)\))?\s*VALUES\s*(.*)$", re.I | re.S)

@@ -103,8 +103,15 @@ def _age(domain: str) -> int | None:
     return age
 
 
-def claimed(text: str, lang: str = "en") -> tuple[str, tuple[str, ...]] | None:
+STRICT_NAME = {"MTN": r"\bmtn\b"}  # "MoMo" or "mobile money" named as the way to pay is not MTN speaking
+
+
+def claimed(text: str, lang: str = "en", strict: bool = False) -> tuple[str, tuple[str, ...]] | None:
+    """Who the message claims to be. strict: only an organisation it actually names, for advice; the default also counts the payment
+    channel it mentions, which is what a link check needs (a "MoMo" message must lead to MTN's own site)."""
     for rx, en, fr, domains in INSTITUTIONS:
+        if strict and en in STRICT_NAME:
+            rx = STRICT_NAME[en]
         if re.search(rx, text, flags=re.I):
             return (fr if lang == "fr" else en), domains
     return None

@@ -47,7 +47,8 @@ def test_a_kind_the_message_does_not_show_gets_none_of_its_advice(text, scheme):
 
 def test_with_no_supported_kind_the_card_gives_the_step_true_for_every_scam():
     do, _ = card("Something nobody has seen before asks you to act today", scheme="seller")
-    assert "do not act on it yet" in do.lower()
+    # a message called a scam is told to ignore its instructions; "do not act yet" is for messages that are only suspicious
+    assert "do not follow its instructions" in do.lower() or "do not act on it yet" in do.lower()
 
 
 def test_the_operators_balance_line_is_only_for_money_that_may_have_moved():

@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS alert_i18n (alert_id TEXT PRIMARY KEY, title_fr TEXT)
 CREATE TABLE IF NOT EXISTS alert_hidden (alert_id TEXT PRIMARY KEY, reason TEXT, at TEXT, by TEXT);
 CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, enrolled_at TEXT, last_step INTEGER DEFAULT 0, recovery TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, action TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
+CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
 """
 
 
@@ -105,10 +107,29 @@ def checks_with_number(code: str, exclude: str | None = None) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def checks_in_scope(operator: str = "", limit: int = 100) -> list[dict]:
+    """Recent checks, only those of one operator when an operator account asks."""
+    if not operator:
+        return recent_checks(limit)
+    rows = conn().execute("SELECT * FROM checks WHERE operator = ? ORDER BY created DESC LIMIT ?", (operator, limit)).fetchall()
+    return [{**dict(r), "numbers": _list(r["numbers"]), "links": _list(r["links"]), "scam_types": _list(r["scam_types"])} for r in rows]
+
+
+def checks_with_link(host: str, exclude: str | None = None) -> list[dict]:
+    """Earlier checks that carried this link, newest data first, so a campaign can be dated and followed."""
+    rows = conn().execute("SELECT id, created, verdict, masked_text FROM checks WHERE links LIKE ? AND id != ?", (f'%"{host}"%', exclude or "")).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _list(raw) -> list:
+    """A stored list column; a row written without one reads as an empty list."""
+    return json.loads(raw) if raw else []
+
+
 def recent_checks(limit: int = 50) -> list[dict]:
     rows = conn().execute("SELECT * FROM checks ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
-    return [{**dict(r), "numbers": json.loads(r["numbers"]), "links": json.loads(r["links"]),
-             "scam_types": json.loads(r["scam_types"])} for r in rows]
+    return [{**dict(r), "numbers": _list(r["numbers"]), "links": _list(r["links"]),
+             "scam_types": _list(r["scam_types"])} for r in rows]
 
 
 OPERATORS = ("mtn", "orange", "camtel", "other")
@@ -218,7 +239,21 @@ CACHE_HOURS = 6
 
 # answers given by older rules are never served after a change: the key carries the rules' own fingerprint
 _HERE = os.path.dirname(os.path.abspath(__file__))
-RULES = hashlib.sha256(b"".join(open(os.path.join(_HERE, f), "rb").read() for f in ("agents.py", "advice.py", "privacy.py"))).hexdigest()[:12]
+
+
+def _fingerprint() -> str:
+    """A hash of every file that shapes an answer: the code of the package and its data files (channels, weights)."""
+    h = hashlib.sha256()
+    for folder, suffix in ((_HERE, ".py"), (os.path.join(_HERE, "adapters"), ".py"), (os.path.join(_HERE, "data"), ".json")):
+        if os.path.isdir(folder):
+            for name in sorted(os.listdir(folder)):
+                if name.endswith(suffix):
+                    with open(os.path.join(folder, name), "rb") as fh:
+                        h.update(name.encode() + fh.read())
+    return h.hexdigest()[:12]
+
+
+RULES = _fingerprint()
 
 
 def cache_key(text: str, sender: str, language: str) -> str:
@@ -281,6 +316,25 @@ def close_flag(flag_id: str, status: str, analyst: str) -> dict | None:
         conn().commit()
     r = conn().execute("SELECT f.*, c.masked_text FROM flags f LEFT JOIN checks c ON c.id = f.check_id WHERE f.id = ?", (flag_id,)).fetchone()
     return dict(r) if r else None
+
+
+def add_contribution(check_id: str, label: str) -> bool:
+    """A person agrees that this saved (masked) check may be used to test and improve CheckAm, and says what it really was.
+    Only a check that exists can be contributed; the text is already stored without the person's number."""
+    c = conn().execute("SELECT language FROM checks WHERE id = ?", (check_id,)).fetchone()
+    if not c:
+        return False
+    with _lock:
+        conn().execute("INSERT OR REPLACE INTO contributions VALUES (?,?,?,?)", (check_id, now(), label, c["language"]))
+        conn().commit()
+    return True
+
+
+def contributions(limit: int = 1000) -> list[dict]:
+    """What people agreed to give, with the masked text and the answer CheckAm gave, for the evaluation and the open dataset."""
+    rows = conn().execute("SELECT k.check_id, k.created, k.label, c.language, c.verdict, c.scheme, c.channel, c.masked_text FROM contributions k "
+                          "LEFT JOIN checks c ON c.id = k.check_id ORDER BY k.created DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(r) for r in rows]
 
 
 def get_check(check_id: str) -> dict | None:
@@ -362,7 +416,7 @@ def all_alerts_for_admin() -> list[dict]:
 
 
 # ---------- retention and administration ----------
-DEFAULTS = {"check_keep_days": 730, "archive_keep_days": 7300, "answer_keep_days": 30, "alert_show_days": 90}
+DEFAULTS = {"check_keep_days": 730, "archive_keep_days": 2190, "answer_keep_days": 30, "alert_show_days": 90}
 BOUNDS = {"check_keep_days": (30, 3650), "archive_keep_days": (0, 10950), "answer_keep_days": (1, 365), "alert_show_days": (7, 3650)}
 
 
@@ -438,6 +492,39 @@ def admin_audit(limit: int = 50) -> list[dict]:
     return [dict(r) for r in conn().execute("SELECT at, who, action, detail FROM admin_audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()]
 
 
+WATCH_STATUS = ("new", "investigating", "blocked", "cleared")
+
+
+def analyst_operator(email: str) -> str:
+    """The operator an account is limited to, or "" for an account that sees everything. An operator account is an account with the
+    operator role whose organisation is one of the operators."""
+    r = conn().execute("SELECT role, org FROM analysts WHERE email=?", (email.lower(),)).fetchone()
+    if r and r["role"] == "operator":
+        org = (r["org"] or "").strip().lower()
+        return org if org in OPERATORS else "other"
+    return ""
+
+
+def watch_set(kind: str, code: str, operator: str, status: str, note: str, who: str) -> dict:
+    """The case file for one number or link: its status and what the fraud team wrote."""
+    if status not in WATCH_STATUS:
+        raise ValueError("unknown status")
+    row = {"kind": kind, "code": code, "operator": operator or "all", "status": status, "note": note[:500], "updated": now(), "updated_by": who}
+    with _lock:
+        conn().execute("INSERT OR REPLACE INTO watch VALUES (:kind,:code,:operator,:status,:note,:updated,:updated_by)", row)
+        conn().commit()
+    return row
+
+
+def watch_list(operator: str = "") -> list[dict]:
+    """Every case file, for one operator (and the shared ones) or for all of them."""
+    if operator:
+        rows = conn().execute("SELECT * FROM watch WHERE operator IN (?, 'all') ORDER BY updated DESC", (operator,)).fetchall()
+    else:
+        rows = conn().execute("SELECT * FROM watch ORDER BY updated DESC").fetchall()
+    return [dict(r) for r in rows]
+
+
 def analyst_role(email: str) -> str:
     r = conn().execute("SELECT role FROM analysts WHERE email=?", (email.lower(),)).fetchone()
     return (r["role"] if r else "") or ""
@@ -449,7 +536,7 @@ def counts() -> dict:
     return {"checks": one("SELECT count(*) FROM checks"), "receipts": one("SELECT count(*) FROM receipts"), "answers_cached": one("SELECT count(*) FROM answers"),
             "flags_open": one("SELECT count(*) FROM flags WHERE status='open'"), "alerts": one("SELECT count(*) FROM alerts WHERE status='published'"),
             "alerts_hidden": one("SELECT count(*) FROM alert_hidden"), "archived_checks": one("SELECT coalesce(sum(n),0) FROM monthly_stats"),
-            "analysts": one("SELECT count(*) FROM analysts")}
+            "analysts": one("SELECT count(*) FROM analysts"), "contributions": one("SELECT count(*) FROM contributions")}
 
 
 def purge_old() -> dict:

@@ -108,6 +108,14 @@ export const api = {
   adminRemoveAnalyst: (t: string, email: string) => call<any>("/admin/analysts/delete", { method: "POST", body: JSON.stringify({ email }) }, t),
   adminUpdateAnalyst: (t: string, body: Record<string, string>) => call<any>("/admin/analysts/update", { method: "POST", body: JSON.stringify(body) }, t),
   checkDetail: (t: string, id: string) => call<any>(`/analyst/checks/${id}`, {}, t),
+  watchlist: (t: string) => call<{ watchlist: any[]; statuses: string[]; operator: string }>("/analyst/watchlist", {}, t),
+  watchSet: (t: string, body: Record<string, string>) => call<any>("/analyst/watchlist", { method: "POST", body: JSON.stringify(body) }, t),
+  lookup: (t: string, number: string) => call<any>("/analyst/lookup", { method: "POST", body: JSON.stringify({ number }) }, t),
+  watchExport: async (t: string) => {
+    const r = await fetch("/analyst/watchlist/export", { headers: { Authorization: `Bearer ${t}` } });
+    if (r.status === 401) throw Object.assign(new Error("signed-out"), { status: 401 });
+    return r.blob();
+  },
   numberDetail: (t: string, code: string) => call<any>(`/analyst/numbers/${encodeURIComponent(code)}`, {}, t),
   adminAlerts: (t: string) => call<{ alerts: any[]; show_days: number }>("/admin/alerts", {}, t),
   adminRetract: (t: string, id: string, reason: string) => call<any>(`/admin/alerts/${id}/retract`, { method: "POST", body: JSON.stringify({ reason }) }, t),
@@ -122,6 +130,8 @@ export const api = {
     call<{ steps: string[] }>("/advice/after", { method: "POST", body: JSON.stringify(b) }),
   flag: (checkId: string, suggested: string, note: string) =>
     call<{ ok: boolean }>(`/checks/${checkId}/flag`, { method: "POST", body: JSON.stringify({ suggested, note }) }),
+  contribute: (checkId: string, label: string) =>
+    call<{ ok: boolean }>(`/checks/${checkId}/contribute`, { method: "POST", body: JSON.stringify({ agree: true, label }) }),
   flags: (t: string) => call<{ flags: any[] }>("/analyst/flags", {}, t),
   review: (t: string, id: string, action: "confirm" | "dismiss", verdict: string, note: string) =>
     call<any>(`/analyst/flags/${id}`, { method: "POST", body: JSON.stringify({ action, verdict, note }) }, t),
