@@ -75,7 +75,7 @@
   },
   {
    "kind": "para",
-   "text": "Version 2.2   |   29 November 2026",
+   "text": "Version 2.3   |   30 November 2026",
    "fmt": {
     "spacing": {
      "after": "360"
@@ -495,6 +495,17 @@
      ],
      [
       "A payment or purchase confirmation is read by its structure and never called a prize; replies in Telegram continue the case they answer; first-seen and rising history for numbers and links; contributions with consent; parcel advice; public step logs redacted; six-year archive; object storage for backups; the document is built from a source file."
+     ]
+    ],
+    [
+     [
+      "2.3"
+     ],
+     [
+      "30 November 2026"
+     ],
+     [
+      "Four kinds of desk account (administrator, analyst, authority, operator) with one permission table; authority and operator accounts sign in with a second step; operator fraud teams get their own scoped workspace and case files; signed PDF reports with a public confirmation; sessions end when an account is removed or its password changes; longer check numbers; phone numbers written with a leading zero are masked."
      ]
     ]
    ]
@@ -1153,6 +1164,50 @@
      ],
      [
       "manual"
+     ]
+    ],
+    [
+     [
+      "FR-53"
+     ],
+     [
+      "The desk shall have four kinds of account. The administrator runs the service. The analyst reviews, publishes and keeps the memory. An authority (for example ANTIC or MINPOSTEL) reads across all operators and changes nothing. An operator fraud team reads only the checks that name its own operator. What each may do shall be defined once, in one permission table."
+     ],
+     [
+      "test_access_levels"
+     ]
+    ],
+    [
+     [
+      "FR-54"
+     ],
+     [
+      "An operator account shall have a workspace of its own: case files with a status and a note for each number or link, a lookup that turns a real number into the CheckAm code without storing it, and a spreadsheet download."
+     ],
+     [
+      "test_operator_workspace"
+     ]
+    ],
+    [
+     [
+      "FR-55"
+     ],
+     [
+      "The system shall produce signed PDF reports (a fraud summary for a period, a case file for a number or link, the record of one check) with a document number, a content hash and a code, and anyone shall be able to confirm a report is genuine and unchanged."
+     ],
+     [
+      "test_reports"
+     ]
+    ],
+    [
+     [
+      "FR-56"
+     ],
+     [
+      "A session shall end when its account is removed or its password is changed, and accounts of authorities and operators shall always sign in with a second step."
+     ],
+     [
+      "test_access_levels, test_audit_fixes"
      ]
     ]
    ]
@@ -2099,7 +2154,7 @@
       "Automated tests and continuous integration on every push."
      ],
      [
-      "539 tests in 36 files; three required jobs"
+      "564 tests in 39 files; three required jobs"
      ]
     ],
     [
@@ -3776,7 +3831,7 @@
   },
   {
    "kind": "para",
-   "text": "539 tests in 36 files run on every push, offline and without keys.",
+   "text": "564 tests in 39 files run on every push, offline and without keys.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -4253,6 +4308,30 @@
      ],
      [
       "Without CHECKAM_SECRET a random key is generated once and kept in the data folder; there is no default value anyone could read."
+     ]
+    ],
+    [
+     [
+      "One operator reading another operator's records"
+     ],
+     [
+      "Each route asks for a permission; an operator account gets only the checks that name its operator, and the same limit applies to reports, case files and exports. Step logs shown to anyone but the desk are the public version."
+     ]
+    ],
+    [
+     [
+      "Spreadsheet formulas in an export"
+     ],
+     [
+      "A cell that begins with a formula character is prefixed so it is read as text."
+     ]
+    ],
+    [
+     [
+      "Two checks sharing a number"
+     ],
+     [
+      "Check numbers carry 64 random bits and are never replaced by a later check."
      ]
     ]
    ]

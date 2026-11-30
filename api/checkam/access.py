@@ -1,0 +1,71 @@
+"""Who may do what.
+
+Four kinds of account sign in to the desk. What each may do is written here once, as data, and every route asks this module instead
+of comparing role names by itself:
+
+  admin      runs the service: everything, including accounts, settings and retention.
+  analyst    the CheckAm desk: reads everything, reviews, publishes alerts and keeps the memory.
+  regulator  an authority such as ANTIC or MINPOSTEL: reads everything across all operators, can compare operators and
+             download reports, and changes nothing.
+  operator   the fraud team of one operator (MTN, Orange, Camtel): reads only the checks of its own operator and keeps
+             that operator's own case files.
+
+A new kind of account is one more entry in ROLES, not a new comparison in a route."""
+from dataclasses import dataclass
+from enum import Enum
+
+
+class Perm(str, Enum):
+    READ_CHECKS = "read_checks"          # the checks list, one check, number histories
+    READ_CAMPAIGNS = "read_campaigns"    # the campaign graph: it joins numbers across operators, so it is never scoped
+    OVERSIGHT = "oversight"              # the comparison of operators
+    WATCH_READ = "watch_read"
+    WATCH_WRITE = "watch_write"
+    REPORTS = "reports"                  # signed PDF reports
+    REVIEW = "review"                    # confirm or dismiss what people flag, correct a check
+    PUBLISH = "publish"                  # public alerts
+    MEMORY = "memory"
+    CONTRIBUTIONS = "contributions"
+    ADMIN = "admin"
+
+
+ALL = frozenset(Perm)
+ROLES: dict[str, frozenset[Perm]] = {
+    "admin": ALL,
+    "analyst": ALL - {Perm.ADMIN},
+    "regulator": frozenset({Perm.READ_CHECKS, Perm.READ_CAMPAIGNS, Perm.OVERSIGHT, Perm.WATCH_READ, Perm.REPORTS}),
+    "operator": frozenset({Perm.READ_CHECKS, Perm.WATCH_READ, Perm.WATCH_WRITE, Perm.REPORTS}),
+}
+# accounts that belong to another organisation and so always sign in with a second step
+EXTERNAL = ("regulator", "operator")
+LABEL = {"admin": "Administrator", "analyst": "CheckAm desk", "regulator": "Authority (read only)", "operator": "Operator fraud team"}
+OPERATORS = ("mtn", "orange", "camtel", "other")
+
+
+@dataclass(frozen=True)
+class Account:
+    email: str
+    role: str
+    org: str = ""
+
+    def can(self, perm: Perm) -> bool:
+        return perm in ROLES.get(self.role, frozenset())
+
+    @property
+    def operator(self) -> str:
+        """The operator this account is limited to, or "" when it may see every operator."""
+        if self.role != "operator":
+            return ""
+        org = self.org.strip().lower()
+        return org if org in OPERATORS else "other"
+
+    def sees(self, operator: str | None) -> bool:
+        """May this account see a record that belongs to this operator?"""
+        return not self.operator or (operator or "other") == self.operator
+
+    def permissions(self) -> list[str]:
+        return sorted(p.value for p in ROLES.get(self.role, frozenset()))
+
+
+def valid_role(role: str) -> bool:
+    return role in ROLES

@@ -9,7 +9,7 @@ export default function App() {
   if (location.pathname.startsWith("/analyst")) {
     return <Suspense fallback={<div className="boot">CheckAm Intel</div>}><Portal /></Suspense>;
   }
-  const rc = location.pathname.match(/^\/v\/(C-[0-9a-f]{8})\/?$/);
+  const rc = location.pathname.match(/^\/v\/(C-[0-9a-f]{8,16})\/?$/);
   if (rc) return <Receipt id={rc[1]} />;
   return <Site />;
 }

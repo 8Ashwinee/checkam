@@ -23,6 +23,7 @@ TABLES: dict[str, tuple[list[str], list[str]]] = {
     "monthly_stats": (["month", "scheme", "verdict", "n"], ["month", "scheme", "verdict"]),
     "admin_audit": (["id", "at", "who", "action", "detail"], ["id"]),
     "watch": (["kind", "code", "operator", "status", "note", "updated", "updated_by"], ["kind", "code", "operator"]),
+    "reports_issued": (["id", "created", "kind", "subject", "issued_to", "sha256", "signature"], ["id"]),
     "contributions": (["check_id", "created", "label", "language"], ["check_id"]),
 }
 
@@ -52,6 +53,7 @@ CREATE TABLE IF NOT EXISTS alert_hidden (alert_id TEXT PRIMARY KEY, reason TEXT,
 CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, enrolled_at TEXT, last_step INTEGER DEFAULT 0, recovery TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS admin_audit (id BIGSERIAL PRIMARY KEY, at TEXT, who TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
+CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT);
 CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
 """
 

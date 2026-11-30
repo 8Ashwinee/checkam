@@ -13,7 +13,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .timeline import Timeline
-from . import agents, config, dossier, ledger, privacy, retention, security, seed, store, telegram, totp
+from .trace import public_line
+from .access import Account, Perm, EXTERNAL, ROLES, valid_role
+from . import access, agents, reports, config, dossier, ledger, privacy, retention, security, seed, store, telegram, totp
 from .adapters import memory, nvidia, scout, world
 from .adapters.data import data
 
@@ -117,6 +119,29 @@ def analyst(authorization: str = Header(default="")) -> str:
     if not email:
         raise HTTPException(401, "Sign in as an analyst")
     return email
+
+
+def account(authorization: str = Header(default="")) -> Account:
+    """The signed-in account with its role and organisation, read fresh from the account table on every request."""
+    email = analyst(authorization)
+    row = store.analyst_public(email)
+    if not row:
+        raise HTTPException(401, "Sign in again")
+    return Account(row["email"], row["role"], row["org"] or "")
+
+
+def need(perm: Perm):
+    """A route dependency: the account must hold this permission (access.py says which roles do). Returns the email."""
+    def check(acc: Account = Depends(account)) -> str:
+        if not acc.can(perm):
+            raise HTTPException(403, "Your account does not have this permission")
+        return acc.email
+    return check
+
+
+@app.get("/analyst/me")
+def me(acc: Account = Depends(account)):
+    return {"email": acc.email, "role": acc.role, "label": access.LABEL.get(acc.role, acc.role), "org": acc.org, "operator": acc.operator, "permissions": acc.permissions()}
 
 
 @app.get("/health")
@@ -233,7 +258,9 @@ def advice_after(body: AfterIn):
 def run(body: RunIn, authorization: str = Header(default="")):
     """Programmatic entry point for judges: {"mode": "check"|"investigate", ...}."""
     if body.mode == "investigate":
-        analyst(authorization)  # a dossier is analyst work and spends model calls: signed-in analysts only
+        acc = account(authorization)  # a dossier joins every operator's checks and spends model calls
+        if not acc.can(Perm.READ_CAMPAIGNS):
+            raise HTTPException(403, "Your account does not have this permission")
         return dossier.investigate(body.campaign_id or None)
     return agents.run_check(body.text, sender=body.sender, language=body.language)
 
@@ -252,7 +279,7 @@ def login(body: Login):
     who = store.verify_analyst(body.email, body.password)
     if not who:
         raise HTTPException(401, "Wrong email or password")
-    if who["role"] == "admin" and config.flag("CHECKAM_ADMIN_2FA", True):
+    if (who["role"] == "admin" and config.flag("CHECKAM_ADMIN_2FA", True)) or (who["role"] in EXTERNAL and config.flag("CHECKAM_PARTNER_2FA", True)):
         # the password alone never opens the administrator account: a code from the authenticator app comes next
         row = store.twofa_get(who["email"])
         enrolled = bool(row and row["enrolled_at"])
@@ -334,22 +361,23 @@ def twofa_verify(body: TwoStep):
 
 
 @app.get("/analyst/campaigns")
-def campaigns(_: str = Depends(analyst)):
+def campaigns(_: str = Depends(need(Perm.READ_CAMPAIGNS))):
     return dossier.overview()
 
 
 @app.get("/analyst/campaigns/{campaign_id}")
-def campaign(campaign_id: str, _: str = Depends(analyst)):
+def campaign(campaign_id: str, _: str = Depends(need(Perm.READ_CAMPAIGNS))):
     return dossier.investigate(campaign_id)
 
 
 def scope(email: str) -> str:
     """The operator an account is limited to, or "" for everyone's view."""
-    return store.analyst_operator(email)
+    row = store.analyst_public(email)
+    return Account(email, row["role"], row["org"] or "").operator if row else ""
 
 
 @app.get("/analyst/stats")
-def stats(operator: str = "", email: str = Depends(analyst)):
+def stats(operator: str = "", email: str = Depends(need(Perm.READ_CHECKS))):
     w = world.health() or {}
     operator = scope(email) or operator.lower()  # an operator account always sees its own operator, whatever it asks for
     return {**store.analytics(operator=operator), "world": {"observations": w.get("observations"), "entities": w.get("entities"), "edges": w.get("edges")},
@@ -369,7 +397,7 @@ def public_stats():
 
 
 @app.get("/analyst/checks")
-def checks(email: str = Depends(analyst)):
+def checks(email: str = Depends(need(Perm.READ_CHECKS))):
     return {"checks": store.checks_in_scope(scope(email), 100), "stats": store.check_stats()}
 
 
@@ -381,8 +409,56 @@ class WatchIn(BaseModel):
     operator: str = Field("", max_length=20)
 
 
+class ReportIn(BaseModel):
+    kind: str = Field(pattern=r"^(case_file|check|period)$")
+    code: str = Field("", max_length=120, pattern=r"^[A-Za-z0-9_.:/-]*$")
+    subject: str = Field("number", pattern=r"^(number|link)$")
+    days: int = Field(30, ge=1, le=366)
+    operator: str = Field("", max_length=20)
+
+
+@app.post("/analyst/reports")
+def make_report(body: ReportIn, email: str = Depends(need(Perm.REPORTS))):
+    """A signed PDF for an audit, a legal file or an authority. An operator account only gets its own operator's records."""
+    op = scope(email)
+    if body.kind == "case_file":
+        if len(body.code) < 3:
+            raise HTTPException(400, "Say which number code or link")
+        rep = reports.case_file(body.code, body.subject, op)
+    elif body.kind == "check":
+        c = store.check_detail(body.code)
+        if not c or (op and (c.get("operator") or "other") != op):
+            raise HTTPException(404, "No such check")
+        rep = reports.check_report(body.code)
+    else:
+        rep = reports.period(body.days, op or (body.operator.lower() if body.operator.lower() in access.OPERATORS else ""))
+    rid, pdf = reports.issue(rep, email)
+    store.admin_log(email, "report_" + body.kind, rid)
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=CheckAm-{rid}.pdf", "X-Report-Id": rid})
+
+
+@app.get("/verify/report/{report_id}")
+def verify_report(report_id: str, sha: str = ""):
+    """Public: is this report one CheckAm issued, with exactly this content? The page of the PDF gives the hash to check."""
+    if not re.fullmatch(r"R-[0-9A-F]{10}", report_id) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        raise HTTPException(400, "Give the report number and the content hash from the last page")
+    return reports.confirm(report_id, sha)
+
+
+@app.get("/analyst/oversight")
+def oversight(_: str = Depends(need(Perm.OVERSIGHT))):
+    """The comparison of operators: checks, flagged ones and case files by status for each. For authorities and the desk."""
+    by = store.analytics().get("by_operator", {})
+    files: dict[str, dict[str, int]] = {}
+    for w in store.watch_list(""):
+        files.setdefault(w["operator"], {}).setdefault(w["status"], 0)
+        files[w["operator"]][w["status"]] += 1
+    rows = [{"operator": o, "checks": by.get(o, {}).get("checks", 0), "flagged": by.get(o, {}).get("flagged", 0), "case_files": files.get(o, {})} for o in access.OPERATORS]
+    return {"operators": rows, "shared_case_files": files.get("all", {})}
+
+
 @app.get("/analyst/watchlist")
-def watchlist(email: str = Depends(analyst)):
+def watchlist(email: str = Depends(need(Perm.WATCH_READ))):
     """The fraud team's case files: a status and a note per number or link, each with how often CheckAm has seen it."""
     op = scope(email)
     out = []
@@ -396,7 +472,7 @@ def watchlist(email: str = Depends(analyst)):
 
 
 @app.post("/analyst/watchlist")
-def watchlist_set(body: WatchIn, email: str = Depends(analyst)):
+def watchlist_set(body: WatchIn, email: str = Depends(need(Perm.WATCH_WRITE))):
     op = scope(email) or body.operator.lower()
     try:
         row = store.watch_set(body.kind, body.code, op, body.status, body.note, email)
@@ -411,7 +487,7 @@ class LookupIn(BaseModel):
 
 
 @app.post("/analyst/lookup")
-def lookup(body: LookupIn, email: str = Depends(analyst)):
+def lookup(body: LookupIn, email: str = Depends(need(Perm.READ_CHECKS))):
     """A real number typed by the fraud team: it is turned into CheckAm's code here and never stored, and the history of that code is
     returned. This is how an operator, who knows the real numbers, uses a database that only holds codes."""
     ex = privacy.extract(body.number)
@@ -422,7 +498,7 @@ def lookup(body: LookupIn, email: str = Depends(analyst)):
 
 
 @app.get("/analyst/watchlist/export")
-def watchlist_export(email: str = Depends(analyst)):
+def watchlist_export(email: str = Depends(need(Perm.WATCH_READ))):
     """The case files as CSV, for the operator's own systems."""
     import csv
     import io
@@ -430,13 +506,14 @@ def watchlist_export(email: str = Depends(analyst)):
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["kind", "code", "operator", "status", "note", "checks", "first_seen", "last_7_days", "updated", "updated_by"])
+    safe = lambda v: ("'" + v) if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
     for r in rows:
-        w.writerow([r["kind"], r["code"], r["operator"], r["status"], r["note"], r["checks"], r["first_seen"] or "", r["recent_7d"], r["updated"], r["updated_by"]])
+        w.writerow([safe(x) for x in (r["kind"], r["code"], r["operator"], r["status"], r["note"], r["checks"], r["first_seen"] or "", r["recent_7d"], r["updated"], r["updated_by"])])
     return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=checkam-watchlist.csv"})
 
 
 @app.get("/analyst/numbers/{code}")
-def number_detail(code: str, email: str = Depends(analyst)):
+def number_detail(code: str, email: str = Depends(need(Perm.READ_CHECKS))):
     """One number code and everything held about it: the dataset's record, the reports and public alerts that name it, and citizen checks."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", code):
         raise HTTPException(400, "That is not a number code")
@@ -453,7 +530,7 @@ def number_detail(code: str, email: str = Depends(analyst)):
 
 
 @app.get("/analyst/checks/{check_id}")
-def check_detail(check_id: str, email: str = Depends(analyst)):
+def check_detail(check_id: str, email: str = Depends(need(Perm.READ_CHECKS))):
     """Everything held about one check: the saved record, the review flags on it, the signed answer and the agents' steps."""
     c = store.check_detail(check_id)
     if not c or (scope(email) and (c.get("operator") or "other") != scope(email)):
@@ -475,7 +552,7 @@ class AlertIn(BaseModel):
 
 
 @app.post("/analyst/alerts")
-def publish(body: AlertIn, email: str = Depends(analyst)):
+def publish(body: AlertIn, email: str = Depends(need(Perm.PUBLISH))):
     """Publishing to every citizen is high risk: it needs a Scout contract, an operator-review approval
     by the signed-in analyst, and a verified signature before anything is written."""
     from .trace import Trace
@@ -507,7 +584,7 @@ class FlagIn(BaseModel):
 @app.post("/checks/{check_id}/flag")
 def flag(check_id: str, body: FlagIn):
     """'This answer looks wrong.' It goes to the analysts' queue; it never changes an answer or the memory by itself."""
-    if not re.fullmatch(r"C-[0-9a-f]{8}", check_id) or body.suggested not in VERDICTS + ("not_sure",):
+    if not re.fullmatch(r"C-[0-9a-f]{8,16}", check_id) or body.suggested not in VERDICTS + ("not_sure",):
         raise HTTPException(400, "Unknown check or suggestion")
     row = store.add_flag(check_id, body.suggested, body.note)
     if not row:
@@ -524,7 +601,7 @@ class ContributeIn(BaseModel):
 def contribute(check_id: str, body: ContributeIn):
     """'You may use this message to improve CheckAm.' It needs the person's yes, and a real check; what they say it was is kept
     beside it for the honest evaluation. It changes no answer."""
-    if not re.fullmatch(r"C-[0-9a-f]{8}", check_id) or body.label not in ("scam", "genuine", "not_sure"):
+    if not re.fullmatch(r"C-[0-9a-f]{8,16}", check_id) or body.label not in ("scam", "genuine", "not_sure"):
         raise HTTPException(400, "Unknown check or label")
     if not body.agree:
         raise HTTPException(400, "The person has not agreed")
@@ -534,12 +611,12 @@ def contribute(check_id: str, body: ContributeIn):
 
 
 @app.get("/analyst/contributions")
-def contributions_list(_: str = Depends(analyst)):
+def contributions_list(_: str = Depends(need(Perm.CONTRIBUTIONS))):
     return {"contributions": store.contributions()}
 
 
 @app.get("/analyst/flags")
-def flags(_: str = Depends(analyst)):
+def flags(_: str = Depends(need(Perm.REVIEW))):
     return {"flags": store.open_flags()}
 
 
@@ -562,7 +639,7 @@ def _correct(check_id: str, verdict: str, note: str, email: str, refs: list[str]
 
 
 @app.post("/analyst/flags/{flag_id}")
-def review_flag(flag_id: str, body: ReviewIn, email: str = Depends(analyst)):
+def review_flag(flag_id: str, body: ReviewIn, email: str = Depends(need(Perm.REVIEW))):
     if body.action not in ("confirm", "dismiss"):
         raise HTTPException(400, "action is confirm or dismiss")
     row = store.close_flag(flag_id, "confirmed" if body.action == "confirm" else "dismissed", email)
@@ -573,17 +650,17 @@ def review_flag(flag_id: str, body: ReviewIn, email: str = Depends(analyst)):
 
 
 @app.post("/analyst/checks/{check_id}/correct")
-def correct(check_id: str, body: ReviewIn, email: str = Depends(analyst)):
+def correct(check_id: str, body: ReviewIn, email: str = Depends(need(Perm.REVIEW))):
     return {"memory": _correct(check_id, body.verdict, body.note, email, [check_id])}
 
 
 @app.get("/analyst/memory")
-def memory_view(_: str = Depends(analyst)):
+def memory_view(_: str = Depends(need(Perm.MEMORY))):
     return {"health": memory.health(), "memories": memory.memories(50)}
 
 
 @app.post("/analyst/memory/sleep")
-def memory_sleep(_: str = Depends(analyst)):
+def memory_sleep(_: str = Depends(need(Perm.MEMORY))):
     out = memory.sleep()
     if out is None:
         raise HTTPException(503, "Memory engine unavailable")
@@ -636,7 +713,7 @@ def admin_retention(body: RetentionIn, who: str = Depends(admin)):
 
 
 class DeleteCheckIn(BaseModel):
-    check_id: str = Field(pattern=r"^C-[0-9a-f]{8}$")
+    check_id: str = Field(pattern=r"^C-[0-9a-f]{8,16}$")
 
 
 @app.post("/admin/checks/delete")
@@ -674,7 +751,7 @@ class NewAnalyst(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     org: str = Field("", max_length=80)
     password: str = Field(min_length=12, max_length=200)
-    role: str = Field("analyst", pattern=r"^(analyst|operator)$")
+    role: str = Field("analyst", pattern=r"^(analyst|operator|regulator)$")
 
 
 @app.get("/admin/analysts")
@@ -687,6 +764,10 @@ def admin_add_analyst(body: NewAnalyst, who: str = Depends(admin)):
     """New accounts are analysts. The administrator account comes only from the host's secrets."""
     if store.analyst_role(body.email):
         raise HTTPException(409, "That email already has an account")
+    if body.role == "operator" and body.org.strip().lower() not in access.OPERATORS:
+        raise HTTPException(400, "An operator account needs the operator as its organisation: MTN, Orange, Camtel or Other")
+    if body.role == "regulator" and not body.org.strip():
+        raise HTTPException(400, "An authority account needs the authority as its organisation, for example ANTIC")
     store.add_analyst(body.email, body.password, body.name.strip(), body.org.strip(), role=body.role)
     store.admin_log(who, "add_" + body.role, body.email.lower())
     return {"ok": True}
@@ -771,7 +852,7 @@ class Match(BaseModel):
 @app.get("/receipts/{rid}")
 def receipt(rid: str):
     """Is this CheckAm answer real? Anyone can ask; the answer says only the verdict, the kind of scam and when."""
-    r = store.get_receipt(rid) if re.fullmatch(r"C-[0-9a-f]{8}", rid) else None
+    r = store.get_receipt(rid) if re.fullmatch(r"C-[0-9a-f]{8,16}", rid) else None
     if not r:
         raise HTTPException(404, "No CheckAm answer has this number")
     return {"receipt": {k: r[k] for k in ("id", "created", "verdict", "confidence", "scheme")}, **ledger.verify_receipt(r),
@@ -781,7 +862,7 @@ def receipt(rid: str):
 @app.post("/receipts/{rid}/match")
 def receipt_match(rid: str, body: Match):
     """Paste the message you were shown: is it the one CheckAm checked?"""
-    r = store.get_receipt(rid) if re.fullmatch(r"C-[0-9a-f]{8}", rid) else None
+    r = store.get_receipt(rid) if re.fullmatch(r"C-[0-9a-f]{8,16}", rid) else None
     if not r:
         raise HTTPException(404, "No CheckAm answer has this number")
     return {"same_message": ledger.text_fingerprint(body.text) == r["text_sha256"]}
@@ -794,7 +875,9 @@ def get_trace(run_id: str, authorization: str = Header(default="")):
     if not run_id.isalnum() or not p.exists():
         raise HTTPException(404, "No such run")
     lines = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()]
-    if not store.read_token(authorization.removeprefix("Bearer ").strip()):
+    who = store.read_token(authorization.removeprefix("Bearer ").strip())
+    row = store.analyst_public(who) if who else None
+    if not row or row["role"] not in ("admin", "analyst"):
         lines = [public_line(x) for x in lines]
     return {"run_id": run_id, "lines": lines}
 
@@ -815,7 +898,7 @@ if WEB.exists():
         import html as _html
         from . import advice
         page = (WEB / "index.html").read_text(encoding="utf-8")
-        rec = store.get_receipt(rid) if re.fullmatch(r"C-[0-9a-f]{8}", rid) else None
+        rec = store.get_receipt(rid) if re.fullmatch(r"C-[0-9a-f]{8,16}", rid) else None
         if not rec:
             return HTMLResponse(page)
         fr = request.headers.get("accept-language", "").lower().startswith("fr")

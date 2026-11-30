@@ -10,7 +10,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from . import config, kv
+from . import config, ids, kv
 
 _lock = threading.Lock()
 SCHEMA = """
@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS alert_hidden (alert_id TEXT PRIMARY KEY, reason TEXT,
 CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, enrolled_at TEXT, last_step INTEGER DEFAULT 0, recovery TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
+CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT);
 CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
 """
 
@@ -199,24 +200,37 @@ def add_analyst(email: str, password: str, name: str, org: str = "", role: str =
 
 def verify_analyst(email: str, password: str) -> dict | None:
     r = conn().execute("SELECT * FROM analysts WHERE email=?", (email.lower(),)).fetchone()
-    if r and hmac.compare_digest(r["pw_hash"], _hash(password, r["salt"])):
+    if not r:
+        _hash(password, "0" * 32)  # the same work as for a real account, so the time taken does not say whether the email exists
+        return None
+    if hmac.compare_digest(r["pw_hash"], _hash(password, r["salt"])):
         return {"email": r["email"], "name": r["name"], "org": r["org"], "role": r["role"]}
     return None
 
 
+def _session_key(email: str) -> str | None:
+    """What a session is tied to: the account's current password hash. Removing the account or changing its password ends its sessions."""
+    r = conn().execute("SELECT pw_hash FROM analysts WHERE email=?", (email.lower(),)).fetchone()
+    return r["pw_hash"][:16] if r else None
+
+
 def make_token(email: str, ttl: int = 12 * 3600) -> str:
     exp = str(int(time.time()) + ttl)
-    sig = hmac.new(config.SECRET.encode(), f"{email}|{exp}".encode(), hashlib.sha256).hexdigest()
+    sig = hmac.new(config.SECRET.encode(), f"{email}|{exp}|{_session_key(email)}".encode(), hashlib.sha256).hexdigest()
     return f"{email}|{exp}|{sig}"
 
 
 def read_token(token: str) -> str | None:
     try:
         email, exp, sig = token.split("|")
+        live = int(exp) > time.time()
     except ValueError:
         return None
-    good = hmac.new(config.SECRET.encode(), f"{email}|{exp}".encode(), hashlib.sha256).hexdigest()
-    return email if hmac.compare_digest(sig, good) and int(exp) > time.time() else None
+    key = _session_key(email)
+    if key is None or not live:
+        return None
+    good = hmac.new(config.SECRET.encode(), f"{email}|{exp}|{key}".encode(), hashlib.sha256).hexdigest()
+    return email if hmac.compare_digest(sig, good) else None
 
 
 # ---------- alerts ----------
@@ -296,7 +310,7 @@ def add_flag(check_id: str, suggested: str, note: str) -> dict | None:
     c = conn().execute("SELECT verdict FROM checks WHERE id = ?", (check_id,)).fetchone()
     if not c:
         return None
-    row = {"id": "F-" + uuid.uuid4().hex[:8], "created": now(), "check_id": check_id, "verdict": c["verdict"], "suggested": suggested,
+    row = {"id": ids.new_id("F"), "created": now(), "check_id": check_id, "verdict": c["verdict"], "suggested": suggested,
            "note": note[:500], "status": "open", "reviewed_by": None}
     with _lock:
         conn().execute("INSERT INTO flags VALUES (:id, :created, :check_id, :verdict, :suggested, :note, :status, :reviewed_by)", row)
@@ -347,7 +361,7 @@ def publish_alert(row: dict) -> dict:
     cache_clear()  # a new alert is new evidence: earlier answers are worked out again
     with _lock:
         last = conn().execute("SELECT hash FROM alerts WHERE status='published' AND hash IS NOT NULL ORDER BY rowid DESC LIMIT 1").fetchone()
-        row = {"id": "AL-" + uuid.uuid4().hex[:8], "created": now(), "status": "published", "body_pcm": "", **row}
+        row = {"id": ids.new_id("AL"), "created": now(), "status": "published", "body_pcm": "", **row}
         row["numbers"] = list(row.get("numbers") or [])
         row = ledger.seal(row, last["hash"] if last else None)
         conn().execute("INSERT INTO alerts (id, created, published_by, campaign_id, title, body_en, body_fr, body_pcm, numbers, status, run_id, contract_id, prev_hash, hash, signature) "
@@ -492,6 +506,17 @@ def admin_audit(limit: int = 50) -> list[dict]:
     return [dict(r) for r in conn().execute("SELECT at, who, action, detail FROM admin_audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()]
 
 
+def report_add(row: dict) -> None:
+    with _lock:
+        conn().execute("INSERT INTO reports_issued VALUES (:id,:created,:kind,:subject,:issued_to,:sha256,:signature)", row)
+        conn().commit()
+
+
+def report_get(report_id: str) -> dict | None:
+    r = conn().execute("SELECT * FROM reports_issued WHERE id = ?", (report_id,)).fetchone()
+    return dict(r) if r else None
+
+
 WATCH_STATUS = ("new", "investigating", "blocked", "cleared")
 
 
@@ -509,7 +534,8 @@ def watch_set(kind: str, code: str, operator: str, status: str, note: str, who: 
     """The case file for one number or link: its status and what the fraud team wrote."""
     if status not in WATCH_STATUS:
         raise ValueError("unknown status")
-    row = {"kind": kind, "code": code, "operator": operator or "all", "status": status, "note": note[:500], "updated": now(), "updated_by": who}
+    from . import privacy
+    row = {"kind": kind, "code": code, "operator": operator or "all", "status": status, "note": privacy.mask(note)[:500], "updated": now(), "updated_by": who}
     with _lock:
         conn().execute("INSERT OR REPLACE INTO watch VALUES (:kind,:code,:operator,:status,:note,:updated,:updated_by)", row)
         conn().commit()
@@ -573,6 +599,7 @@ def list_analysts() -> list[dict]:
 def delete_analyst(email: str) -> bool:
     with _lock:
         n = conn().execute("DELETE FROM analysts WHERE email = ?", (email.lower(),)).rowcount
+        conn().execute("DELETE FROM admin_2fa WHERE email = ?", (email.lower(),))  # a phone enrolled by the old account must not open a new one
         conn().commit()
     return n > 0
 
