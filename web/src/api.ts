@@ -116,6 +116,13 @@ export const api = {
     if (r.status === 401) throw Object.assign(new Error("signed-out"), { status: 401 });
     return r.blob();
   },
+  oversight: (t: string) => call<{ operators: any[]; shared_case_files: Record<string, number> }>("/analyst/oversight", {}, t),
+  report: async (t: string, body: Record<string, unknown>) => {
+    const r = await fetch("/analyst/reports", { method: "POST", headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.status === 401) throw Object.assign(new Error("signed-out"), { status: 401 });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+    return { blob: await r.blob(), id: r.headers.get("X-Report-Id") || "report" };
+  },
   numberDetail: (t: string, code: string) => call<any>(`/analyst/numbers/${encodeURIComponent(code)}`, {}, t),
   adminAlerts: (t: string) => call<{ alerts: any[]; show_days: number }>("/admin/alerts", {}, t),
   adminRetract: (t: string, id: string, reason: string) => call<any>(`/admin/alerts/${id}/retract`, { method: "POST", body: JSON.stringify({ reason }) }, t),

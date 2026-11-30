@@ -221,7 +221,7 @@ def buttons(card: dict, ui: str) -> list:
     share = f"https://t.me/share/url?url={quote(link)}&text={quote(t['share'].format(v=verdict))}"
     rows = [[{"text": t["web"], "url": link}, {"text": t["warn"], "url": share}]]
     cid = card.get("check_id")
-    if cid and re.fullmatch(r"C-[0-9a-f]{8}", cid):
+    if cid and re.fullmatch(r"C-[0-9a-f]{8,16}", cid):
         if card["verdict"] != "looks_genuine" and not card.get("quiet"):
             rows.append([{"text": t["paid"], "callback_data": f"a:money:{cid}"}, {"text": t["gavecode"], "callback_data": f"a:code:{cid}"},
                          {"text": t["sentid"], "callback_data": f"a:documents:{cid}"}])
@@ -379,7 +379,7 @@ def _callback(cq: dict) -> None:
     chat_id = ((cq.get("message") or {}).get("chat") or {}).get("id")
     ui = _ui(chat_id or 0, (cq.get("from") or {}).get("language_code", ""))
     t = TEXT[ui]
-    m = re.fullmatch(r"([afm]):([a-z_]+)(?::(C-[0-9a-f]{8}))?", cq.get("data") or "")
+    m = re.fullmatch(r"([afm]):([a-z_]+)(?::(C-[0-9a-f]{8,16}))?", cq.get("data") or "")
     if not chat_id or not m:
         _call("answerCallbackQuery", callback_query_id=qid)
         return

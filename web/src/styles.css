@@ -617,3 +617,8 @@ td .link.mono, .detail-grid .link.mono { margin-right: 8px; }
 .contribute .check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .contribute .check input { width: 22px; height: 22px; accent-color: var(--signal); flex: none; }
 .contribute .row { flex-wrap: wrap; gap: 8px; }
+
+/* a choice list looks like the text fields beside it */
+.field select, .adm-list select { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: var(--text); background: var(--ink-2); border: 1px solid var(--line-2); border-radius: 10px; }
+.adm-list select { width: auto; min-height: 36px; }
+.field select:focus-visible, .adm-list select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

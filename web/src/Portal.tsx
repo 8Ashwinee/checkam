@@ -3,10 +3,11 @@ import { api, type LoginResult } from "./api";
 import Logo from "./Logo";
 import TraceView from "./TraceView";
 
+const ROLE_LABEL: Record<string, string> = { admin: "Administrator", analyst: "CheckAm desk", regulator: "Authority, read only", operator: "Operator fraud team" };
 const KEY = "checkam.analyst";
 type Session = { token: string; name: string; org: string; role: string };
 type Filter = { label: string; flagged?: boolean; scamType?: string; number?: string; operator?: string };
-type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "watchlist" }
+type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "watchlist" } | { name: "oversight" } | { name: "reports" }
   | { name: "check"; id: string } | { name: "number"; code: string } | { name: "alert"; id: string };
 type Go = (v: View) => void;
 // what each detail page belongs to in the left rail
@@ -139,7 +140,12 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
   const back = () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
   const [toast, setToast] = useState("");
   const say = (m: string) => { setToast(m); window.clearTimeout((say as unknown as { t?: number }).t); (say as unknown as { t?: number }).t = window.setTimeout(() => setToast(""), 8000); };
-  const nav: [View["name"], string][] = [["overview", "Overview"], ["campaigns", "Campaigns"], ["checks", "Citizen checks"], ["watchlist", "Watchlist"], ["memory", "Review & memory"], ["alerts", "Published alerts"], ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
+  const desk = s.role === "admin" || s.role === "analyst";
+  const nav: [View["name"], string][] = [["overview", "Overview"],
+    ...(s.role !== "operator" ? [["campaigns", "Campaigns"] as [View["name"], string]] : []), ["checks", "Citizen checks"], ["watchlist", "Watchlist"],
+    ...(s.role === "regulator" || desk ? [["oversight", "Operators"] as [View["name"], string]] : []),
+    ...(desk ? [["memory", "Review & memory"] as [View["name"], string]] : []), ["alerts", "Published alerts"], ["reports", "Reports"],
+    ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
   const guard = (p: Promise<any>) => p.catch((e) => { if (e.status === 401) out(); throw e; });
   const here = PARENT[view.name] ?? view.name;
   return (
@@ -151,7 +157,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
             <button key={k} className={here === k ? "on" : ""} onClick={() => setStack([{ name: k } as View])}>{label}</button>
           ))}
         </nav>
-        <div className="who"><b>{s.name}</b><span>{s.org}</span><button className="link small" onClick={out}>Sign out</button></div>
+        <div className="who"><b>{s.name}</b><span>{s.org}</span><span className="muted small">{ROLE_LABEL[s.role] ?? s.role}</span><button className="link small" onClick={out}>Sign out</button></div>
       </aside>
       <main className="pane">
         {stack.length > 1 && view.name !== "dossier" && view.name !== "check" && <button className="link back" onClick={back}>← Back</button>}
@@ -161,6 +167,8 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
         {view.name === "checks" && <Checks token={s.token} guard={guard} go={go} filter={view.filter} clear={() => setStack((st) => [...st.slice(0, -1), { name: "checks" }])} />}
         {view.name === "check" && <CheckDetail token={s.token} guard={guard} id={view.id} say={say} back={back} go={go} />}
         {view.name === "number" && <NumberDetail token={s.token} guard={guard} code={view.code} go={go} />}
+        {view.name === "oversight" && <Oversight token={s.token} guard={guard} go={go} />}
+        {view.name === "reports" && <ReportsView token={s.token} guard={guard} say={say} />}
         {view.name === "watchlist" && <Watchlist token={s.token} guard={guard} say={say} go={go} />}
         {view.name === "memory" && <Memory token={s.token} guard={guard} say={say} open={(id) => go({ name: "check", id })} />}
         {view.name === "alerts" && <PublishedAlerts go={go} />}
@@ -217,7 +225,7 @@ function Overview({ token, guard, go }: { token: string; guard: G; go: Go }) {
       </div>
       <div className="kpis">
         <Kpi label="Citizen checks" value={st.total} onOpen={() => go({ name: "checks", filter: op ? { label: `Checks from ${op}`, operator: op } : undefined })} />
-        <Kpi label="FCFA kept from scammers" value={st.kept_fcfa} sub="amounts in messages flagged before money moved" tone="safe" onOpen={() => go({ name: "checks", filter: { label: "Flagged checks", flagged: true, operator: op || undefined } })} />
+        <Kpi label="FCFA demanded in flagged messages" value={st.kept_fcfa} sub="the amounts these messages asked for, not money lost or saved" tone="safe" onOpen={() => go({ name: "checks", filter: { label: "Flagged checks", flagged: true, operator: op || undefined } })} />
         <Kpi label="Flagged as scam or risky" value={flagged} sub={st.total ? `${Math.round((100 * flagged) / st.total)}% of checks` : ""} tone="danger" onOpen={() => go({ name: "checks", filter: { label: "Flagged checks", flagged: true, operator: op || undefined } })} />
         <Kpi label="Active campaigns" value={camps.length} sub={`${camps.filter((c) => c.citizen_checks).length} fed by citizen checks`} tone="signal" onOpen={() => go({ name: "campaigns" })} />
         <Kpi label="Alerts published" value={st.alerts} tone="safe" onOpen={() => go({ name: "alerts" })} />
@@ -393,7 +401,7 @@ function Dossier({ token, guard, id, back, go }: { token: string; guard: G; id: 
           <table className="tbl">
             <thead><tr><th>Kind</th><th>Id</th><th>What it says</th><th>Source</th></tr></thead>
             <tbody>{d.members.map((m: any) => {
-              const isCheck = /^C-[0-9a-f]{8}$/.test(String(m.id));
+              const isCheck = /^C-[0-9a-f]{8,16}$/.test(String(m.id));
               const expanded = openMember === m.id;
               return (
                 <Fragment key={m.id}>
@@ -506,6 +514,70 @@ function NumberDetail({ token, guard, code, go }: { token: string; guard: G; cod
         </section>
         <section className="card"><h3>Public alerts</h3>
           {d.alerts.length ? <ul className="adm-list">{d.alerts.map((x: any) => <li key={x.id}><span>{x.title}</span><span className="muted small">{[x.source, x.date_published].filter(Boolean).join(" · ")}</span></li>)}</ul> : <p className="muted small">None.</p>}
+        </section>
+      </div>
+    </>
+  );
+}
+
+// the authorities' and the desk's comparison of operators
+function Oversight({ token, guard, go }: { token: string; guard: G; go: Go }) {
+  const [d, setD] = useState<{ operators: any[]; shared_case_files: Record<string, number> } | null>(null);
+  useEffect(() => { guard(api.oversight(token)).then(setD).catch(() => setD({ operators: [], shared_case_files: {} })); }, [token]);
+  if (!d) return <p className="muted">Loading…</p>;
+  const st = (m: Record<string, number>) => Object.entries(m).map(([k, v]) => `${v} ${k}`).join(", ") || "none";
+  return (
+    <>
+      <header className="pane-head"><h1>Operators</h1><p className="muted">Each operator side by side: citizen checks, how many were flagged, and the state of its case files.</p></header>
+      <div className="cards">
+        {d.operators.map((o) => (
+          <section key={o.operator} className="card clickable" title={`Open the flagged checks that name ${o.operator}`} role="button" tabIndex={0}
+            onClick={() => go({ name: "checks", filter: { label: `Flagged checks, ${o.operator}`, flagged: true, operator: o.operator } })}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") go({ name: "checks", filter: { label: `Flagged checks, ${o.operator}`, flagged: true, operator: o.operator } }); }}>
+            <h3 style={{ textTransform: "uppercase" }}>{o.operator}</h3>
+            <p><b>{o.checks}</b> checks, <b>{o.flagged}</b> flagged</p>
+            <p className="muted small">Case files: {st(o.case_files)}</p>
+          </section>
+        ))}
+        <section className="card"><h3>Shared case files</h3><p className="muted small">{st(d.shared_case_files)}</p></section>
+      </div>
+    </>
+  );
+}
+
+// signed PDF reports for audits, legal files and authorities
+function ReportsView({ token, guard, say }: { token: string; guard: G; say: (m: string) => void }) {
+  const [kind, setKind] = useState("period");
+  const [code, setCode] = useState("");
+  const [subject, setSubject] = useState("number");
+  const [days, setDays] = useState(30);
+  const [busy, setBusy] = useState(false);
+  const make = () => {
+    setBusy(true);
+    guard(api.report(token, { kind, code, subject, days })).then(({ blob, id }) => {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `CheckAm-${id}.pdf`; a.click(); URL.revokeObjectURL(a.href);
+      say(`Report ${id} issued and downloaded. Anyone can confirm it at /verify/report/${id}.`);
+    }).catch((e) => say(e.message || "Could not make the report.")).finally(() => setBusy(false));
+  };
+  const needsCode = kind !== "period";
+  return (
+    <>
+      <header className="pane-head"><h1>Reports</h1><p className="muted">A signed PDF for an audit, a legal file or an authority. Each one gets a number, a content hash and a code that anyone can use to confirm it was not changed.</p></header>
+      <div className="cards">
+        <section className="card wide">
+          <div className="row">
+            <label className="field"><span>Kind of report</span>
+              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="period">Fraud summary for a period</option>
+                <option value="case_file">Case file for a number or link</option>
+                <option value="check">Record of one check</option>
+              </select>
+            </label>
+            {kind === "period" && <label className="field"><span>Days covered</span><input type="number" min={1} max={366} value={days} onChange={(e) => setDays(Math.max(1, Math.min(366, Number(e.target.value) || 30)))} /></label>}
+            {kind === "case_file" && <label className="field"><span>Subject</span><select value={subject} onChange={(e) => setSubject(e.target.value)}><option value="number">Number code</option><option value="link">Link</option></select></label>}
+          </div>
+          {needsCode && <label className="field"><span>{kind === "check" ? "Check number, for example C-1a2b3c4d" : "Number code or link address"}</span><input value={code} onChange={(e) => setCode(e.target.value)} /></label>}
+          <button className="primary inline" disabled={busy || (needsCode && code.length < 3)} onClick={make}>{busy ? "Making the report…" : "Make the PDF"}</button>
         </section>
       </div>
     </>
@@ -875,7 +947,8 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
           <label className="field"><span>Kind of account</span>
             <select value={np.role} onChange={(e) => setNp({ ...np, role: e.target.value })}>
               <option value="analyst">Analyst (sees everything)</option>
-              <option value="operator">Operator fraud team (sees only its own operator, organisation must be MTN, Orange or Camtel)</option>
+              <option value="operator">Operator fraud team (sees only its own operator, organisation must be MTN, Orange, Camtel or Other)</option>
+              <option value="regulator">Authority, read only (sees every operator, organisation is the authority, for example ANTIC)</option>
             </select>
           </label>
           <label className="field"><span>Password (12 characters or more)</span><input type="password" value={np.password} onChange={(e) => setNp({ ...np, password: e.target.value })} autoComplete="new-password" /></label>
@@ -889,7 +962,7 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
         <p className="muted small">Removes it from the database, its signed answer, any review flags and the campaign graph.</p>
         <div className="row">
           <input value={delId} onChange={(e) => setDelId(e.target.value)} placeholder="C-1a2b3c4d" aria-label="Check id" />
-          <button className="ghost danger" disabled={!/^C-[0-9a-f]{8}$/.test(delId.trim())} onClick={del}>Delete</button>
+          <button className="ghost danger" disabled={!/^C-[0-9a-f]{8,16}$/.test(delId.trim())} onClick={del}>Delete</button>
         </div>
       </section>
 

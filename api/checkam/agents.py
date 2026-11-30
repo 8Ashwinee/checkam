@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
-from . import notices, timeline, advice, claims, config, learned, ledger, privacy, store, wording
+from . import ids, notices, timeline, advice, claims, config, learned, ledger, privacy, store, wording
 from .adapters import linkcheck, memory, nvidia, ocr, scout, world
 from .adapters.data import data
 from .similarity import containment, cosine, jaccard, norm, shingles, words
@@ -1809,7 +1809,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
     images = (list(images or []) or ([image] if image else []))[:MAX_SHOTS]
     image = images[0] if images else None
     trace = Trace(run_id, echo=echo, on_line=on_line)
-    check_id = "C-" + uuid.uuid4().hex[:8]
+    check_id = ids.new_check_id()
     # the same scam reaches thousands of phones: a message checked in the last hours is answered at once
     key = store.cache_key(text, sender, language) if persist and not holdout and not image and text.strip() and not context else None
     hit = store.cache_get(key) if key else None

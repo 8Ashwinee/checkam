@@ -13,7 +13,7 @@ from . import config
 
 _SEP = r"[ .\-]?"
 CM_PHONE = re.compile(
-    r"(?<![\d\w+])(?:(?:\((?:\+|00)?237\)|(?:\+|00)?237)\+?" + _SEP + r")?([26](?:" + _SEP + r"\d){8})(?!\d)(?!\s*(?:f?cfa|xaf|francs?|frs)\b)",
+    r"(?<![\d\w+])(?:(?:\((?:\+|00)?237\)|(?:\+|00)?237)\+?" + _SEP + r")?0?" + _SEP + r"([26](?:" + _SEP + r"\d){8})(?!\d)(?!\s*(?:f?cfa|xaf|francs?|frs)\b)",
     re.I,
 )
 TOKEN = re.compile(r"\[PHONE:([0-9a-z]{3}-[a-z]{6}|intl-[a-z]{6})\]")
@@ -109,6 +109,8 @@ def normalize_cm(raw: str):
         d = d[5:]
     elif d.startswith("237") and len(d) == 12:
         d = d[3:]
+    if len(d) == 10 and d[0] == "0" and d[1] in "26":
+        d = d[1:]  # written with a leading zero
     return d if len(d) == 9 and d[0] in "26" else None
 
 
