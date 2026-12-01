@@ -505,7 +505,7 @@
       "30 November 2026"
      ],
      [
-      "Four kinds of desk account (administrator, analyst, authority, operator) with one permission table; authority and operator accounts sign in with a second step; operator fraud teams get their own scoped workspace and case files; signed PDF reports with a public confirmation; sessions end when an account is removed or its password changes; longer check numbers; phone numbers written with a leading zero are masked."
+      "Four kinds of desk account (administrator, analyst, authority, operator) with one permission table; authority and operator accounts sign in with a second step; operator fraud teams get their own scoped workspace and case files; signed PDF reports with a public confirmation; sessions end when an account is removed or its password changes; longer check numbers; phone numbers written with a leading zero are masked; emails, accounts, cards and identity numbers are hidden and recoverable by an administrator for a stated reason; the desk analyst also signs in with a second step; set-up codes for new accounts."
      ]
     ]
    ]
@@ -1208,6 +1208,39 @@
      ],
      [
       "test_access_levels, test_audit_fixes"
+     ]
+    ],
+    [
+     [
+      "FR-57"
+     ],
+     [
+      "Emails, bank accounts, card numbers and identity-document numbers shall be replaced in stored text by a token that is the same for the same value. The original shall be kept sealed so that an administrator can recover it, only with a stated reason, and every recovery shall be written to the audit log. Phone numbers shall never be kept."
+     ],
+     [
+      "test_identity_and_enrolment"
+     ]
+    ],
+    [
+     [
+      "FR-58"
+     ],
+     [
+      "An account of the desk, an authority or an operator shall set up its authenticator only with a one-time set-up code given by the administrator, which expires after three days. The administrator shall be able to issue a new code when a phone is lost, which ends the old phone at once."
+     ],
+     [
+      "test_identity_and_enrolment"
+     ]
+    ],
+    [
+     [
+      "FR-59"
+     ],
+     [
+      "An operator account shall see only its own operator's totals, lists and case files."
+     ],
+     [
+      "test_identity_and_enrolment, test_operator_workspace"
      ]
     ]
    ]
@@ -2154,7 +2187,7 @@
       "Automated tests and continuous integration on every push."
      ],
      [
-      "564 tests in 39 files; three required jobs"
+      "569 tests in 40 files; three required jobs"
      ]
     ],
     [
@@ -3831,7 +3864,7 @@
   },
   {
    "kind": "para",
-   "text": "564 tests in 39 files run on every push, offline and without keys.",
+   "text": "569 tests in 40 files run on every push, offline and without keys.",
    "fmt": {
     "spacing": {
      "after": "140"
