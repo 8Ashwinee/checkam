@@ -98,7 +98,7 @@ Set `MODEL_API_KEY` (an OpenAI-compatible endpoint; we use NVIDIA Nemotron) for 
 
 ## Tests
 ```bash
-python -m pytest -q api/tests          # about 560 tests, offline
+python -m pytest -q api/tests          # about 570 tests, offline
 cd engines/world-model && npm run conformance
 cd engines/scout-intent && npm run evals
 ```

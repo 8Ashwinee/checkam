@@ -30,7 +30,7 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<"password" | "setup" | "code" | "recovery">("password");
+  const [step, setStep] = useState<"password" | "setupcode" | "setup" | "code" | "recovery">("password");
   const [challenge, setChallenge] = useState("");
   const [code, setCode] = useState("");
   const [key, setKey] = useState<{ secret: string; uri: string } | null>(null);
@@ -52,9 +52,14 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
       if (r.token) return onIn(session(r));
       setChallenge(r.challenge ?? "");
       setCode("");
+      if (r.step === "setup" && r.setup_code_required) return setStep("setupcode");
       if (r.step === "setup") setKey(await api.twofaStart(r.challenge ?? ""));
       setStep(r.step === "setup" ? "setup" : "code");
     }, "Could not sign in.");
+  };
+  const withSetupCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    run(async () => { setKey(await api.twofaStart(challenge, code.trim())); setCode(""); setStep("setup"); }, "That set-up code is not right. Ask your administrator for a new one.");
   };
   const second = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +95,16 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
           <button className="primary" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
           {err && <p className="error" role="alert">{err}</p>}
           <a className="link small" href="/">← Back to CheckAm</a>
+        </form>
+      )}
+      {step === "setupcode" && (
+        <form className="gate-form" onSubmit={withSetupCode}>
+          <h2>Your set-up code</h2>
+          <p className="muted small">Your administrator gave you a one-time set-up code for this account. Type it here to add CheckAm to your authenticator app. It works once and expires after three days.</p>
+          <label className="field"><span>Set-up code</span><input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" maxLength={20} placeholder="xxxx-xxxx-xxxx" required autoFocus /></label>
+          <button className="primary" disabled={busy || code.trim().length < 10}>{busy ? "Checking" : "Continue"}</button>
+          {err && <p className="error" role="alert">{err}</p>}
+          <button type="button" className="link small" onClick={() => { setStep("password"); setErr(""); setPw(""); setCode(""); }}>← Start again</button>
         </form>
       )}
       {step === "setup" && (
@@ -847,12 +862,20 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
     if (!window.confirm(`Delete check ${delId} everywhere (database, signed answer, review flags, campaign graph)?`)) return;
     guard(api.adminDeleteCheck(token, delId.trim())).then((r) => { say(`Deleted: ${r.checks} check, ${r.receipts} signed answer, ${r.flags} flags.`); setDelId(""); load(); }).catch((e) => say(e.message || "Could not delete"));
   };
-  const addPerson = () => guard(api.adminAddAnalyst(token, np)).then(() => { say(`Account created for ${np.email}.`); setNp({ email: "", name: "", org: "", password: "", role: "analyst" }); load(); }).catch((e) => say(e.message || "Could not create the account (password needs 12 characters or more)"));
+  const addPerson = () => guard(api.adminAddAnalyst(token, np)).then((r: any) => { setShown({ email: np.email, code: r.setup_code }); say(`Account created for ${np.email}. Hand over the set-up code shown below: it appears only once.`); setNp({ email: "", name: "", org: "", password: "", role: "analyst" }); load(); }).catch((e) => say(e.message || "Could not create the account (password needs 12 characters or more)"));
   const saveEdit = (email: string) => {
     const body: Record<string, string> = { email, name: ed.name, org: ed.org };
     if (ed.password) body.password = ed.password;
     guard(api.adminUpdateAnalyst(token, body)).then(() => { say(ed.password ? `Updated ${email} and changed the password.` : `Updated ${email}.`); setEditing(null); load(); }).catch((e) => say(e.message || "Could not update (a new password needs 12 characters or more)."));
   };
+  const [shown, setShown] = useState<{ email: string; code: string } | null>(null);
+  const [vt, setVt] = useState({ token: "", reason: "" });
+  const [revealed, setRevealed] = useState<{ kind: string; value: string } | null>(null);
+  const newCode = (email: string) => {
+    if (!window.confirm(`Issue a new set-up code for ${email}? Their current phone stops working at once.`)) return;
+    guard(api.adminSetupCode(token, email)).then((r) => { setShown({ email, code: r.setup_code }); say("New set-up code issued. It appears only once."); }).catch((e) => say(e.message || "Could not issue a code."));
+  };
+  const reveal = () => guard(api.adminVaultReveal(token, vt.token.trim(), vt.reason.trim())).then(setRevealed).catch((e) => { setRevealed(null); say(e.message || "Could not recover it."); });
   const removePerson = (email: string) => {
     if (!window.confirm(`Remove the account ${email}? They will no longer be able to sign in.`)) return;
     guard(api.adminRemoveAnalyst(token, email)).then(() => { say(`Removed ${email}.`); load(); }).catch((e) => say(e.message));
@@ -926,7 +949,7 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
             <span><b>{p.name}</b> <span className="muted small">{p.email} · {p.org || "no organisation"} · {p.role}</span></span>
             <span className="acct-actions">
               <button className="link small" title="Change the name, the organisation or the password" onClick={() => { setEditing(editing === p.email ? null : p.email); setEd({ name: p.name, org: p.org || "", password: "" }); }}>{editing === p.email ? "Close" : "Edit"}</button>
-              {p.role === "admin" ? <span className="muted small">set on the host</span> : <button className="link small" title="Remove this account. They can no longer sign in." onClick={() => removePerson(p.email)}>Remove</button>}
+              {p.role === "admin" ? <span className="muted small">set on the host</span> : <><button className="link small" title="Give this person a new set-up code for their authenticator. Use it when they lose their phone." onClick={() => newCode(p.email)}>New set-up code</button> <button className="link small" title="Remove this account. They can no longer sign in." onClick={() => removePerson(p.email)}>Remove</button></>}
             </span>
             {editing === p.email && (
               <div className="acct-edit">
@@ -954,6 +977,7 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
           <label className="field"><span>Password (12 characters or more)</span><input type="password" value={np.password} onChange={(e) => setNp({ ...np, password: e.target.value })} autoComplete="new-password" /></label>
         </div>
         <button className="primary inline" disabled={!np.email || !np.name || np.password.length < 12} onClick={addPerson}>Create account</button>
+        {shown && <div className="note-box" role="status"><p><b>Set-up code for {shown.email}:</b> <span className="mono">{shown.code}</span></p><p className="muted small">Give it to that person only, by a different channel from the password. It is shown once, works once and expires after three days. Without it they cannot add the authenticator.</p><button className="link small" onClick={() => setShown(null)}>Done, hide it</button></div>}
         {(!np.email || !np.name || np.password.length < 12) && <p className="muted small">{!np.email ? "Enter the work email." : !np.name ? "Enter the name." : `The password needs 12 characters or more (${np.password.length} so far).`}</p>}
       </section>
 
@@ -964,6 +988,15 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
           <input value={delId} onChange={(e) => setDelId(e.target.value)} placeholder="C-1a2b3c4d" aria-label="Check id" />
           <button className="ghost danger" disabled={!/^C-[0-9a-f]{8,16}$/.test(delId.trim())} onClick={del}>Delete</button>
         </div>
+      </section>
+
+      <section className="card wide">
+        <h3>Recover hidden details</h3>
+        <p className="muted small">Messages are stored with emails, bank accounts, cards and identity numbers replaced by a token such as [EMAIL:1a2b3c4d]. In an extreme case (a court order, a police request) an administrator can recover one. A reason is required and every recovery is written to the administration log. Phone numbers are never kept, so they cannot be recovered.</p>
+        <label className="field"><span>Token</span><input value={vt.token} onChange={(e) => setVt({ ...vt, token: e.target.value })} placeholder="[EMAIL:1a2b3c4d]" /></label>
+        <label className="field"><span>Reason (at least 15 characters)</span><input value={vt.reason} onChange={(e) => setVt({ ...vt, reason: e.target.value })} maxLength={300} /></label>
+        <button className="ghost" disabled={!/^\[(EMAIL|ACCOUNT|CARD|ID):[0-9a-f]{8}\]$/.test(vt.token.trim()) || vt.reason.trim().length < 15} onClick={reveal}>Recover</button>
+        {revealed && <p role="status"><b>{revealed.kind}:</b> <span className="mono">{revealed.value}</span></p>}
       </section>
 
       <section className="card wide">

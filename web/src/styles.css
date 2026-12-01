@@ -622,3 +622,5 @@ td .link.mono, .detail-grid .link.mono { margin-right: 8px; }
 .field select, .adm-list select { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: var(--text); background: var(--ink-2); border: 1px solid var(--line-2); border-radius: 10px; }
 .adm-list select { width: auto; min-height: 36px; }
 .field select:focus-visible, .adm-list select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.note-box { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--signal); border-radius: 10px; background: var(--ink-2); }
+.note-box p { margin: 0 0 6px; overflow-wrap: anywhere; }

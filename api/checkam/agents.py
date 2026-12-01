@@ -1816,7 +1816,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
     if hit:
         trace.log("Reporter", "cache_hit", output={"verdict": hit["verdict"], "earlier_checks": hit["cached"]}, target="Reporter",
                   why="same message, same sender, checked before; the earlier agents' answer and trace are reused")
-        store.save_check({"id": check_id, "created": store.now(), "masked_text": privacy.mask(text)[:2000], "verdict": hit["verdict"],
+        store.save_check({"id": check_id, "created": store.now(), "masked_text": privacy.mask(text, store.vault_put)[:2000], "verdict": hit["verdict"],
                           "confidence": hit["confidence"], "language": hit.get("language", "en"), "numbers": [n["code"] for n in hit.get("facts", {}).get("numbers", []) if n.get("code")],
                           "links": hit.get("facts", {}).get("links", []), "scam_types": [], "campaign_id": (hit.get("campaign") or {}).get("id"),
                           "run_id": trace.run_id, "channel": "text", "operator": hit.get("operator", "other"), "amount_fcfa": hit.get("amount_fcfa"),
@@ -1865,7 +1865,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
         case.campaign = None
     card = report(case, verdict, confidence, trace)
     if persist:
-        store.save_check({"id": check_id, "created": store.now(), "masked_text": privacy.mask(facts["text"])[:2000], "verdict": verdict,
+        store.save_check({"id": check_id, "created": store.now(), "masked_text": privacy.mask(facts["text"], store.vault_put)[:2000], "verdict": verdict,
                           "confidence": confidence, "language": case.language, "numbers": [n["code"] for n in facts["numbers"] if n["code"]],
                           "links": facts["links"], "scam_types": facts.get("scam_types", []), "campaign_id": case.campaign["id"] if case.campaign else None,
                           "run_id": trace.run_id, "channel": facts["channel"],

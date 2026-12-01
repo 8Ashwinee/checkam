@@ -24,6 +24,8 @@ TABLES: dict[str, tuple[list[str], list[str]]] = {
     "admin_audit": (["id", "at", "who", "action", "detail"], ["id"]),
     "watch": (["kind", "code", "operator", "status", "note", "updated", "updated_by"], ["kind", "code", "operator"]),
     "reports_issued": (["id", "created", "kind", "subject", "issued_to", "sha256", "signature"], ["id"]),
+    "enrol_codes": (["email", "code_hash", "expires"], ["email"]),
+    "vault": (["token", "kind", "sealed", "created"], ["token"]),
     "contributions": (["check_id", "created", "label", "language"], ["check_id"]),
 }
 
@@ -54,6 +56,8 @@ CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, e
 CREATE TABLE IF NOT EXISTS admin_audit (id BIGSERIAL PRIMARY KEY, at TEXT, who TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
 CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT);
+CREATE TABLE IF NOT EXISTS enrol_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
+CREATE TABLE IF NOT EXISTS vault (token TEXT PRIMARY KEY, kind TEXT, sealed TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
 """
 

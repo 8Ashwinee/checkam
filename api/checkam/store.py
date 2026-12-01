@@ -4,13 +4,14 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import sqlite3
 import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from . import config, ids, kv
+from . import config, ids, kv, privacy
 
 _lock = threading.Lock()
 SCHEMA = """
@@ -42,6 +43,8 @@ CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, e
 CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
 CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT);
+CREATE TABLE IF NOT EXISTS enrol_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
+CREATE TABLE IF NOT EXISTS vault (token TEXT PRIMARY KEY, kind TEXT, sealed TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
 """
 
@@ -144,6 +147,8 @@ def analytics(days: int = 14, operator: str = "") -> dict:
         f"SELECT substr(created,1,10) AS day, verdict, count(*) AS n FROM checks {where} GROUP BY day, verdict ORDER BY day DESC LIMIT ?", (*args, days * 4))]
     by_operator = {r[0] or "other": {"checks": r[1], "flagged": r[2]} for r in c.execute(
         "SELECT operator, count(*), sum(CASE WHEN verdict IN ('scam','suspicious') THEN 1 ELSE 0 END) FROM checks GROUP BY operator")}
+    if operator in OPERATORS:
+        by_operator = {k: v for k, v in by_operator.items() if k == operator}  # the others' totals are not this account's to see
     kept = c.execute(f"SELECT coalesce(sum(amount_fcfa), 0) FROM checks {where} {'AND' if where else 'WHERE'} verdict IN ('scam','suspicious')", args).fetchone()[0]
     flagged = [{k: r[k] for k in ("id", "created", "verdict", "confidence", "operator", "amount_fcfa", "masked_text")} for r in c.execute(
         f"SELECT * FROM checks {where} {'AND' if where else 'WHERE'} verdict IN ('scam','suspicious') ORDER BY created DESC LIMIT 8", args)]
@@ -175,8 +180,11 @@ def radar(days: int = 7) -> dict:
     return {"days": days, "checks": week[0] or 0, "flagged": week[1] or 0, "top": [{"scheme": r["scheme"], "n": r["n"]} for r in rows]}
 
 
-def check_stats() -> dict:
+def check_stats(operator: str = "") -> dict:
     c = conn()
+    if operator in OPERATORS:
+        by = {r[0]: r[1] for r in c.execute("SELECT verdict, count(*) FROM checks WHERE operator = ? GROUP BY verdict", (operator,))}
+        return {"total": sum(by.values()), "by_verdict": by}
     total = c.execute("SELECT count(*) FROM checks").fetchone()[0]
     by = {r[0]: r[1] for r in c.execute("SELECT verdict, count(*) FROM checks GROUP BY verdict")}
     for verdict, n in c.execute("SELECT verdict, sum(n) FROM monthly_stats GROUP BY verdict"):  # checks already archived
@@ -311,7 +319,7 @@ def add_flag(check_id: str, suggested: str, note: str) -> dict | None:
     if not c:
         return None
     row = {"id": ids.new_id("F"), "created": now(), "check_id": check_id, "verdict": c["verdict"], "suggested": suggested,
-           "note": note[:500], "status": "open", "reviewed_by": None}
+           "note": privacy.mask(note)[:500], "status": "open", "reviewed_by": None}
     with _lock:
         conn().execute("INSERT INTO flags VALUES (:id, :created, :check_id, :verdict, :suggested, :note, :status, :reviewed_by)", row)
         conn().commit()
@@ -577,6 +585,7 @@ def purge_old() -> dict:
             ("receipts", "DELETE FROM receipts WHERE created < ?", old),
             ("flags", "DELETE FROM flags WHERE created < ? AND status != 'open'", old),
             ("answers", "DELETE FROM answers WHERE created < ?", stale),
+            ("vault", "DELETE FROM vault WHERE created < ?", old),
         ):
             out[name] = conn().execute(sql, (arg,)).rowcount
         conn().commit()
@@ -589,7 +598,8 @@ def purge_preview() -> dict:
     old, stale = cut(cfg["check_keep_days"]), cut(cfg["answer_keep_days"])
     q = lambda sql, arg: conn().execute(sql, (arg,)).fetchone()[0]
     return {"checks": q("SELECT count(*) FROM checks WHERE created < ?", old), "receipts": q("SELECT count(*) FROM receipts WHERE created < ?", old),
-            "flags": q("SELECT count(*) FROM flags WHERE created < ? AND status != 'open'", old), "answers": q("SELECT count(*) FROM answers WHERE created < ?", stale)}
+            "flags": q("SELECT count(*) FROM flags WHERE created < ? AND status != 'open'", old), "answers": q("SELECT count(*) FROM answers WHERE created < ?", stale),
+            "vault": q("SELECT count(*) FROM vault WHERE created < ?", old)}
 
 
 def list_analysts() -> list[dict]:
@@ -673,6 +683,48 @@ def twofa_use_recovery(email: str, code_hash: str) -> bool:
         conn().execute("UPDATE admin_2fa SET recovery = ? WHERE email = ?", (json.dumps(codes), email.lower()))
         conn().commit()
     return True
+
+
+def enrol_issue(email: str, hours: int = 72) -> str:
+    """A one-time code the administrator hands over so that only the intended person can set up the account's authenticator."""
+    code = "-".join(secrets.token_hex(2) for _ in range(3))
+    exp = (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat(timespec="seconds")
+    with _lock:
+        conn().execute("INSERT OR REPLACE INTO enrol_codes VALUES (?,?,?)", (email.lower(), hashlib.sha256(code.encode()).hexdigest(), exp))
+        conn().commit()
+    return code
+
+
+def enrol_pending(email: str) -> bool:
+    r = conn().execute("SELECT expires FROM enrol_codes WHERE email = ?", (email.lower(),)).fetchone()
+    return bool(r)
+
+
+def enrol_ok(email: str, code: str) -> bool:
+    r = conn().execute("SELECT code_hash, expires FROM enrol_codes WHERE email = ?", (email.lower(),)).fetchone()
+    if not r or r["expires"] < now():
+        return False
+    return hmac.compare_digest(r["code_hash"], hashlib.sha256(code.strip().lower().encode()).hexdigest())
+
+
+def enrol_clear(email: str) -> None:
+    with _lock:
+        conn().execute("DELETE FROM enrol_codes WHERE email = ?", (email.lower(),))
+        conn().commit()
+
+
+# ---------- the vault: what masking hid, kept sealed so that an administrator can recover it for a stated reason ----------
+def vault_put(kind: str, token: str, original: str) -> None:
+    from . import totp
+    with _lock:
+        conn().execute("INSERT OR IGNORE INTO vault VALUES (?,?,?,?)", (token, kind, totp.seal(original), now()))
+        conn().commit()
+
+
+def vault_reveal(token: str) -> dict | None:
+    from . import totp
+    r = conn().execute("SELECT kind, sealed FROM vault WHERE token = ?", (token,)).fetchone()
+    return {"kind": r["kind"], "value": totp.unseal(r["sealed"])} if r else None
 
 
 def twofa_clear(email: str) -> None:

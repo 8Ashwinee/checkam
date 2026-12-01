@@ -14,7 +14,7 @@ export type Card = {
   receipt?: { id: string; url: string }; cached?: number; scheme?: string | null;
 };
 
-export type LoginResult = { token?: string; analyst?: { name: string; email: string; org: string; role?: string }; step?: "setup" | "code"; challenge?: string; recovery_codes?: string[] };
+export type LoginResult = { token?: string; analyst?: { name: string; email: string; org: string; role?: string }; step?: "setup" | "code"; challenge?: string; setup_code_required?: boolean; recovery_codes?: string[] };
 
 // sign-in calls answer with their own sentence (wrong password, wrong code, too many tries), so they are read as they come
 async function authPost<T>(path: string, body: unknown): Promise<T> {
@@ -97,7 +97,7 @@ export const api = {
   alerts: () => call<{ alerts: any[] }>("/alerts"),
   publicStats: () => call<PublicStats>("/stats/public"),
   login: (email: string, password: string) => authPost<LoginResult>("/auth/login", { email, password }),
-  twofaStart: (challenge: string) => authPost<{ secret: string; uri: string }>("/auth/2fa/start", { challenge }),
+  twofaStart: (challenge: string, setup_code = "") => authPost<{ secret: string; uri: string }>("/auth/2fa/start", { challenge, setup_code }),
   twofaSetup: (challenge: string, code: string) => authPost<LoginResult>("/auth/2fa/setup", { challenge, code }),
   twofaVerify: (challenge: string, code: string) => authPost<LoginResult>("/auth/2fa/verify", { challenge, code }),
   adminOverview: (t: string) => call<any>("/admin/overview", {}, t),
@@ -123,6 +123,8 @@ export const api = {
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
     return { blob: await r.blob(), id: r.headers.get("X-Report-Id") || "report" };
   },
+  adminSetupCode: (t: string, email: string) => call<{ setup_code: string }>("/admin/analysts/setup-code", { method: "POST", body: JSON.stringify({ email }) }, t),
+  adminVaultReveal: (t: string, token: string, reason: string) => call<{ kind: string; value: string }>("/admin/vault/reveal", { method: "POST", body: JSON.stringify({ token, reason }) }, t),
   numberDetail: (t: string, code: string) => call<any>(`/analyst/numbers/${encodeURIComponent(code)}`, {}, t),
   adminAlerts: (t: string) => call<{ alerts: any[]; show_days: number }>("/admin/alerts", {}, t),
   adminRetract: (t: string, id: string, reason: string) => call<any>(`/admin/alerts/${id}/retract`, { method: "POST", body: JSON.stringify({ reason }) }, t),

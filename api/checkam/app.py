@@ -274,22 +274,36 @@ def _session(who: dict) -> dict:
     return {"token": store.make_token(who["email"]), "analyst": who}
 
 
+def needs_second_step(who: dict) -> bool:
+    """Which accounts always sign in with a code from the authenticator app. The public judge account is the one exception."""
+    judge = (config.env("CHECKAM_JUDGE_EMAIL") or "").lower()
+    if judge and who["email"].lower() == judge:
+        return False
+    if who["role"] == "admin":
+        return config.flag("CHECKAM_ADMIN_2FA", True)
+    if who["role"] in EXTERNAL:
+        return config.flag("CHECKAM_PARTNER_2FA", True)
+    return config.flag("CHECKAM_ANALYST_2FA", True)
+
+
 @app.post("/auth/login")
 def login(body: Login):
     who = store.verify_analyst(body.email, body.password)
     if not who:
         raise HTTPException(401, "Wrong email or password")
-    if (who["role"] == "admin" and config.flag("CHECKAM_ADMIN_2FA", True)) or (who["role"] in EXTERNAL and config.flag("CHECKAM_PARTNER_2FA", True)):
+    if needs_second_step(who):
         # the password alone never opens the administrator account: a code from the authenticator app comes next
         row = store.twofa_get(who["email"])
         enrolled = bool(row and row["enrolled_at"])
-        return {"step": "code" if enrolled else "setup", "challenge": totp.challenge(who["email"], "code" if enrolled else "setup")}
+        return {"step": "code" if enrolled else "setup", "challenge": totp.challenge(who["email"], "code" if enrolled else "setup"),
+                "setup_code_required": (not enrolled) and store.enrol_pending(who["email"])}
     return _session(who)
 
 
 class TwoStep(BaseModel):
     challenge: str = Field(max_length=300)
     code: str = Field("", max_length=40)
+    setup_code: str = Field("", max_length=40)
 
 
 def _twofa_guard(email: str) -> None:
@@ -308,6 +322,8 @@ def twofa_start(body: TwoStep):
     row = store.twofa_get(email)
     if row and row["enrolled_at"]:
         raise HTTPException(400, "Two-step sign-in is already set up")
+    if store.enrol_pending(email) and not store.enrol_ok(email, body.setup_code):
+        raise HTTPException(403, "Type the set-up code your administrator gave you")
     secret = None
     if row and row.get("secret_enc"):
         try:
@@ -335,6 +351,7 @@ def twofa_setup(body: TwoStep):
         raise HTTPException(401, "That code is not right. Check the code in the app and that your phone's clock is correct.")
     codes = totp.new_recovery_codes()
     store.twofa_enroll(email, step, [totp.hash_code(c) for c in codes])
+    store.enrol_clear(email)
     store.admin_log(email, "two_step_set_up", "")
     return {**_session(store.analyst_public(email)), "recovery_codes": codes}
 
@@ -398,7 +415,7 @@ def public_stats():
 
 @app.get("/analyst/checks")
 def checks(email: str = Depends(need(Perm.READ_CHECKS))):
-    return {"checks": store.checks_in_scope(scope(email), 100), "stats": store.check_stats()}
+    return {"checks": store.checks_in_scope(scope(email), 100), "stats": store.check_stats(scope(email))}
 
 
 class WatchIn(BaseModel):
@@ -490,6 +507,7 @@ class LookupIn(BaseModel):
 def lookup(body: LookupIn, email: str = Depends(need(Perm.READ_CHECKS))):
     """A real number typed by the fraud team: it is turned into CheckAm's code here and never stored, and the history of that code is
     returned. This is how an operator, who knows the real numbers, uses a database that only holds codes."""
+    store.admin_log(email, "lookup", "a number was looked up")  # the number itself is never written down
     ex = privacy.extract(body.number)
     code = next((n["code"] for n in ex["numbers"] if n.get("code")), None)
     if not code:
@@ -630,7 +648,7 @@ def _correct(check_id: str, verdict: str, note: str, email: str, refs: list[str]
     c = store.get_check(check_id)
     if not c or verdict not in VERDICTS:
         raise HTTPException(400, "Unknown check or verdict")
-    content = f"{c['masked_text'][:600]}" + (f" | Analyst note: {note}" if note else "")
+    content = f"{c['masked_text'][:600]}" + (f" | Analyst note: {privacy.mask(note)}" if note else "")
     m = memory.remember(content, "correction", verdict, f"analyst:{email}", refs, label=f"correction of {check_id}")
     if not m:
         raise HTTPException(503, "Memory engine unavailable")
@@ -645,6 +663,7 @@ def review_flag(flag_id: str, body: ReviewIn, email: str = Depends(need(Perm.REV
     row = store.close_flag(flag_id, "confirmed" if body.action == "confirm" else "dismissed", email)
     if not row:
         raise HTTPException(404, "Unknown flag")
+    store.admin_log(email, "flag_" + body.action, flag_id)
     mem = _correct(row["check_id"], body.verdict or row["suggested"], body.note or row["note"], email, [row["check_id"], flag_id]) if body.action == "confirm" else None
     return {"flag": row, "memory": mem}
 
@@ -769,8 +788,41 @@ def admin_add_analyst(body: NewAnalyst, who: str = Depends(admin)):
     if body.role == "regulator" and not body.org.strip():
         raise HTTPException(400, "An authority account needs the authority as its organisation, for example ANTIC")
     store.add_analyst(body.email, body.password, body.name.strip(), body.org.strip(), role=body.role)
+    store.twofa_clear(body.email)
     store.admin_log(who, "add_" + body.role, body.email.lower())
-    return {"ok": True}
+    return {"ok": True, "setup_code": store.enrol_issue(body.email)}
+
+
+class EnrolReset(BaseModel):
+    email: str = Field(max_length=200)
+
+
+@app.post("/admin/analysts/setup-code")
+def admin_setup_code(body: EnrolReset, who: str = Depends(admin)):
+    """A new set-up code for an account that lost its phone or never finished. The old phone stops working at once."""
+    target = body.email.lower()
+    if not store.analyst_role(target):
+        raise HTTPException(404, "No such account")
+    if store.analyst_role(target) == "admin" and target != who.lower():
+        raise HTTPException(403, "An administrator account is reset only from its own host settings")
+    store.twofa_clear(target)
+    store.admin_log(who, "setup_code_issued", target)
+    return {"ok": True, "setup_code": store.enrol_issue(target)}
+
+
+class VaultIn(BaseModel):
+    token: str = Field(pattern=r"^\[(EMAIL|ACCOUNT|CARD|ID):[0-9a-f]{8}\]$")
+    reason: str = Field(min_length=15, max_length=300)
+
+
+@app.post("/admin/vault/reveal")
+def admin_vault_reveal(body: VaultIn, who: str = Depends(admin)):
+    """Break-glass: recover what masking hid, only for a stated reason, and every use is written to the audit log."""
+    r = store.vault_reveal(body.token)
+    store.admin_log(who, "vault_reveal", f"{body.token} | {body.reason}" + ("" if r else " | not found"))
+    if not r:
+        raise HTTPException(404, "Nothing is kept under that token, or it has passed its retention time")
+    return r
 
 
 class RemoveAnalyst(BaseModel):
