@@ -33,13 +33,17 @@ ALL = frozenset(Perm)
 ROLES: dict[str, frozenset[Perm]] = {
     "admin": ALL,
     "analyst": ALL - {Perm.ADMIN},
-    "regulator": frozenset({Perm.READ_CHECKS, Perm.READ_CAMPAIGNS, Perm.OVERSIGHT, Perm.WATCH_READ, Perm.REPORTS}),
+    # an authority reads everything and issues alerts for the public in its own name; case files stay with operators and the desk
+    "regulator": frozenset({Perm.READ_CHECKS, Perm.READ_CAMPAIGNS, Perm.OVERSIGHT, Perm.WATCH_READ, Perm.REPORTS, Perm.PUBLISH}),
     "operator": frozenset({Perm.READ_CHECKS, Perm.WATCH_READ, Perm.WATCH_WRITE, Perm.REPORTS}),
 }
 # accounts that belong to another organisation and so always sign in with a second step
 EXTERNAL = ("regulator", "operator")
-LABEL = {"admin": "Administrator", "analyst": "CheckAm desk", "regulator": "Authority (read only)", "operator": "Operator fraud team"}
-OPERATORS = ("mtn", "orange", "camtel", "other")
+LABEL = {"admin": "Administrator", "analyst": "CheckAm desk", "regulator": "Authority", "operator": "Operator fraud team"}
+OPERATORS = ("mtn", "orange", "nexttel", "camtel", "other")
+OPERATOR_NAMES = {"mtn": "MTN", "orange": "Orange", "nexttel": "Nexttel", "camtel": "Camtel", "other": "Other operator"}
+# the bodies that may hold an authority account; "Other" lets the administrator name one that is not listed
+AUTHORITIES = ("ANTIC", "MINPOSTEL", "ART", "ANIF", "COBAC", "MINCOMMERCE", "DGSN", "Gendarmerie nationale", "MINJUSTICE")
 
 
 @dataclass(frozen=True)
@@ -65,6 +69,14 @@ class Account:
 
     def permissions(self) -> list[str]:
         return sorted(p.value for p in ROLES.get(self.role, frozenset()))
+
+
+def valid_org(role: str, org: str) -> bool:
+    """An operator account must name one of the listed operators, or "Other operator: <name>". Any other kind needs a name."""
+    o = org.strip().lower()
+    if role == "operator":
+        return o in OPERATORS or o.startswith("other")
+    return bool(o)
 
 
 def valid_role(role: str) -> bool:

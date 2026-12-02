@@ -624,3 +624,12 @@ td .link.mono, .detail-grid .link.mono { margin-right: 8px; }
 .field select:focus-visible, .adm-list select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .note-box { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--signal); border-radius: 10px; background: var(--ink-2); }
 .note-box p { margin: 0 0 6px; overflow-wrap: anywhere; }
+
+/* case file priority, and the alert scope tick boxes */
+.chip.prio-urgent { background: #c2412d; color: #fff; }
+.chip.prio-high { background: #d9a21b; color: #1a1300; }
+.chip.prio-normal { background: transparent; color: var(--muted, #8b95a5); border: 1px solid currentColor; }
+.chip.prio-low { background: transparent; color: var(--muted, #8b95a5); border: 1px dashed currentColor; }
+fieldset.field { border: 1px solid var(--line, #243044); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+fieldset.field legend { padding: 0 6px; font-weight: 600; }
+label.check { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; }

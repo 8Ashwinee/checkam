@@ -413,6 +413,29 @@ def public_stats():
             "alerts": len(store.alerts(500)), "radar": store.radar(), "retention": _retention_words()}
 
 
+@app.get("/analyst/alerts")
+def analyst_alerts(email: str = Depends(account)):
+    """Published alerts for the signed-in account. An operator account gets only the alerts that concern its operator; every other
+    kind of account gets all of them. Each alert says which operators it concerns."""
+    acc = email
+    out = []
+    for a in store.alerts(200, display=True):
+        ops = store.alert_scope(a["id"])
+        if acc.operator and acc.operator not in ops:
+            continue
+        out.append({**a, "operators": ops})
+    return {"alerts": out}
+
+
+@app.get("/analyst/reports")
+def analyst_reports(acc: Account = Depends(account)):
+    """The reports already issued: an operator or authority sees those made by its own organisation, the desk sees all."""
+    if not acc.can(Perm.REPORTS):
+        raise HTTPException(403, "Your account does not have this permission")
+    org = acc.org if acc.role in access.EXTERNAL else ""
+    return {"reports": store.reports_list(org)}
+
+
 @app.get("/analyst/checks")
 def checks(email: str = Depends(need(Perm.READ_CHECKS))):
     return {"checks": store.checks_in_scope(scope(email), 100), "stats": store.check_stats(scope(email))}
@@ -424,6 +447,9 @@ class WatchIn(BaseModel):
     status: str = Field(max_length=20)
     note: str = Field("", max_length=500)
     operator: str = Field("", max_length=20)
+    priority: str = Field("normal", max_length=10)
+    owner: str = Field("", max_length=80)
+    due: str = Field("", max_length=10, pattern=r"^(\d{4}-\d{2}-\d{2})?$")
 
 
 class ReportIn(BaseModel):
@@ -444,12 +470,13 @@ def make_report(body: ReportIn, email: str = Depends(need(Perm.REPORTS))):
         rep = reports.case_file(body.code, body.subject, op)
     elif body.kind == "check":
         c = store.check_detail(body.code)
-        if not c or (op and (c.get("operator") or "other") != op):
+        if not c or not store.in_scope(c, op):
             raise HTTPException(404, "No such check")
         rep = reports.check_report(body.code)
     else:
         rep = reports.period(body.days, op or (body.operator.lower() if body.operator.lower() in access.OPERATORS else ""))
-    rid, pdf = reports.issue(rep, email)
+    who = store.analyst_public(email) or {}
+    rid, pdf = reports.issue(rep, email, who.get("name", ""), who.get("org", ""), who.get("role", ""), op or "all")
     store.admin_log(email, "report_" + body.kind, rid)
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=CheckAm-{rid}.pdf", "X-Report-Id": rid})
 
@@ -482,17 +509,19 @@ def watchlist(email: str = Depends(need(Perm.WATCH_READ))):
     for w in store.watch_list(op):
         rows = store.checks_with_number(w["code"]) if w["kind"] == "number" else store.checks_with_link(w["code"])
         if op:
-            rows = [r for r in rows if (store.get_check(r["id"]) or {}).get("operator") == op]
+            rows = [r for r in rows if store.in_scope(store.get_check(r["id"]), op)]
         tl = Timeline.of([r["created"] for r in rows])
-        out.append({**w, "checks": len(rows), "first_seen": tl.first_seen.isoformat() if tl.first_seen else None, "recent_7d": tl.recent(7)})
-    return {"watchlist": out, "statuses": list(store.WATCH_STATUS), "operator": op}
+        carriers = sorted({c for r in rows for c in store._list((store.get_check(r["id"]) or {}).get("carriers"))})
+        out.append({**w, "checks": len(rows), "first_seen": tl.first_seen.isoformat() if tl.first_seen else None, "recent_7d": tl.recent(7), "carriers": carriers,
+                    "history": store.watch_history(w["kind"], w["code"], w["operator"], 10)})
+    return {"watchlist": out, "statuses": list(store.WATCH_STATUS), "priorities": list(store.WATCH_PRIORITY), "operator": op}
 
 
 @app.post("/analyst/watchlist")
 def watchlist_set(body: WatchIn, email: str = Depends(need(Perm.WATCH_WRITE))):
     op = scope(email) or body.operator.lower()
     try:
-        row = store.watch_set(body.kind, body.code, op, body.status, body.note, email)
+        row = store.watch_set(body.kind, body.code, op, body.status, body.note, email, body.priority, body.owner, body.due)
     except ValueError:
         raise HTTPException(400, "Unknown status")
     store.admin_log(email, "watch_" + body.status, f"{body.kind} {body.code}")
@@ -543,7 +572,7 @@ def number_detail(code: str, email: str = Depends(need(Perm.READ_CHECKS))):
     alerts_ = d.sql(f"SELECT id, title, date_published, source FROM {agents.DB}.public_alerts WHERE array_contains(phone_ids, {q})", t, why="alerts naming the number")
     mine = store.checks_with_number(code)
     if scope(email):
-        mine = [c for c in mine if (store.get_check(c["id"]) or {}).get("operator") == scope(email)]
+        mine = [c for c in mine if store.in_scope(store.get_check(c["id"]), scope(email))]
     return {"code": code, "record": record[0] if record else None, "reports": reports, "alerts": alerts_, "checks": mine}
 
 
@@ -551,7 +580,7 @@ def number_detail(code: str, email: str = Depends(need(Perm.READ_CHECKS))):
 def check_detail(check_id: str, email: str = Depends(need(Perm.READ_CHECKS))):
     """Everything held about one check: the saved record, the review flags on it, the signed answer and the agents' steps."""
     c = store.check_detail(check_id)
-    if not c or (scope(email) and (c.get("operator") or "other") != scope(email)):
+    if not c or not store.in_scope(c, scope(email)):
         raise HTTPException(404, "No such check")
     p = config.LOG_DIR / f"trace-{c['run_id']}.jsonl" if c.get("run_id") and str(c["run_id"]).isalnum() else None
     trace = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()] if p and p.exists() else []
@@ -567,6 +596,7 @@ class AlertIn(BaseModel):
     title_fr: str = ""
     numbers: list[str] = []
     run_id: str = ""
+    operators: list[str] = []   # the operators this alert concerns; empty means it is national
 
 
 @app.post("/analyst/alerts")
@@ -582,11 +612,12 @@ def publish(body: AlertIn, email: str = Depends(need(Perm.PUBLISH))):
     approved = scout.approve(contract, email, trace)
     if not approved or not scout.verify(approved, "alert.publish", trace):
         raise HTTPException(403, "Publish contract failed verification")
-    row = store.publish_alert({**{k: v for k, v in body.model_dump().items() if k != "title_fr"}, "published_by": email, "run_id": body.run_id, "contract_id": approved["contractId"]})
+    row = store.publish_alert({**{k: v for k, v in body.model_dump().items() if k not in ("title_fr", "operators")}, "published_by": email, "run_id": body.run_id, "contract_id": approved["contractId"]})
     trace.log("Reporter", "alert_published", output={"alert": row["id"], "contract": approved["contractId"], "approvals": approved["risk"]["approvals"]}, sponsor="meterless")
     # what the analyst confirmed becomes memory: later checks of the same scheme start from it
     memory.remember(f"{body.title}. {body.body_en}", "alert", "scam", f"analyst:{email}", [row["id"], body.campaign_id], trace, label="published alert")
     store.set_title_fr(row["id"], body.title_fr.strip() or translate_title(body.title))
+    store.alert_scope_set(row["id"], [o.lower() for o in body.operators])
     store.cache_clear()
     return {**row, "contract": {k: approved[k] for k in ("contractId", "parentId", "expiresAt", "signedBy")}, "approvals": approved["risk"]["approvals"]}
 
@@ -773,6 +804,12 @@ class NewAnalyst(BaseModel):
     role: str = Field("analyst", pattern=r"^(analyst|operator|regulator)$")
 
 
+@app.get("/admin/organisations")
+def admin_organisations(_: str = Depends(admin)):
+    """The choices the account form offers, so an organisation is picked from a list and never typed differently twice."""
+    return {"operator": [{"key": k, "name": access.OPERATOR_NAMES[k]} for k in access.OPERATORS], "regulator": list(access.AUTHORITIES), "analyst": ["CheckAm"]}
+
+
 @app.get("/admin/analysts")
 def admin_analysts(_: str = Depends(admin)):
     return {"analysts": store.list_analysts()}
@@ -783,8 +820,8 @@ def admin_add_analyst(body: NewAnalyst, who: str = Depends(admin)):
     """New accounts are analysts. The administrator account comes only from the host's secrets."""
     if store.analyst_role(body.email):
         raise HTTPException(409, "That email already has an account")
-    if body.role == "operator" and body.org.strip().lower() not in access.OPERATORS:
-        raise HTTPException(400, "An operator account needs the operator as its organisation: MTN, Orange, Camtel or Other")
+    if body.role == "operator" and not access.valid_org("operator", body.org):
+        raise HTTPException(400, "An operator account needs an operator as its organisation: MTN, Orange, Nexttel, Camtel or Other")
     if body.role == "regulator" and not body.org.strip():
         raise HTTPException(400, "An authority account needs the authority as its organisation, for example ANTIC")
     store.add_analyst(body.email, body.password, body.name.strip(), body.org.strip(), role=body.role)
@@ -823,6 +860,52 @@ def admin_vault_reveal(body: VaultIn, who: str = Depends(admin)):
     if not r:
         raise HTTPException(404, "Nothing is kept under that token, or it has passed its retention time")
     return r
+
+
+@app.post("/admin/analysts/reset-code")
+def admin_reset_code(body: EnrolReset, who: str = Depends(admin)):
+    """A one-time code for someone who forgot their password. Administrator accounts are not reset this way: their password is a host secret."""
+    target = body.email.lower()
+    role = store.analyst_role(target)
+    if not role:
+        raise HTTPException(404, "No such account")
+    if role == "admin":
+        raise HTTPException(403, "An administrator password is changed in the host settings")
+    store.admin_log(who, "reset_code_issued", target)
+    return {"ok": True, "reset_code": store.reset_issue(target), "valid_hours": 24}
+
+
+class ResetIn(BaseModel):
+    email: str = Field(max_length=200)
+    reset_code: str = Field(max_length=40)
+    new_password: str = Field(min_length=12, max_length=200)
+    second_code: str = Field("", max_length=40)
+
+
+@app.post("/auth/reset")
+def reset_password(body: ResetIn):
+    """Forgotten password. Needs the one-time code from the administrator and, when the account has an authenticator, a current code from
+    it. Every failure gives the same answer so nothing says which part was wrong or whether the account exists. A new password ends every
+    session of the account."""
+    email = body.email.lower()
+    _twofa_guard("reset:" + email)
+    fail = HTTPException(401, "Those details are not right. Ask your administrator for a new reset code.")
+    if not store.analyst_role(email) or store.analyst_role(email) == "admin" or not store.reset_ok(email, body.reset_code):
+        raise fail
+    row = store.twofa_get(email)
+    if row and row["enrolled_at"]:
+        if totp.is_recovery_code(body.second_code):
+            if not store.twofa_use_recovery(email, totp.hash_code(body.second_code)):
+                raise fail
+        else:
+            step = totp.verify(totp.unseal(row["secret_enc"]), body.second_code, row["last_step"])
+            if step is None:
+                raise fail
+            store.twofa_step(email, step)
+    store.update_analyst(email, None, None, body.new_password)
+    store.reset_clear(email)
+    store.admin_log(email, "password_reset", "")
+    return {"ok": True}
 
 
 class RemoveAnalyst(BaseModel):

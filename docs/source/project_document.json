@@ -1242,6 +1242,50 @@
      [
       "test_identity_and_enrolment, test_operator_workspace"
      ]
+    ],
+    [
+     [
+      "FR-60"
+     ],
+     [
+      "A check shall belong to an operator when the message names it or a number in it sits in its number range, and an operator account shall see only those checks, in every list, figure, case file, alert and report."
+     ],
+     [
+      "test_operator_scope"
+     ]
+    ],
+    [
+     [
+      "FR-61"
+     ],
+     [
+      "An authority account shall be able to publish a national alert in its own name, and an alert shall say which operators it concerns."
+     ],
+     [
+      "test_operator_scope, test_access_levels"
+     ]
+    ],
+    [
+     [
+      "FR-62"
+     ],
+     [
+      "A report shall name the person who made it and the organisation, state money in plain form, and be listed for the organisation that made it."
+     ],
+     [
+      "test_operator_scope, test_reports"
+     ]
+    ],
+    [
+     [
+      "FR-63"
+     ],
+     [
+      "A forgotten password shall be reset only with a single-use code from the administrator and an authenticator code, and the reset shall end every open session."
+     ],
+     [
+      "test_operator_scope"
+     ]
     ]
    ]
   },
@@ -2187,7 +2231,7 @@
       "Automated tests and continuous integration on every push."
      ],
      [
-      "569 tests in 40 files; three required jobs"
+      "576 tests in 41 files; three required jobs"
      ]
     ],
     [
@@ -3864,7 +3908,7 @@
   },
   {
    "kind": "para",
-   "text": "569 tests in 40 files run on every push, offline and without keys.",
+   "text": "576 tests in 41 files run on every push, offline and without keys.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -4449,6 +4493,136 @@
      ]
     ]
    ]
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "11.3 Access control and accountability"
+  },
+  {
+   "kind": "para",
+   "text": "Access is role-based. What each kind of account may do is written once, as data, in a single permission table. Every route of the desk asks that table for one named permission and nothing else compares role names, so adding a kind of account is one new entry and not a change in many places. The role is read from the account store on every request, so removing an account or changing its role takes effect at once, and a password change ends every open session of that account.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Records are scoped as well as routes. A check belongs to an operator for two reasons: the message speaks in the operator's name, or a number in it sits in the operator's number range. The number ranges are held as data that the regulator's numbering plan can correct, and the match is treated as a lead because customers may move networks. Every figure, list, case file, report and alert shown to an operator account is filtered by the same rule on the server, so hiding a tab in the screen is never the control.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "table",
+   "widths": [
+    1900,
+    3600,
+    3526
+   ],
+   "cell_size": 10.5,
+   "rows": [
+    [
+     [
+      [
+       {
+        "t": "Account",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "What it can do",
+        "b": true
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "What it can never do",
+        "b": true
+       }
+      ]
+     ]
+    ],
+    [
+     [
+      "Administrator"
+     ],
+     [
+      "Everything, including accounts, retention, retracting alerts and recovering hidden details with a stated reason."
+     ],
+     [
+      "Be created from the screen: it comes only from the host's secrets."
+     ]
+    ],
+    [
+     [
+      "CheckAm desk analyst"
+     ],
+     [
+      "Read every check and campaign, review flags, publish alerts, keep the memory, make reports."
+     ],
+     [
+      "Manage accounts or settings."
+     ]
+    ],
+    [
+     [
+      "Authority (for example ANTIC, MINPOSTEL, ART)"
+     ],
+     [
+      "Read every check, campaign and operator comparison, publish national alerts in its own name, make reports."
+     ],
+     [
+      "Change checks, memory or accounts, or see operators' case files."
+     ]
+    ],
+    [
+     [
+      "Operator fraud team (MTN, Orange, Nexttel, Camtel)"
+     ],
+     [
+      "Read only the checks that name its network or carry a number from its number range, keep its own case files, look up a real number, make reports about its own network."
+     ],
+     [
+      "See another operator's checks, figures, alerts, case files or reports, or the campaign graph, which joins numbers across operators."
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "para",
+   "text": "Accountability. Every report names the person who made it and the organisation on each page, is recorded with a content hash and a signature, and can be confirmed by anyone. Lookups, flag reviews, report making, password resets, set-up codes and every recovery of hidden details are written to the administration log with the account that did them. Case files keep a history of each change with the person who made it, so an action cannot later be denied.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Signing in. Administrator, authority, operator and desk accounts all sign in with a password and a code from an authenticator app. A new account cannot start that set-up without a one-time set-up code that the administrator hands over by a different channel. A forgotten password is reset with a one-day, single-use code from the administrator together with a current authenticator code, so neither alone is enough, and every failure gives the same answer so that nothing reveals whether an account exists. Accounts are created only by the administrator and the organisation is chosen from a list.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "blank",
+   "fmt": {
+    "spacing": {
+     "after": "60"
+    }
+   }
   },
   {
    "kind": "heading1",

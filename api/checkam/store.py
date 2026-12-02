@@ -42,8 +42,11 @@ CREATE TABLE IF NOT EXISTS alert_hidden (alert_id TEXT PRIMARY KEY, reason TEXT,
 CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, enrolled_at TEXT, last_step INTEGER DEFAULT 0, recovery TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
-CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT);
+CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT, issued_name TEXT, issued_org TEXT, scope TEXT);
+CREATE TABLE IF NOT EXISTS alert_scope (alert_id TEXT PRIMARY KEY, operators TEXT);
+CREATE TABLE IF NOT EXISTS watch_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, code TEXT, operator TEXT, at TEXT, who TEXT, change TEXT);
 CREATE TABLE IF NOT EXISTS enrol_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
+CREATE TABLE IF NOT EXISTS reset_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
 CREATE TABLE IF NOT EXISTS vault (token TEXT PRIMARY KEY, kind TEXT, sealed TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
 """
@@ -66,9 +69,14 @@ def db():
         if col not in have:
             c.execute(f"ALTER TABLE alerts ADD COLUMN {col} TEXT")
     have = {r[1] for r in c.execute("PRAGMA table_info(checks)")}
-    for col, kind in (("operator", "TEXT"), ("amount_fcfa", "INTEGER"), ("scheme", "TEXT")):
+    for col, kind in (("operator", "TEXT"), ("amount_fcfa", "INTEGER"), ("scheme", "TEXT"), ("carriers", "TEXT")):
         if col not in have:
             c.execute(f"ALTER TABLE checks ADD COLUMN {col} {kind}")
+    for table, cols in (("watch", ("priority", "owner", "due")), ("reports_issued", ("issued_name", "issued_org", "scope"))):
+        have = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+        for col in cols:
+            if col not in have:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
     # checks saved before the operator column existed: read it back from the stored (masked) text
     c.execute("""UPDATE checks SET operator = CASE
         WHEN lower(masked_text) LIKE '%orange%' THEN 'orange'
@@ -92,10 +100,10 @@ def conn() -> sqlite3.Connection:
 def save_check(row: dict) -> None:
     with _lock:
         conn().execute(
-            "INSERT OR REPLACE INTO checks (id, created, masked_text, verdict, confidence, language, numbers, links, scam_types, campaign_id, run_id, channel, operator, amount_fcfa, scheme) "
-            "VALUES (:id,:created,:masked_text,:verdict,:confidence,:language,:numbers,:links,:scam_types,:campaign_id,:run_id,:channel,:operator,:amount_fcfa,:scheme)",
+            "INSERT OR REPLACE INTO checks (id, created, masked_text, verdict, confidence, language, numbers, links, scam_types, campaign_id, run_id, channel, operator, amount_fcfa, scheme, carriers) "
+            "VALUES (:id,:created,:masked_text,:verdict,:confidence,:language,:numbers,:links,:scam_types,:campaign_id,:run_id,:channel,:operator,:amount_fcfa,:scheme,:carriers)",
             {"operator": "other", "amount_fcfa": None, "scheme": None, **row, "numbers": json.dumps(row.get("numbers", [])), "links": json.dumps(row.get("links", [])),
-             "scam_types": json.dumps(row.get("scam_types", []))})
+             "scam_types": json.dumps(row.get("scam_types", [])), "carriers": json.dumps(row.get("carriers", []))})
         conn().commit()
 
 
@@ -111,11 +119,33 @@ def checks_with_number(code: str, exclude: str | None = None) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def in_scope(row: dict | None, operator: str) -> bool:
+    """May an account limited to this operator see this check? Yes when the message names the operator, or a number in it sits in
+    the operator's number range. An account with no operator limit sees every check."""
+    if not operator:
+        return True
+    if not row:
+        return False
+    if (row.get("operator") or "other") == operator:
+        return True
+    try:
+        return operator in json.loads(row.get("carriers") or "[]")
+    except (TypeError, ValueError):
+        return False
+
+
+def _scope_sql(operator: str, where_word: str = "WHERE") -> tuple[str, tuple]:
+    if operator not in OPERATORS:
+        return "", ()
+    return f"{where_word} (operator = ? OR carriers LIKE ?)", (operator, f'%"{operator}"%')
+
+
 def checks_in_scope(operator: str = "", limit: int = 100) -> list[dict]:
     """Recent checks, only those of one operator when an operator account asks."""
     if not operator:
         return recent_checks(limit)
-    rows = conn().execute("SELECT * FROM checks WHERE operator = ? ORDER BY created DESC LIMIT ?", (operator, limit)).fetchall()
+    sql, args = _scope_sql(operator)
+    rows = conn().execute(f"SELECT * FROM checks {sql} ORDER BY created DESC LIMIT ?", (*args, limit)).fetchall()
     return [{**dict(r), "numbers": _list(r["numbers"]), "links": _list(r["links"]), "scam_types": _list(r["scam_types"])} for r in rows]
 
 
@@ -136,19 +166,21 @@ def recent_checks(limit: int = 50) -> list[dict]:
              "scam_types": _list(r["scam_types"])} for r in rows]
 
 
-OPERATORS = ("mtn", "orange", "camtel", "other")
+OPERATORS = ("mtn", "orange", "nexttel", "camtel", "other")
 
 
 def analytics(days: int = 14, operator: str = "") -> dict:
     """Desk figures, for one operator or all. Every number is counted from stored checks; nothing is estimated."""
     c = conn()
-    where, args = ("WHERE operator = ?", (operator,)) if operator in OPERATORS else ("", ())
+    where, args = _scope_sql(operator)
     by_day = [dict(r) for r in c.execute(
         f"SELECT substr(created,1,10) AS day, verdict, count(*) AS n FROM checks {where} GROUP BY day, verdict ORDER BY day DESC LIMIT ?", (*args, days * 4))]
     by_operator = {r[0] or "other": {"checks": r[1], "flagged": r[2]} for r in c.execute(
         "SELECT operator, count(*), sum(CASE WHEN verdict IN ('scam','suspicious') THEN 1 ELSE 0 END) FROM checks GROUP BY operator")}
     if operator in OPERATORS:
-        by_operator = {k: v for k, v in by_operator.items() if k == operator}  # the others' totals are not this account's to see
+        # the others' totals are not this account's to see: its own figure counts every check in its scope
+        n_all = c.execute(f"SELECT count(*), sum(CASE WHEN verdict IN ('scam','suspicious') THEN 1 ELSE 0 END) FROM checks {where}", args).fetchone()
+        by_operator = {operator: {"checks": n_all[0] or 0, "flagged": n_all[1] or 0}}
     kept = c.execute(f"SELECT coalesce(sum(amount_fcfa), 0) FROM checks {where} {'AND' if where else 'WHERE'} verdict IN ('scam','suspicious')", args).fetchone()[0]
     flagged = [{k: r[k] for k in ("id", "created", "verdict", "confidence", "operator", "amount_fcfa", "masked_text")} for r in c.execute(
         f"SELECT * FROM checks {where} {'AND' if where else 'WHERE'} verdict IN ('scam','suspicious') ORDER BY created DESC LIMIT 8", args)]
@@ -167,7 +199,33 @@ def analytics(days: int = 14, operator: str = "") -> dict:
     by = {r[0]: r[1] for r in c.execute(f"SELECT verdict, count(*) FROM checks {where} GROUP BY verdict", args)}
     return {"by_day": by_day, "top_numbers": top(numbers), "top_types": top(types), "channels": channels, "by_operator": by_operator,
             "kept_fcfa": int(kept or 0), "flagged": flagged, "operator": operator if operator in OPERATORS else "",
-            "alerts": c.execute("SELECT count(*) FROM alerts WHERE status='published'").fetchone()[0], "total": total, "by_verdict": by}
+            "alerts": visible_alert_count(operator), "total": total, "by_verdict": by}
+
+
+def visible_alert_count(operator: str = "") -> int:
+    """Published alerts that are still showing: a retracted alert is not counted. An operator counts only the alerts that touch it."""
+    n = 0
+    hidden = {r[0] for r in conn().execute("SELECT alert_id FROM alert_hidden")}
+    for r in conn().execute("SELECT id FROM alerts WHERE status='published'"):
+        if r[0] in hidden:
+            continue
+        if operator and operator not in alert_scope(r[0]):
+            continue
+        n += 1
+    return n
+
+
+def alert_scope_set(alert_id: str, operators: list[str]) -> None:
+    """Which operators an alert concerns. It sits beside the signed record, which it does not change. Empty means national."""
+    ops = [o for o in operators if o in OPERATORS]
+    with _lock:
+        conn().execute("INSERT OR REPLACE INTO alert_scope VALUES (?,?)", (alert_id, json.dumps(ops)))
+        conn().commit()
+
+
+def alert_scope(alert_id: str) -> list[str]:
+    r = conn().execute("SELECT operators FROM alert_scope WHERE alert_id = ?", (alert_id,)).fetchone()
+    return _list(r[0]) if r else []
 
 
 def radar(days: int = 7) -> dict:
@@ -183,7 +241,8 @@ def radar(days: int = 7) -> dict:
 def check_stats(operator: str = "") -> dict:
     c = conn()
     if operator in OPERATORS:
-        by = {r[0]: r[1] for r in c.execute("SELECT verdict, count(*) FROM checks WHERE operator = ? GROUP BY verdict", (operator,))}
+        sql, args = _scope_sql(operator)
+        by = {r[0]: r[1] for r in c.execute(f"SELECT verdict, count(*) FROM checks {sql} GROUP BY verdict", args)}
         return {"total": sum(by.values()), "by_verdict": by}
     total = c.execute("SELECT count(*) FROM checks").fetchone()[0]
     by = {r[0]: r[1] for r in c.execute("SELECT verdict, count(*) FROM checks GROUP BY verdict")}
@@ -516,8 +575,19 @@ def admin_audit(limit: int = 50) -> list[dict]:
 
 def report_add(row: dict) -> None:
     with _lock:
-        conn().execute("INSERT INTO reports_issued VALUES (:id,:created,:kind,:subject,:issued_to,:sha256,:signature)", row)
+        conn().execute("INSERT INTO reports_issued (id, created, kind, subject, issued_to, sha256, signature, issued_name, issued_org, scope) "
+                       "VALUES (:id,:created,:kind,:subject,:issued_to,:sha256,:signature,:issued_name,:issued_org,:scope)",
+                       {"issued_name": "", "issued_org": "", "scope": "", **row})
         conn().commit()
+
+
+def reports_list(org: str = "", limit: int = 100) -> list[dict]:
+    """Reports that were issued. An external account lists only those made by its own organisation; "" lists every one."""
+    if org:
+        rows = conn().execute("SELECT id, created, kind, subject, issued_to, issued_name, issued_org, scope FROM reports_issued WHERE lower(issued_org) = ? ORDER BY created DESC LIMIT ?", (org.lower(), limit)).fetchall()
+    else:
+        rows = conn().execute("SELECT id, created, kind, subject, issued_to, issued_name, issued_org, scope FROM reports_issued ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(r) for r in rows]
 
 
 def report_get(report_id: str) -> dict | None:
@@ -538,16 +608,34 @@ def analyst_operator(email: str) -> str:
     return ""
 
 
-def watch_set(kind: str, code: str, operator: str, status: str, note: str, who: str) -> dict:
-    """The case file for one number or link: its status and what the fraud team wrote."""
-    if status not in WATCH_STATUS:
+WATCH_PRIORITY = ("low", "normal", "high", "urgent")
+
+
+def watch_set(kind: str, code: str, operator: str, status: str, note: str, who: str, priority: str = "normal", owner: str = "", due: str = "") -> dict:
+    """The case file for one number or link: its status, priority, owner and review date, and what the fraud team wrote.
+    Every change is added to the file's history with who made it."""
+    if status not in WATCH_STATUS or priority not in WATCH_PRIORITY:
         raise ValueError("unknown status")
     from . import privacy
-    row = {"kind": kind, "code": code, "operator": operator or "all", "status": status, "note": privacy.mask(note)[:500], "updated": now(), "updated_by": who}
+    op = operator or "all"
+    old = conn().execute("SELECT status, priority, owner, due, note FROM watch WHERE kind=? AND code=? AND operator=?", (kind, code, op)).fetchone()
+    row = {"kind": kind, "code": code, "operator": op, "status": status, "note": privacy.mask(note)[:500], "updated": now(), "updated_by": who,
+           "priority": priority, "owner": owner[:80], "due": due[:10]}
+    changes = ["opened as " + status] if not old else [f"{f} changed from {old[f] or 'none'} to {row[f] or 'none'}" for f in ("status", "priority", "owner", "due") if (old[f] or "") != (row[f] or "")]
+    if old and (old["note"] or "") != row["note"]:
+        changes.append("note edited")
     with _lock:
-        conn().execute("INSERT OR REPLACE INTO watch VALUES (:kind,:code,:operator,:status,:note,:updated,:updated_by)", row)
+        conn().execute("INSERT OR REPLACE INTO watch (kind, code, operator, status, note, updated, updated_by, priority, owner, due) "
+                       "VALUES (:kind,:code,:operator,:status,:note,:updated,:updated_by,:priority,:owner,:due)", row)
+        for ch in changes:
+            conn().execute("INSERT INTO watch_history (kind, code, operator, at, who, change) VALUES (?,?,?,?,?,?)", (kind, code, op, row["updated"], who, ch))
         conn().commit()
     return row
+
+
+def watch_history(kind: str, code: str, operator: str, limit: int = 30) -> list[dict]:
+    rows = conn().execute("SELECT at, who, change FROM watch_history WHERE kind=? AND code=? AND operator=? ORDER BY id DESC LIMIT ?", (kind, code, operator or "all", limit)).fetchall()
+    return [dict(r) for r in rows]
 
 
 def watch_list(operator: str = "") -> list[dict]:
@@ -693,6 +781,30 @@ def enrol_issue(email: str, hours: int = 72) -> str:
         conn().execute("INSERT OR REPLACE INTO enrol_codes VALUES (?,?,?)", (email.lower(), hashlib.sha256(code.encode()).hexdigest(), exp))
         conn().commit()
     return code
+
+
+def reset_issue(email: str, hours: int = 24) -> str:
+    """A one-time code for a forgotten password. The administrator hands it over by a channel other than email, it lasts one day, and it is
+    useless on its own: the person must also give a current code from their authenticator app."""
+    code = "-".join(secrets.token_hex(2) for _ in range(4))
+    exp = (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat(timespec="seconds")
+    with _lock:
+        conn().execute("INSERT OR REPLACE INTO reset_codes VALUES (?,?,?)", (email.lower(), hashlib.sha256(code.encode()).hexdigest(), exp))
+        conn().commit()
+    return code
+
+
+def reset_ok(email: str, code: str) -> bool:
+    r = conn().execute("SELECT code_hash, expires FROM reset_codes WHERE email = ?", (email.lower(),)).fetchone()
+    if not r or r["expires"] < now():
+        return False
+    return hmac.compare_digest(r["code_hash"], hashlib.sha256(code.strip().lower().encode()).hexdigest())
+
+
+def reset_clear(email: str) -> None:
+    with _lock:
+        conn().execute("DELETE FROM reset_codes WHERE email = ?", (email.lower(),))
+        conn().commit()
 
 
 def enrol_pending(email: str) -> bool:
