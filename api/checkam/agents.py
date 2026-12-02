@@ -1873,6 +1873,10 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
                           "carriers": numbering.carriers(facts["numbers"]),
                           "amount_fcfa": facts.get("amount_fcfa") if isinstance(facts.get("amount_fcfa"), int) and 0 < facts["amount_fcfa"] < 50_000_000 else None,
                           "scheme": card.get("scheme")})
+        if verdict in ("scam", "suspicious"):
+            # the number a scam message tells people to call or pay is kept encrypted so a fraud team or authority can act on it
+            for code, digits in privacy.raw_numbers(facts["text"]):
+                store.vault_put("NUMBER", code, digits)
         if card.get("scheme_note") and verdict in ("scam", "suspicious"):
             store.add_flag(check_id, "", "auto: unnamed kind of scam: " + card["scheme_note"])
         elif card.get("unfamiliar") and verdict != "scam":

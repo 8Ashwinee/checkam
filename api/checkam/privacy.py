@@ -119,6 +119,17 @@ def pseudonym(digits: str) -> str | None:
     return f"{digits[:3]}-{_code(digits, key)}" if key else None
 
 
+def raw_numbers(text: str) -> list[tuple[str, str]]:
+    """(code, digits) for each ordinary phone number in a message. Used only to seal the numbers of a message judged a scam."""
+    clean, _ = strip_invisible(text)
+    out: dict[str, str] = {}
+    for m in CM_PHONE.finditer(clean):
+        d = normalize_cm(m.group(0))
+        if d and d not in OFFICIAL and pseudonym(d):
+            out[pseudonym(d)] = d
+    return list(out.items())
+
+
 def strip_invisible(text: str) -> tuple[str, int]:
     found = len(INVISIBLE.findall(text or ""))
     return INVISIBLE.sub("", text or ""), found

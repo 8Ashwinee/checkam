@@ -123,6 +123,8 @@ export const api = {
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
     return { blob: await r.blob(), id: r.headers.get("X-Report-Id") || "report" };
   },
+  notifications: (t: string) => call<{ unread: number; items: { id: number; at: string; text: string; link: string; read: boolean }[] }>("/analyst/notifications", {}, t),
+  notificationsRead: (t: string) => call<any>("/analyst/notifications/read", { method: "POST" }, t),
   analystAlerts: (t: string) => call<{ alerts: any[] }>("/analyst/alerts", {}, t),
   reportList: (t: string) => call<{ reports: any[] }>("/analyst/reports", {}, t),
   adminOrganisations: (t: string) => call<{ operator: { key: string; name: string }[]; regulator: string[]; analyst: string[] }>("/admin/organisations", {}, t),

@@ -25,7 +25,7 @@
     "Weighing the evidence",
     "Writing your answer"
   ],
-  "privacy": "Your number is never stored. Numbers in the message become a code before anything is saved.",
+  "privacy": "We never know or keep your own number. A number inside a message becomes a code. If the message is judged a scam, the number it asks you to call or pay is also kept encrypted so fraud teams can act on it. Only the administrator can open it, for a written reason that is logged.",
   "stat_checks": "messages checked",
   "stat_flagged": "flagged before money moved",
   "stat_reports": "real scam reports and alerts behind every answer",
@@ -278,7 +278,7 @@
   "privacy_h1": "No account",
   "privacy_p1": "You do not need an account, a name or a phone number to check a message.",
   "privacy_h2": "What is saved",
-  "privacy_p2": "The message with phone numbers turned into codes and PINs removed, the verdict and the kind of scam, the language, whether it was text or a screenshot, the links in it, and the time. Your screenshots, your name and your phone number are not saved.",
+  "privacy_p2": "The message with phone numbers turned into codes and PINs removed, the verdict and the kind of scam, the language, whether it was text or a screenshot, the links in it, and the time. Your screenshots, your name and your own phone number are not saved. When the answer is scam or be careful, the number the message asks you to call or pay is also kept encrypted so fraud teams can act on it. Only the administrator can open it, for a written reason that is logged, and it is deleted with the check.",
   "privacy_h3": "How the answer is made",
   "privacy_p3": "CheckAm uses AI services to read a message and write the answer. They receive the message with phone numbers already turned into codes and PINs removed. A screenshot is different: it is sent to the AI service as an image, so whatever is visible on it, including numbers and names, is seen by that service. We do not keep the screenshot. Please cover private details before you send one.",
   "privacy_h4": "Why a record is kept",

@@ -1,9 +1,11 @@
 {
-  "note": "Number ranges by operator, from the regulator's numbering plan as published by the ITU and ART. Sources disagree on some ranges and customers can move networks, so treat a match as a lead to confirm. Correct this file when ART publishes a change.",
+  "note": "Number ranges by operator (the first three digits of the nine-digit number). Customers can move networks, so a match is a lead to confirm, never proof. Correct this file when ART publishes a change.",
+  "confirmed": "Confirmed by the ART communication of 6 November 2014 (ITU): 66 Nexttel; 67 and 650-654 MTN; 69 and 655-659 Orange; fixed and CDMA numbers 222, 233, 242, 243 Camtel.",
+  "reported": "Reported by a later source and not in the 2014 communication, to be confirmed with ART: 680-684 MTN; 640-642 and 686-689 Orange; 685 Nexttel; 620-622 Camtel mobile.",
   "ranges": {
     "mtn": ["650-654", "670-679", "680-684"],
-    "orange": ["640", "655-659", "690-699"],
-    "nexttel": ["660-669"],
-    "camtel": ["620-629"]
+    "orange": ["640-642", "655-659", "686-689", "690-699"],
+    "nexttel": ["660-669", "685"],
+    "camtel": ["620-622", "222", "233", "242", "243"]
   }
 }

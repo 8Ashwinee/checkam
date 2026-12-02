@@ -25,7 +25,7 @@
     "Examen des preuves",
     "Rédaction de votre réponse"
   ],
-  "privacy": "Votre numéro n'est jamais enregistré. Les numéros du message deviennent un code avant tout enregistrement.",
+  "privacy": "Nous ne connaissons ni ne gardons jamais votre propre numéro. Un numéro dans un message devient un code. Si le message est jugé arnaque, le numéro qu'il vous demande d'appeler ou de payer est aussi conservé chiffré pour que les équipes anti-fraude puissent agir. Seul l'administrateur peut l'ouvrir, pour une raison écrite et enregistrée.",
   "stat_checks": "messages vérifiés",
   "stat_flagged": "repérés avant tout envoi d'argent",
   "stat_reports": "vrais signalements et alertes derrière chaque réponse",
@@ -278,7 +278,7 @@
   "privacy_h1": "Aucun compte",
   "privacy_p1": "Aucun compte, aucun nom et aucun numéro de téléphone ne sont nécessaires pour vérifier un message.",
   "privacy_h2": "Ce qui est enregistré",
-  "privacy_p2": "Le message avec les numéros de téléphone transformés en codes et les codes secrets supprimés, le verdict et le type d'arnaque, la langue, s'il s'agissait d'un texte ou d'une capture d'écran, les liens qu'il contient et l'heure. Vos captures d'écran, votre nom et votre numéro de téléphone ne sont pas enregistrés.",
+  "privacy_p2": "Le message avec les numéros de téléphone transformés en codes et les codes secrets supprimés, le verdict et le type d'arnaque, la langue, s'il s'agissait d'un texte ou d'une capture d'écran, les liens qu'il contient et l'heure. Vos captures d'écran, votre nom et votre propre numéro de téléphone ne sont pas enregistrés. Quand la réponse est arnaque ou prudence, le numéro que le message demande d'appeler ou de payer est aussi conservé chiffré pour que les équipes anti-fraude puissent agir. Seul l'administrateur peut l'ouvrir, pour une raison écrite et enregistrée, et il est supprimé avec la vérification.",
   "privacy_h3": "Comment la réponse est produite",
   "privacy_p3": "CheckAm utilise des services d'IA pour lire un message et rédiger la réponse. Ils reçoivent le message dont les numéros de téléphone sont déjà remplacés par des codes et dont les codes secrets sont retirés. Une capture d'écran est différente : elle est envoyée au service d'IA sous forme d'image, donc tout ce qui y est visible, numéros et noms compris, est vu par ce service. Nous ne conservons pas la capture. Merci de masquer les détails privés avant d'en envoyer une.",
   "privacy_h4": "Pourquoi un enregistrement est conservé",
