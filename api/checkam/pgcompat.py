@@ -22,8 +22,10 @@ TABLES: dict[str, tuple[list[str], list[str]]] = {
     "alerts": (["id", "created", "published_by", "campaign_id", "title", "body_en", "body_fr", "body_pcm", "numbers", "status", "run_id", "contract_id", "prev_hash", "hash", "signature"], ["id"]),
     "monthly_stats": (["month", "scheme", "verdict", "n"], ["month", "scheme", "verdict"]),
     "admin_audit": (["id", "at", "who", "action", "detail"], ["id"]),
-    "watch": (["kind", "code", "operator", "status", "note", "updated", "updated_by"], ["kind", "code", "operator"]),
-    "reports_issued": (["id", "created", "kind", "subject", "issued_to", "sha256", "signature"], ["id"]),
+    "watch": (["kind", "code", "operator", "status", "note", "updated", "updated_by", "priority", "owner", "due"], ["kind", "code", "operator"]),
+    "reset_codes": (["email", "code_hash", "expires"], ["email"]),
+    "alert_scope": (["alert_id", "operators"], ["alert_id"]),
+    "reports_issued": (["id", "created", "kind", "subject", "issued_to", "sha256", "signature", "issued_name", "issued_org", "scope"], ["id"]),
     "enrol_codes": (["email", "code_hash", "expires"], ["email"]),
     "vault": (["token", "kind", "sealed", "created"], ["token"]),
     "contributions": (["check_id", "created", "label", "language"], ["check_id"]),
@@ -33,7 +35,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS checks (
   id TEXT PRIMARY KEY, created TEXT, masked_text TEXT, verdict TEXT, confidence REAL, language TEXT,
   numbers TEXT, links TEXT, scam_types TEXT, campaign_id TEXT, run_id TEXT, channel TEXT,
-  operator TEXT, amount_fcfa BIGINT, scheme TEXT
+  operator TEXT, amount_fcfa BIGINT, scheme TEXT, carriers TEXT
 );
 CREATE TABLE IF NOT EXISTS analysts (
   email TEXT PRIMARY KEY, name TEXT, org TEXT, role TEXT, salt TEXT, pw_hash TEXT, created TEXT
@@ -54,8 +56,11 @@ CREATE TABLE IF NOT EXISTS alert_i18n (alert_id TEXT PRIMARY KEY, title_fr TEXT)
 CREATE TABLE IF NOT EXISTS alert_hidden (alert_id TEXT PRIMARY KEY, reason TEXT, at TEXT, "by" TEXT);
 CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, enrolled_at TEXT, last_step INTEGER DEFAULT 0, recovery TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS admin_audit (id BIGSERIAL PRIMARY KEY, at TEXT, who TEXT, action TEXT, detail TEXT);
-CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
-CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT);
+CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, priority TEXT, owner TEXT, due TEXT, PRIMARY KEY (kind, code, operator));
+CREATE TABLE IF NOT EXISTS reset_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
+CREATE TABLE IF NOT EXISTS alert_scope (alert_id TEXT PRIMARY KEY, operators TEXT);
+CREATE TABLE IF NOT EXISTS watch_history (id BIGSERIAL PRIMARY KEY, kind TEXT, code TEXT, operator TEXT, at TEXT, who TEXT, change TEXT);
+CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT, issued_name TEXT, issued_org TEXT, scope TEXT);
 CREATE TABLE IF NOT EXISTS enrol_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
 CREATE TABLE IF NOT EXISTS vault (token TEXT PRIMARY KEY, kind TEXT, sealed TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);

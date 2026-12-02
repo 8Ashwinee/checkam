@@ -20,7 +20,7 @@ def sign_in(email, role, org):
 def test_the_role_table_is_the_single_source_of_what_each_account_may_do():
     assert Account("a", "admin").can(Perm.ADMIN) and not Account("a", "analyst").can(Perm.ADMIN)
     reg = Account("r", "regulator", "ANTIC")
-    assert reg.can(Perm.OVERSIGHT) and reg.can(Perm.READ_CAMPAIGNS) and not reg.can(Perm.PUBLISH) and not reg.can(Perm.WATCH_WRITE) and reg.operator == ""
+    assert reg.can(Perm.OVERSIGHT) and reg.can(Perm.READ_CAMPAIGNS) and reg.can(Perm.PUBLISH) and not reg.can(Perm.WATCH_WRITE) and reg.operator == ""
     op = Account("o", "operator", "Orange")
     assert op.operator == "orange" and op.can(Perm.WATCH_WRITE) and not op.can(Perm.READ_CAMPAIGNS) and not op.can(Perm.REVIEW)
     assert Account("x", "stranger").permissions() == [] and not access.valid_role("stranger")

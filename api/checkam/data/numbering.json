@@ -1,0 +1,9 @@
+{
+  "note": "Number ranges by operator, from the regulator's numbering plan as published by the ITU and ART. Sources disagree on some ranges and customers can move networks, so treat a match as a lead to confirm. Correct this file when ART publishes a change.",
+  "ranges": {
+    "mtn": ["650-654", "670-679", "680-684"],
+    "orange": ["640", "655-659", "690-699"],
+    "nexttel": ["660-669"],
+    "camtel": ["620-629"]
+  }
+}

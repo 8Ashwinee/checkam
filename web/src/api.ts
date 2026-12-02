@@ -108,7 +108,7 @@ export const api = {
   adminRemoveAnalyst: (t: string, email: string) => call<any>("/admin/analysts/delete", { method: "POST", body: JSON.stringify({ email }) }, t),
   adminUpdateAnalyst: (t: string, body: Record<string, string>) => call<any>("/admin/analysts/update", { method: "POST", body: JSON.stringify(body) }, t),
   checkDetail: (t: string, id: string) => call<any>(`/analyst/checks/${id}`, {}, t),
-  watchlist: (t: string) => call<{ watchlist: any[]; statuses: string[]; operator: string }>("/analyst/watchlist", {}, t),
+  watchlist: (t: string) => call<{ watchlist: any[]; statuses: string[]; priorities: string[]; operator: string }>("/analyst/watchlist", {}, t),
   watchSet: (t: string, body: Record<string, string>) => call<any>("/analyst/watchlist", { method: "POST", body: JSON.stringify(body) }, t),
   lookup: (t: string, number: string) => call<any>("/analyst/lookup", { method: "POST", body: JSON.stringify({ number }) }, t),
   watchExport: async (t: string) => {
@@ -123,6 +123,11 @@ export const api = {
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
     return { blob: await r.blob(), id: r.headers.get("X-Report-Id") || "report" };
   },
+  analystAlerts: (t: string) => call<{ alerts: any[] }>("/analyst/alerts", {}, t),
+  reportList: (t: string) => call<{ reports: any[] }>("/analyst/reports", {}, t),
+  adminOrganisations: (t: string) => call<{ operator: { key: string; name: string }[]; regulator: string[]; analyst: string[] }>("/admin/organisations", {}, t),
+  adminResetCode: (t: string, email: string) => call<{ reset_code: string }>("/admin/analysts/reset-code", { method: "POST", body: JSON.stringify({ email }) }, t),
+  resetPassword: (body: { email: string; reset_code: string; second_code: string; new_password: string }) => authPost<{ ok: boolean }>("/auth/reset", body),
   adminSetupCode: (t: string, email: string) => call<{ setup_code: string }>("/admin/analysts/setup-code", { method: "POST", body: JSON.stringify({ email }) }, t),
   adminVaultReveal: (t: string, token: string, reason: string) => call<{ kind: string; value: string }>("/admin/vault/reveal", { method: "POST", body: JSON.stringify({ token, reason }) }, t),
   numberDetail: (t: string, code: string) => call<any>(`/analyst/numbers/${encodeURIComponent(code)}`, {}, t),

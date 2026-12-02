@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
-from . import ids, notices, timeline, advice, claims, config, learned, ledger, privacy, store, wording
+from . import ids, notices, numbering, timeline, advice, claims, config, learned, ledger, privacy, store, wording
 from .adapters import linkcheck, memory, nvidia, ocr, scout, world
 from .adapters.data import data
 from .similarity import containment, cosine, jaccard, norm, shingles, words
@@ -1819,7 +1819,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
         store.save_check({"id": check_id, "created": store.now(), "masked_text": privacy.mask(text, store.vault_put)[:2000], "verdict": hit["verdict"],
                           "confidence": hit["confidence"], "language": hit.get("language", "en"), "numbers": [n["code"] for n in hit.get("facts", {}).get("numbers", []) if n.get("code")],
                           "links": hit.get("facts", {}).get("links", []), "scam_types": [], "campaign_id": (hit.get("campaign") or {}).get("id"),
-                          "run_id": trace.run_id, "channel": "text", "operator": hit.get("operator", "other"), "amount_fcfa": hit.get("amount_fcfa"),
+                          "run_id": trace.run_id, "channel": "text", "operator": hit.get("operator", "other"), "carriers": hit.get("carriers", []), "amount_fcfa": hit.get("amount_fcfa"),
                           "scheme": hit.get("scheme")})
         return {**hit, "check_id": check_id, "run_id": trace.run_id, "trace": trace.public() + [public_line(x) for x in hit.get("trace", [])], "receipt": _receipt(check_id, hit, text)}
     facts = intake(text, trace, images=images, sender=sender, lang_hint=language)
@@ -1869,7 +1869,8 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
                           "confidence": confidence, "language": case.language, "numbers": [n["code"] for n in facts["numbers"] if n["code"]],
                           "links": facts["links"], "scam_types": facts.get("scam_types", []), "campaign_id": case.campaign["id"] if case.campaign else None,
                           "run_id": trace.run_id, "channel": facts["channel"],
-                          "operator": next((b for b in facts["brands"] if b in ("mtn", "orange", "camtel")), "other"),
+                          "operator": next((b for b in facts["brands"] if b in ("mtn", "orange", "nexttel", "camtel")), "other"),
+                          "carriers": numbering.carriers(facts["numbers"]),
                           "amount_fcfa": facts.get("amount_fcfa") if isinstance(facts.get("amount_fcfa"), int) and 0 < facts["amount_fcfa"] < 50_000_000 else None,
                           "scheme": card.get("scheme")})
         if card.get("scheme_note") and verdict in ("scam", "suspicious"):
@@ -1886,6 +1887,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
     if persist and not holdout:
         card["receipt"] = _receipt(check_id, card, text or facts["text"])
     if key and verdict != "cant_tell":
-        store.cache_put(key, {**card, "operator": next((b for b in facts["brands"] if b in ("mtn", "orange", "camtel")), "other"),
+        store.cache_put(key, {**card, "operator": next((b for b in facts["brands"] if b in ("mtn", "orange", "nexttel", "camtel")), "other"),
+                              "carriers": numbering.carriers(facts["numbers"]),
                               "amount_fcfa": facts.get("amount_fcfa") if isinstance(facts.get("amount_fcfa"), int) else None})
     return card

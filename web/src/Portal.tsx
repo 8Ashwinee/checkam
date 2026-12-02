@@ -3,7 +3,7 @@ import { api, type LoginResult } from "./api";
 import Logo from "./Logo";
 import TraceView from "./TraceView";
 
-const ROLE_LABEL: Record<string, string> = { admin: "Administrator", analyst: "CheckAm desk", regulator: "Authority, read only", operator: "Operator fraud team" };
+const ROLE_LABEL: Record<string, string> = { admin: "Administrator", analyst: "CheckAm desk", regulator: "Authority", operator: "Operator fraud team" };
 const KEY = "checkam.analyst";
 type Session = { token: string; name: string; org: string; role: string };
 type Filter = { label: string; flagged?: boolean; scamType?: string; number?: string; operator?: string };
@@ -30,7 +30,9 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<"password" | "setupcode" | "setup" | "code" | "recovery">("password");
+  const [step, setStep] = useState<"password" | "setupcode" | "setup" | "code" | "recovery" | "reset">("password");
+  const [rc, setRc] = useState({ reset_code: "", second_code: "", new_password: "" });
+  const [done, setDone] = useState("");
   const [challenge, setChallenge] = useState("");
   const [code, setCode] = useState("");
   const [key, setKey] = useState<{ secret: string; uri: string } | null>(null);
@@ -73,6 +75,10 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
       }
     }, "That code did not work.");
   };
+  const doReset = (e: React.FormEvent) => {
+    e.preventDefault();
+    run(async () => { await api.resetPassword({ email, ...rc }); setDone("Your password is changed. Sign in with the new one."); setRc({ reset_code: "", second_code: "", new_password: "" }); setPw(""); setStep("password"); }, "Those details are not right. Ask your administrator for a new reset code.");
+  };
   const grouped = (key?.secret.match(/.{1,4}/g) ?? []).join(" ");
   return (
     <div className="gate">
@@ -94,7 +100,22 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
           <label className="field"><span>Password</span><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" required /></label>
           <button className="primary" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
           {err && <p className="error" role="alert">{err}</p>}
+          {done && <p role="status" className="muted small">{done}</p>}
+          <button type="button" className="link small" onClick={() => { setStep("reset"); setErr(""); setDone(""); }}>Forgot your password?</button>
           <a className="link small" href="/">← Back to CheckAm</a>
+        </form>
+      )}
+      {step === "reset" && (
+        <form className="gate-form" onSubmit={doReset}>
+          <h2>Reset your password</h2>
+          <p className="muted small">Ask your CheckAm administrator for a one-time reset code (in person or by a call). You also need the 6-digit code from your authenticator app, or a recovery code. Without both, nobody can reset your password.</p>
+          <label className="field"><span>Work email</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+          <label className="field"><span>Reset code</span><input value={rc.reset_code} onChange={(e) => setRc({ ...rc, reset_code: e.target.value })} autoComplete="off" placeholder="xxxx-xxxx-xxxx-xxxx" required /></label>
+          <label className="field"><span>Authenticator code or recovery code</span><input value={rc.second_code} onChange={(e) => setRc({ ...rc, second_code: e.target.value })} autoComplete="one-time-code" /></label>
+          <label className="field"><span>New password (12 characters or more)</span><input type="password" value={rc.new_password} onChange={(e) => setRc({ ...rc, new_password: e.target.value })} autoComplete="new-password" required /></label>
+          <button className="primary" disabled={busy || rc.new_password.length < 12 || rc.reset_code.length < 10}>{busy ? "Checking" : "Change my password"}</button>
+          {err && <p className="error" role="alert">{err}</p>}
+          <button type="button" className="link small" onClick={() => { setStep("password"); setErr(""); }}>← Back to sign-in</button>
         </form>
       )}
       {step === "setupcode" && (
@@ -176,7 +197,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
       </aside>
       <main className="pane">
         {stack.length > 1 && view.name !== "dossier" && view.name !== "check" && <button className="link back" onClick={back}>← Back</button>}
-        {view.name === "overview" && <Overview token={s.token} guard={guard} go={go} />}
+        {view.name === "overview" && <Overview token={s.token} guard={guard} go={go} role={s.role} />}
         {view.name === "campaigns" && <Campaigns token={s.token} guard={guard} open={(id) => go({ name: "dossier", id })} />}
         {view.name === "dossier" && <Dossier token={s.token} guard={guard} id={view.id} back={back} go={go} />}
         {view.name === "checks" && <Checks token={s.token} guard={guard} go={go} filter={view.filter} clear={() => setStack((st) => [...st.slice(0, -1), { name: "checks" }])} />}
@@ -186,7 +207,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
         {view.name === "reports" && <ReportsView token={s.token} guard={guard} say={say} />}
         {view.name === "watchlist" && <Watchlist token={s.token} guard={guard} say={say} go={go} />}
         {view.name === "memory" && <Memory token={s.token} guard={guard} say={say} open={(id) => go({ name: "check", id })} />}
-        {view.name === "alerts" && <PublishedAlerts go={go} />}
+        {view.name === "alerts" && <PublishedAlerts go={go} token={s.token} role={s.role} />}
         {view.name === "alert" && <AlertDetail id={view.id} go={go} />}
         {view.name === "admin" && s.role === "admin" && <AdminView token={s.token} guard={guard} notify={say} />}
       </main>
@@ -209,7 +230,8 @@ type G = (p: Promise<any>) => Promise<any>;
 const VERDICTS = ["scam", "suspicious", "cant_tell", "looks_genuine"] as const;
 const VLABEL: Record<string, string> = { scam: "Scam", suspicious: "Be careful", cant_tell: "Can't tell", looks_genuine: "Genuine" };
 
-function Overview({ token, guard, go }: { token: string; guard: G; go: Go }) {
+function Overview({ token, guard, go, role }: { token: string; guard: G; go: Go; role: string }) {
+  const own = role === "operator"; // an operator account sees its own network only: no operator tabs, no cross-operator figures
   const open = (id: string) => go({ name: "dossier", id });
   const [st, setSt] = useState<any>(null);
   const [camps, setCamps] = useState<any[]>([]);
@@ -219,7 +241,7 @@ function Overview({ token, guard, go }: { token: string; guard: G; go: Go }) {
     guard(api.stats(token, op)).then(setSt).catch(() => {});
   }, [token, op]);
   useEffect(() => {
-    guard(api.campaigns(token)).then((r) => setCamps(r.campaigns)).catch(() => {});
+    if (!own) guard(api.campaigns(token)).then((r) => setCamps(r.campaigns)).catch(() => {});
   }, [token]);
   const days = useMemo(() => {
     const m = new Map<string, Record<string, number>>();
@@ -230,20 +252,20 @@ function Overview({ token, guard, go }: { token: string; guard: G; go: Go }) {
   const flagged = (st.by_verdict.scam ?? 0) + (st.by_verdict.suspicious ?? 0);
   return (
     <>
-      <header className="pane-head"><h1>Overview</h1><p className="muted">Live from the case store and the campaign graph.</p></header>
-      <div className="ops" role="group" aria-label="Operator">
+      <header className="pane-head"><h1>Overview</h1><p className="muted">{own ? "Messages that name your network or carry numbers from its number ranges." : "Live from the case store and the campaign graph."}</p></header>
+      {!own && <div className="ops" role="group" aria-label="Operator">
         {OPS.map(([k, label]) => (
           <button key={k} className={`op ${k || "all"} ${op === k ? "on" : ""}`} onClick={() => setOp(k)} aria-pressed={op === k}>
             {label}{k && st.by_operator?.[k] ? <small>{st.by_operator[k].checks}</small> : null}
           </button>
         ))}
-      </div>
+      </div>}
       <div className="kpis">
         <Kpi label="Citizen checks" value={st.total} onOpen={() => go({ name: "checks", filter: op ? { label: `Checks from ${op}`, operator: op } : undefined })} />
         <Kpi label="FCFA demanded in flagged messages" value={st.kept_fcfa} sub="the amounts these messages asked for, not money lost or saved" tone="safe" onOpen={() => go({ name: "checks", filter: { label: "Flagged checks", flagged: true, operator: op || undefined } })} />
         <Kpi label="Flagged as scam or risky" value={flagged} sub={st.total ? `${Math.round((100 * flagged) / st.total)}% of checks` : ""} tone="danger" onOpen={() => go({ name: "checks", filter: { label: "Flagged checks", flagged: true, operator: op || undefined } })} />
-        <Kpi label="Active campaigns" value={camps.length} sub={`${camps.filter((c) => c.citizen_checks).length} fed by citizen checks`} tone="signal" onOpen={() => go({ name: "campaigns" })} />
-        <Kpi label="Alerts published" value={st.alerts} tone="safe" onOpen={() => go({ name: "alerts" })} />
+        {!own && <Kpi label="Active campaigns" value={camps.length} sub={`${camps.filter((c) => c.citizen_checks).length} fed by citizen checks`} tone="signal" onOpen={() => go({ name: "campaigns" })} />}
+        <Kpi label={own ? "Alerts about your network" : "Alerts published"} value={st.alerts} tone="safe" onOpen={() => go({ name: "alerts" })} />
       </div>
       <div className="cards">
         <section className="card wide">
@@ -255,14 +277,14 @@ function Overview({ token, guard, go }: { token: string; guard: G; go: Go }) {
           <h3>Verdicts</h3>
           <Stack counts={st.by_verdict} />
         </section>
-        <section className="card">
+        {!own && <section className="card">
           <h3>By operator <small>checks, flagged</small></h3>
           <ul className="bars ops-bars">{OPS.filter(([k]) => k).map(([k, label]) => {
             const r = st.by_operator?.[k] ?? { checks: 0, flagged: 0 };
             const max = Math.max(1, ...Object.values<any>(st.by_operator ?? {}).map((x) => x.checks));
             return <li key={k}><span>{label}</span><i className={`op-${k}`} style={{ width: `${(100 * r.checks) / max}%` }} /><b>{r.checks} · {r.flagged}</b></li>;
           })}</ul>
-        </section>
+        </section>}
         <section className="card">
           <h3>Latest flagged checks</h3>
           {st.flagged?.length ? (
@@ -283,16 +305,16 @@ function Overview({ token, guard, go }: { token: string; guard: G; go: Go }) {
           <h3>Scam types in flagged checks</h3>
           <Bars rows={st.top_types.map((r: any) => ({ ...r, raw: r.key, key: r.key.replace(/_/g, " ") }))} onOpen={(_, r) => go({ name: "checks", filter: { label: `Flagged checks of type ${r.key}`, flagged: true, scamType: r.raw } })} />
         </section>
-        <section className="card wide">
+        {!own && <section className="card wide">
           <h3>Campaigns to look at first</h3>
           <CampTable camps={camps.slice(0, 6)} open={open} />
-        </section>
+        </section>}
       </div>
     </>
   );
 }
 
-const OPS: [string, string][] = [["", "All operators"], ["mtn", "MTN"], ["orange", "Orange"], ["camtel", "Camtel"], ["other", "Other"]];
+const OPS: [string, string][] = [["", "All operators"], ["mtn", "MTN"], ["orange", "Orange"], ["nexttel", "Nexttel"], ["camtel", "Camtel"], ["other", "Other"]];
 
 function Kpi({ label, value, sub, tone, onOpen }: { label: string; value: any; sub?: string; tone?: string; onOpen?: () => void }) {
   const body = <><span>{label}</span><b>{typeof value === "number" ? value.toLocaleString() : value}</b>{sub && <small>{sub}</small>}</>;
@@ -384,12 +406,13 @@ function Dossier({ token, guard, id, back, go }: { token: string; guard: G; id: 
   const [alert, setAlert] = useState<any>(null);
   const [done, setDone] = useState<any>(null);
   const [err, setErr] = useState("");
+  const [concerns, setConcerns] = useState<string[]>([]);
   useEffect(() => { guard(api.dossier(token, id)).then((x) => { setD(x); setAlert(x.alert); }).catch(() => {}); }, [id]);
   if (!d) return <><button className="link" onClick={back}>← Back</button><p className="muted">The agents are investigating this campaign: pulling the records, checking every link, writing the dossier…</p></>;
   const publish = async () => {
     setErr("");
     try {
-      setDone(await guard(api.publish(token, { ...alert, campaign_id: d.campaign_id, run_id: d.run_id })));
+      setDone(await guard(api.publish(token, { ...alert, campaign_id: d.campaign_id, run_id: d.run_id, operators: concerns })));
     } catch (e: any) {
       setErr(e.message);
     }
@@ -456,6 +479,10 @@ function Dossier({ token, guard, id, back, go }: { token: string; guard: G; id: 
                 <label className="field"><span>English</span><textarea rows={4} value={alert.body_en} onChange={(e) => setAlert({ ...alert, body_en: e.target.value })} /></label>
                 <label className="field"><span>Français</span><textarea rows={4} value={alert.body_fr} onChange={(e) => setAlert({ ...alert, body_fr: e.target.value })} /></label>
               </div>
+              <fieldset className="field"><legend>Who does this alert concern?</legend>
+                <p className="muted small">Leave all unticked for a national alert (fake jobs, scholarships, ministry scams). Tick an operator when the scam abuses its name or uses its numbers: that operator's team will see the alert in its own list.</p>
+                {[["mtn", "MTN"], ["orange", "Orange"], ["nexttel", "Nexttel"], ["camtel", "Camtel"]].map(([k, l]) => <label key={k} className="check"><input type="checkbox" checked={concerns.includes(k)} onChange={(e) => setConcerns(e.target.checked ? [...concerns, k] : concerns.filter((x) => x !== k))} /> {l}</label>)}
+              </fieldset>
               <button className="primary inline" onClick={publish}>Approve, sign and publish</button>
               {err && <p className="error">{err}</p>}
             </div>
@@ -567,17 +594,22 @@ function ReportsView({ token, guard, say }: { token: string; guard: G; say: (m: 
   const [subject, setSubject] = useState("number");
   const [days, setDays] = useState(30);
   const [busy, setBusy] = useState(false);
+  const [past, setPast] = useState<any[]>([]);
+  const loadPast = () => guard(api.reportList(token)).then((r) => setPast(r.reports)).catch(() => {});
+  useEffect(() => { loadPast(); }, [token]);
   const make = () => {
     setBusy(true);
     guard(api.report(token, { kind, code, subject, days })).then(({ blob, id }) => {
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `CheckAm-${id}.pdf`; a.click(); URL.revokeObjectURL(a.href);
       say(`Report ${id} issued and downloaded. Anyone can confirm it at /verify/report/${id}.`);
+      loadPast();
     }).catch((e) => say(e.message || "Could not make the report.")).finally(() => setBusy(false));
   };
   const needsCode = kind !== "period";
+  const KIND: Record<string, string> = { period: "Fraud summary", case_file: "Case file", check: "Record of one check" };
   return (
     <>
-      <header className="pane-head"><h1>Reports</h1><p className="muted">A signed PDF for an audit, a legal file or an authority. Each one gets a number, a content hash and a code that anyone can use to confirm it was not changed.</p></header>
+      <header className="pane-head"><h1>Reports</h1><p className="muted">A signed PDF for an audit, a legal file or an authority. Each report names the person who made it and the organisation, gets a number, and can be confirmed as genuine by anyone.</p></header>
       <div className="cards">
         <section className="card wide">
           <div className="row">
@@ -594,6 +626,13 @@ function ReportsView({ token, guard, say }: { token: string; guard: G; say: (m: 
           {needsCode && <label className="field"><span>{kind === "check" ? "Check number, for example C-1a2b3c4d" : "Number code or link address"}</span><input value={code} onChange={(e) => setCode(e.target.value)} /></label>}
           <button className="primary inline" disabled={busy || (needsCode && code.length < 3)} onClick={make}>{busy ? "Making the report…" : "Make the PDF"}</button>
         </section>
+        <section className="card wide">
+          <h3>Reports already made</h3>
+          {past.length ? <table className="tbl">
+            <thead><tr><th>Date</th><th>Report</th><th>About</th><th>Made by</th><th>Organisation</th><th>Number</th></tr></thead>
+            <tbody>{past.map((r) => <tr key={r.id}><td>{r.created.slice(0, 16).replace("T", " ")}</td><td>{KIND[r.kind] ?? r.kind}</td><td>{r.subject}</td><td>{r.issued_name || r.issued_to}</td><td>{r.issued_org || "–"}</td><td className="mono"><a href={`/verify/report/${r.id}`} target="_blank" rel="noreferrer">{r.id}</a></td></tr>)}</tbody>
+          </table> : <p className="muted small">No report has been made yet.</p>}
+        </section>
       </div>
     </>
   );
@@ -602,43 +641,83 @@ function ReportsView({ token, guard, say }: { token: string; guard: G; say: (m: 
 // the fraud team's case files: a status and a note for each number or link, a lookup that takes a real number,
 // and a download for the operator's own systems
 function Watchlist({ token, guard, say, go }: { token: string; guard: G; say: (m: string) => void; go: Go }) {
-  const [d, setD] = useState<{ watchlist: any[]; statuses: string[]; operator: string } | null>(null);
+  const [d, setD] = useState<{ watchlist: any[]; statuses: string[]; priorities: string[]; operator: string } | null>(null);
   const [number, setNumber] = useState("");
   const [found, setFound] = useState<any>(null);
-  const [form, setForm] = useState({ kind: "number", code: "", status: "investigating", note: "" });
-  const load = () => guard(api.watchlist(token)).then(setD).catch(() => setD({ watchlist: [], statuses: [], operator: "" }));
+  const [form, setForm] = useState({ kind: "number", code: "", status: "investigating", priority: "normal", owner: "", due: "", note: "" });
+  const [fStatus, setFStatus] = useState("");
+  const [fPriority, setFPriority] = useState("");
+  const [q, setQ] = useState("");
+  const [openHist, setOpenHist] = useState<string | null>(null);
+  const load = () => guard(api.watchlist(token)).then(setD as any).catch(() => setD({ watchlist: [], statuses: [], priorities: [], operator: "" }));
   useEffect(() => { load(); }, [token]);
   const look = () => guard(api.lookup(token, number)).then((r) => { setFound(r); setForm((f) => ({ ...f, kind: "number", code: r.code })); }).catch((e) => { setFound(null); say(e.message || "That does not look like a Cameroon phone number."); });
   const save = (body: Record<string, string>) => guard(api.watchSet(token, body)).then(() => { say("Saved."); load(); }).catch((e) => say(e.message || "Could not save."));
   const download = () => guard(api.watchExport(token)).then((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "checkam-watchlist.csv"; a.click(); URL.revokeObjectURL(a.href); }).catch(() => say("Could not download."));
   if (!d) return <p className="muted">Loading…</p>;
+  const today = new Date().toISOString().slice(0, 10);
+  const rank: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+  const rows = d.watchlist
+    .filter((w) => (!fStatus || w.status === fStatus) && (!fPriority || (w.priority || "normal") === fPriority) && (!q || (w.code + " " + (w.note || "") + " " + (w.owner || "")).toLowerCase().includes(q.toLowerCase())))
+    .sort((a, b) => (rank[a.priority || "normal"] ?? 2) - (rank[b.priority || "normal"] ?? 2) || String(b.updated).localeCompare(String(a.updated)));
+  const count = (s: string) => d.watchlist.filter((w) => w.status === s).length;
+  const overdue = d.watchlist.filter((w) => w.due && w.due < today && w.status !== "cleared").length;
+  const DESC: Record<string, string> = { new: "Just added, nobody has looked yet", investigating: "Someone is working on it", blocked: "Action taken: the number or link was blocked or taken down", cleared: "Looked at, nothing wrong found" };
   return (
     <>
-      <header className="pane-head"><h1>Watchlist</h1><p className="muted">{d.operator ? `Case files for ${d.operator.toUpperCase()}.` : "Case files for every operator."} A status and a note for each number or link, kept so the fraud team can follow it.</p></header>
+      <header className="pane-head"><h1>Watchlist</h1><p className="muted">{d.operator ? `Case files for ${d.operator.toUpperCase()}.` : "Case files for every operator."} The numbers and links your team is following, with who owns each one and what was done.</p></header>
       <div className="cards">
+        <section className="card wide"><h3>What the watchlist is for</h3>
+          <p className="muted small">When a number or link keeps appearing in scam checks, open a case file for it here. Give it an owner, a priority and a review date, change its status as you act (for example once you block the number), and write a short note. Every change is kept in the file's history with the name of the person who made it, so the team can see what was done and when. CheckAm shows beside each file how many citizens asked about it and how many in the last 7 days, so you can see whether the scam is growing.</p>
+        </section>
+        <section className="card wide"><h3>Where your files stand</h3>
+          <div className="ops" role="group" aria-label="Filter by status">
+            <button className={`op ${fStatus === "" ? "on" : ""}`} onClick={() => setFStatus("")} aria-pressed={fStatus === ""}>All<small>{d.watchlist.length}</small></button>
+            {d.statuses.map((x) => <button key={x} className={`op ${fStatus === x ? "on" : ""}`} onClick={() => setFStatus(fStatus === x ? "" : x)} aria-pressed={fStatus === x} title={DESC[x]}>{x[0].toUpperCase() + x.slice(1)}<small>{count(x)}</small></button>)}
+          </div>
+          {overdue > 0 && <p className="error small">{overdue} file{overdue === 1 ? " is" : "s are"} past the review date.</p>}
+        </section>
         <section className="card wide"><h3>Look up a real number</h3>
-          <p className="muted small">The number is turned into CheckAm's code on the server and is not stored. Only the code is kept.</p>
+          <p className="muted small">Type a number your team holds. CheckAm turns it into its code on the server, shows what is known about it and does not store the number.</p>
           <div className="row"><label className="field"><span>Phone number</span><input value={number} inputMode="tel" onChange={(e) => setNumber(e.target.value)} /></label><button className="primary inline" disabled={number.length < 6} onClick={look}>Look up</button></div>
           {found && <p>Code <span className="mono">{found.code}</span>: {found.reports.length} reports, {found.alerts.length} public alerts, {found.checks.length} citizen checks. <button className="link" onClick={() => go({ name: "number", code: found.code })}>Open</button></p>}
         </section>
-        <section className="card wide"><h3>Add or update a case file</h3>
+        <section className="card wide"><h3>Open or update a case file</h3>
           <div className="row">
-            <label className="field"><span>Kind</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="number">Number code</option><option value="link">Link</option></select></label>
+            <label className="field"><span>Kind</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="number">Phone number (code)</option><option value="link">Link</option></select></label>
             <label className="field"><span>Code or address</span><input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></label>
-            <label className="field"><span>Status</span><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{d.statuses.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label className="field"><span>Status</span><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{d.statuses.map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}</select></label>
+          </div>
+          <div className="row">
+            <label className="field"><span>Priority</span><select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{d.priorities.map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}</select></label>
+            <label className="field"><span>Owner (who is handling it)</span><input value={form.owner} maxLength={80} onChange={(e) => setForm({ ...form, owner: e.target.value })} /></label>
+            <label className="field"><span>Review by</span><input type="date" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></label>
           </div>
           <label className="field"><span>Note</span><input value={form.note} maxLength={500} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
           <button className="primary inline" disabled={form.code.length < 3} onClick={() => save(form)}>Save</button>
         </section>
-        <section className="card wide"><h3>Case files ({d.watchlist.length})</h3>
-          {d.watchlist.length ? <ul className="adm-list">{d.watchlist.map((w) => (
-            <li key={w.kind + w.code + w.operator}>
-              <span><span className="mono">{w.code}</span> <span className="muted small">{w.kind}, {w.operator}</span></span>
-              <span className="muted small">{w.checks} checks, {w.recent_7d} in the last 7 days{w.first_seen ? `, first seen ${w.first_seen}` : ""}</span>
-              <select value={w.status} aria-label={`Status of ${w.code}`} onChange={(e) => save({ kind: w.kind, code: w.code, status: e.target.value, note: w.note, operator: w.operator === "all" ? "" : w.operator })}>{d.statuses.map((x) => <option key={x}>{x}</option>)}</select>
-              {w.note && <span className="clip">{w.note}</span>}
-            </li>
-          ))}</ul> : <p className="muted small">No case files yet.</p>}
+        <section className="card wide"><h3>Case files ({rows.length}{rows.length !== d.watchlist.length ? ` of ${d.watchlist.length}` : ""})</h3>
+          <div className="row">
+            <label className="field"><span>Search</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="code, note or owner" /></label>
+            <label className="field"><span>Priority</span><select value={fPriority} onChange={(e) => setFPriority(e.target.value)}><option value="">Any</option>{d.priorities.map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}</select></label>
+          </div>
+          {rows.length ? <ul className="adm-list">{rows.map((w) => {
+            const k = w.kind + w.code + w.operator;
+            const late = w.due && w.due < today && w.status !== "cleared";
+            const set = (patch: Record<string, string>) => save({ kind: w.kind, code: w.code, status: w.status, priority: w.priority || "normal", owner: w.owner || "", due: w.due || "", note: w.note || "", operator: w.operator === "all" ? "" : w.operator, ...patch });
+            return (
+              <li key={k}>
+                <span><span className="mono">{w.code}</span> <span className="muted small">{w.kind === "number" ? "number" : "link"}{w.operator === "all" ? "" : `, ${w.operator.toUpperCase()}`}</span> <span className={`chip prio-${w.priority || "normal"}`}>{(w.priority || "normal")}</span></span>
+                <span className="muted small">{w.checks} checks, {w.recent_7d} in the last 7 days{w.first_seen ? `, first seen ${w.first_seen}` : ""}{(w.carriers || []).length ? `. Number range: ${w.carriers.map((c: string) => c.toUpperCase()).join(", ")}` : ""}</span>
+                <span className="muted small">{w.owner ? `Owner: ${w.owner}. ` : "No owner. "}{w.due ? <span className={late ? "error" : ""}>Review by {w.due}{late ? " (late)" : ""}</span> : "No review date."}</span>
+                <select value={w.status} aria-label={`Status of ${w.code}`} onChange={(e) => set({ status: e.target.value })}>{d.statuses.map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}</select>
+                <select value={w.priority || "normal"} aria-label={`Priority of ${w.code}`} onChange={(e) => set({ priority: e.target.value })}>{d.priorities.map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}</select>
+                {w.note && <span className="clip">{w.note}</span>}
+                <button className="link small" onClick={() => setOpenHist(openHist === k ? null : k)}>{openHist === k ? "Hide history" : "History"}</button>
+                {openHist === k && <ul className="plain small">{(w.history || []).map((h: any, i: number) => <li key={i}>{h.at.slice(0, 16).replace("T", " ")} · {h.who.split("@")[0]} · {h.change}</li>)}</ul>}
+              </li>
+            );
+          })}</ul> : <p className="muted small">No case files match.</p>}
           {d.watchlist.length > 0 && <button className="link" onClick={download}>Download as a spreadsheet (CSV)</button>}
         </section>
       </div>
@@ -772,19 +851,19 @@ function CheckDetail({ token, guard, id, say, back, go }: { token: string; guard
   );
 }
 
-function PublishedAlerts({ go }: { go: Go }) {
+function PublishedAlerts({ go, token, role }: { go: Go; token: string; role: string }) {
   const [rows, setRows] = useState<any[] | null>(null);
-  useEffect(() => { api.alerts().then((r) => setRows(r.alerts)).catch(() => setRows([])); }, []);
+  useEffect(() => { api.analystAlerts(token).then((r) => setRows(r.alerts)).catch(() => setRows([])); }, [token]);
   return (
     <>
-      <header className="pane-head"><h1>Published alerts</h1><p className="muted">Each alert carries an Ed25519 signature and a hash link to the alert before it. Anyone can verify one at /alerts/verify. Click an alert to see all of it.</p></header>
+      <header className="pane-head"><h1>Published alerts</h1><p className="muted">{role === "operator" ? "The public alerts that concern your network." : "Every alert shows who it concerns."} Each carries a signature and a link to the alert before it. Click one to see all of it.</p></header>
       <div className="cards">{rows?.map((a) => (
         <section key={a.id} className="card clickable" title="Open this alert" {...press(() => go({ name: "alert", id: a.id }))}>
           <h3>{a.title}</h3><p>{a.body_en}</p>
-          <p className="mono small">{a.id} · {a.created.slice(0, 16)}</p>
+          <p className="mono small">{a.id} · {a.created.slice(0, 16)} · {(a.operators || []).length ? a.operators.map((o: string) => o.toUpperCase()).join(", ") : "National"}</p>
           {a.signature && <p className="mono small sig">✓ signed {a.signature.slice(0, 24)}…</p>}
         </section>
-      ))}</div>
+      ))}{rows && !rows.length && <p className="muted">{role === "operator" ? "No public alert concerns your network at the moment." : "No alerts are published."}</p>}</div>
     </>
   );
 }
@@ -836,7 +915,12 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
   const [preview, setPreview] = useState<any>(null);
   const [delId, setDelId] = useState("");
   const [people, setPeople] = useState<any[]>([]);
-  const [np, setNp] = useState({ email: "", name: "", org: "", password: "", role: "analyst" });
+  const [np, setNp] = useState({ email: "", name: "", org: "", password: "", role: "operator" });
+  const [orgs, setOrgs] = useState<{ operator: { key: string; name: string }[]; regulator: string[]; analyst: string[] } | null>(null);
+  const [orgPick, setOrgPick] = useState("");
+  const [orgOther, setOrgOther] = useState("");
+  useEffect(() => { guard(api.adminOrganisations(token)).then(setOrgs).catch(() => {}); }, [token]);
+  const orgValue = np.role === "analyst" ? "CheckAm" : orgPick === "__other" ? (np.role === "operator" ? `Other: ${orgOther.trim()}` : orgOther.trim()) : orgPick;
   const [editing, setEditing] = useState<string | null>(null);
   const [ed, setEd] = useState({ name: "", org: "", password: "" });
   const load = () => {
@@ -862,15 +946,19 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
     if (!window.confirm(`Delete check ${delId} everywhere (database, signed answer, review flags, campaign graph)?`)) return;
     guard(api.adminDeleteCheck(token, delId.trim())).then((r) => { say(`Deleted: ${r.checks} check, ${r.receipts} signed answer, ${r.flags} flags.`); setDelId(""); load(); }).catch((e) => say(e.message || "Could not delete"));
   };
-  const addPerson = () => guard(api.adminAddAnalyst(token, np)).then((r: any) => { setShown({ email: np.email, code: r.setup_code }); say(`Account created for ${np.email}. Hand over the set-up code shown below: it appears only once.`); setNp({ email: "", name: "", org: "", password: "", role: "analyst" }); load(); }).catch((e) => say(e.message || "Could not create the account (password needs 12 characters or more)"));
+  const addPerson = () => guard(api.adminAddAnalyst(token, { ...np, org: orgValue })).then((r: any) => { setShown({ email: np.email, code: r.setup_code }); say(`Account created for ${np.email}. Hand over the set-up code shown below: it appears only once.`); setNp({ email: "", name: "", org: "", password: "", role: "analyst" }); load(); }).catch((e) => say(e.message || "Could not create the account (password needs 12 characters or more)"));
   const saveEdit = (email: string) => {
     const body: Record<string, string> = { email, name: ed.name, org: ed.org };
     if (ed.password) body.password = ed.password;
     guard(api.adminUpdateAnalyst(token, body)).then(() => { say(ed.password ? `Updated ${email} and changed the password.` : `Updated ${email}.`); setEditing(null); load(); }).catch((e) => say(e.message || "Could not update (a new password needs 12 characters or more)."));
   };
-  const [shown, setShown] = useState<{ email: string; code: string } | null>(null);
+  const [shown, setShown] = useState<{ email: string; code: string; reset?: boolean } | null>(null);
   const [vt, setVt] = useState({ token: "", reason: "" });
   const [revealed, setRevealed] = useState<{ kind: string; value: string } | null>(null);
+  const resetCode = (email: string) => {
+    if (!window.confirm(`Issue a password reset code for ${email}? It works once, lasts one day, and the person also needs their authenticator.`)) return;
+    guard(api.adminResetCode(token, email)).then((r) => { setShown({ email, code: r.reset_code, reset: true }); say("Reset code issued. It appears only once."); }).catch((e) => say(e.message || "Could not issue a code."));
+  };
   const newCode = (email: string) => {
     if (!window.confirm(`Issue a new set-up code for ${email}? Their current phone stops working at once.`)) return;
     guard(api.adminSetupCode(token, email)).then((r) => { setShown({ email, code: r.setup_code }); say("New set-up code issued. It appears only once."); }).catch((e) => say(e.message || "Could not issue a code."));
@@ -949,7 +1037,7 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
             <span><b>{p.name}</b> <span className="muted small">{p.email} · {p.org || "no organisation"} · {p.role}</span></span>
             <span className="acct-actions">
               <button className="link small" title="Change the name, the organisation or the password" onClick={() => { setEditing(editing === p.email ? null : p.email); setEd({ name: p.name, org: p.org || "", password: "" }); }}>{editing === p.email ? "Close" : "Edit"}</button>
-              {p.role === "admin" ? <span className="muted small">set on the host</span> : <><button className="link small" title="Give this person a new set-up code for their authenticator. Use it when they lose their phone." onClick={() => newCode(p.email)}>New set-up code</button> <button className="link small" title="Remove this account. They can no longer sign in." onClick={() => removePerson(p.email)}>Remove</button></>}
+              {p.role === "admin" ? <span className="muted small">set on the host</span> : <><button className="link small" title="Give this person a new set-up code for their authenticator. Use it when they lose their phone." onClick={() => newCode(p.email)}>New set-up code</button> <button className="link small" title="For a forgotten password: a one-time code the person uses together with their authenticator." onClick={() => resetCode(p.email)}>Reset password</button> <button className="link small" title="Remove this account. They can no longer sign in." onClick={() => removePerson(p.email)}>Remove</button></>}
             </span>
             {editing === p.email && (
               <div className="acct-edit">
@@ -966,18 +1054,25 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
         <div className="adm-form">
           <label className="field"><span>Work email</span><input value={np.email} onChange={(e) => setNp({ ...np, email: e.target.value })} autoComplete="off" /></label>
           <label className="field"><span>Name</span><input value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} /></label>
-          <label className="field"><span>Organisation</span><input value={np.org} onChange={(e) => setNp({ ...np, org: e.target.value })} /></label>
           <label className="field"><span>Kind of account</span>
-            <select value={np.role} onChange={(e) => setNp({ ...np, role: e.target.value })}>
-              <option value="analyst">Analyst (sees everything)</option>
-              <option value="operator">Operator fraud team (sees only its own operator, organisation must be MTN, Orange, Camtel or Other)</option>
-              <option value="regulator">Authority, read only (sees every operator, organisation is the authority, for example ANTIC)</option>
+            <select value={np.role} onChange={(e) => { setNp({ ...np, role: e.target.value }); setOrgPick(""); setOrgOther(""); }}>
+              <option value="operator">Operator fraud team (sees only its own network)</option>
+              <option value="regulator">Authority (sees every operator, can publish national alerts)</option>
+              <option value="analyst">CheckAm desk analyst (sees and does everything except administration)</option>
             </select>
           </label>
+          {np.role !== "analyst" && <label className="field"><span>{np.role === "operator" ? "Operator" : "Authority"}</span>
+            <select value={orgPick} onChange={(e) => setOrgPick(e.target.value)}>
+              <option value="">Choose…</option>
+              {np.role === "operator" ? orgs?.operator.filter((o) => o.key !== "other").map((o) => <option key={o.key} value={o.name}>{o.name}</option>) : orgs?.regulator.map((o) => <option key={o} value={o}>{o}</option>)}
+              <option value="__other">Other (type its name)</option>
+            </select>
+          </label>}
+          {np.role !== "analyst" && orgPick === "__other" && <label className="field"><span>Name of the {np.role === "operator" ? "operator" : "authority"}</span><input value={orgOther} onChange={(e) => setOrgOther(e.target.value)} maxLength={60} /></label>}
           <label className="field"><span>Password (12 characters or more)</span><input type="password" value={np.password} onChange={(e) => setNp({ ...np, password: e.target.value })} autoComplete="new-password" /></label>
         </div>
-        <button className="primary inline" disabled={!np.email || !np.name || np.password.length < 12} onClick={addPerson}>Create account</button>
-        {shown && <div className="note-box" role="status"><p><b>Set-up code for {shown.email}:</b> <span className="mono">{shown.code}</span></p><p className="muted small">Give it to that person only, by a different channel from the password. It is shown once, works once and expires after three days. Without it they cannot add the authenticator.</p><button className="link small" onClick={() => setShown(null)}>Done, hide it</button></div>}
+        <button className="primary inline" disabled={!np.email || !np.name || np.password.length < 12 || (np.role !== "analyst" && (!orgPick || (orgPick === "__other" && orgOther.trim().length < 2)))} onClick={addPerson}>Create account</button>
+        {shown && <div className="note-box" role="status"><p><b>{shown.reset ? "Password reset code" : "Set-up code"} for {shown.email}:</b> <span className="mono">{shown.code}</span></p><p className="muted small">{shown.reset ? "Give it to that person only, in person or by a call, never by email. It works once and expires after one day. They also need a code from their authenticator app, so the code alone is useless to anyone else. The old password and every open session stop working when they use it." : "Give it to that person only, by a different channel from the password. It is shown once, works once and expires after three days. Without it they cannot add the authenticator."}</p><button className="link small" onClick={() => setShown(null)}>Done, hide it</button></div>}
         {(!np.email || !np.name || np.password.length < 12) && <p className="muted small">{!np.email ? "Enter the work email." : !np.name ? "Enter the name." : `The password needs 12 characters or more (${np.password.length} so far).`}</p>}
       </section>
 
