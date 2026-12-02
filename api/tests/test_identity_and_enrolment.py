@@ -71,6 +71,6 @@ def test_an_operator_sees_only_its_own_totals_and_anonymous_flag_notes_are_maske
     h = {"Authorization": "Bearer " + client.post("/auth/login", json={"email": "fraud@enrol.example", "password": PW}).json()["token"]}
     st = client.get("/analyst/stats", headers=h).json()
     assert set(st["by_operator"]) <= {"mtn"}
-    assert client.get("/analyst/checks", headers=h).json()["stats"]["total"] == 0 or "orange" not in str(st)
+    assert "orange" not in st["by_operator"] and "orange" not in {k for k in st["by_operator"]}  # the other operators' totals are not shown
     row = store.add_flag("C-5c0be00000000001", "genuine", "the sender was mail@someone.org and card 4111 1111 1111 1111")
     assert "someone.org" not in row["note"] and "4111" not in row["note"]

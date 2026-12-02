@@ -633,3 +633,6 @@ td .link.mono, .detail-grid .link.mono { margin-right: 8px; }
 fieldset.field { border: 1px solid var(--line, #243044); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
 fieldset.field legend { padding: 0 6px; font-weight: 600; }
 label.check { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; }
+.notes { margin: 12px 0; }
+.notes ul { margin: 6px 0 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; }
+.notes li { margin: 6px 0; }

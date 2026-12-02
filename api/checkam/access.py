@@ -23,7 +23,8 @@ class Perm(str, Enum):
     WATCH_WRITE = "watch_write"
     REPORTS = "reports"                  # signed PDF reports
     REVIEW = "review"                    # confirm or dismiss what people flag, correct a check
-    PUBLISH = "publish"                  # public alerts
+    PUBLISH = "publish"                  # public alerts, on any subject
+    PUBLISH_OWN = "publish_own"          # public alerts that concern only the account's own operator
     MEMORY = "memory"
     CONTRIBUTIONS = "contributions"
     ADMIN = "admin"
@@ -35,11 +36,13 @@ ROLES: dict[str, frozenset[Perm]] = {
     "analyst": ALL - {Perm.ADMIN},
     # an authority reads everything and issues alerts for the public in its own name; case files stay with operators and the desk
     "regulator": frozenset({Perm.READ_CHECKS, Perm.READ_CAMPAIGNS, Perm.OVERSIGHT, Perm.WATCH_READ, Perm.REPORTS, Perm.PUBLISH}),
-    "operator": frozenset({Perm.READ_CHECKS, Perm.WATCH_READ, Perm.WATCH_WRITE, Perm.REPORTS}),
+    "operator": frozenset({Perm.READ_CHECKS, Perm.WATCH_READ, Perm.WATCH_WRITE, Perm.REPORTS, Perm.PUBLISH_OWN}),
+    # the public judge account: looks at everything a reviewer needs and changes nothing on the live site
+    "judge": frozenset({Perm.READ_CHECKS, Perm.READ_CAMPAIGNS, Perm.OVERSIGHT, Perm.WATCH_READ, Perm.REPORTS}),
 }
 # accounts that belong to another organisation and so always sign in with a second step
 EXTERNAL = ("regulator", "operator")
-LABEL = {"admin": "Administrator", "analyst": "CheckAm desk", "regulator": "Authority", "operator": "Operator fraud team"}
+LABEL = {"admin": "Administrator", "analyst": "CheckAm desk", "regulator": "Authority", "operator": "Operator fraud team", "judge": "Judge (view only)"}
 OPERATORS = ("mtn", "orange", "nexttel", "camtel", "other")
 OPERATOR_NAMES = {"mtn": "MTN", "orange": "Orange", "nexttel": "Nexttel", "camtel": "Camtel", "other": "Other operator"}
 # the bodies that may hold an authority account; "Other" lets the administrator name one that is not listed

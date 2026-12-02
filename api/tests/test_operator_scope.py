@@ -21,7 +21,7 @@ def saved(cid, operator, carriers=(), code="zzsc00"):
 
 
 def test_the_number_range_tells_which_operator_holds_a_number():
-    assert numbering.carrier("652") == "mtn" and numbering.carrier("699") == "orange" and numbering.carrier("661") == "nexttel" and numbering.carrier("999") == ""
+    assert numbering.carrier("652") == "mtn" and numbering.carrier("699") == "orange" and numbering.carrier("661") == "nexttel" and numbering.carrier("999") == "" and numbering.carrier("685") == "nexttel" and numbering.carrier("641") == "orange" and numbering.carrier("621") == "camtel"
     assert numbering.carriers([{"prefix": "652"}, {"prefix": "655"}, {"prefix": "653"}]) == ["mtn", "orange"]
 
 
@@ -97,3 +97,56 @@ def test_a_forgotten_password_needs_the_admin_code_and_the_authenticator_and_end
     security._hits.clear()
     assert client.post("/auth/login", json={"email": "forgot@scope.example", "password": "a brand new passphrase"}).status_code == 200
     assert client.post("/admin/analysts/reset-code", json={"email": "boss2@scope.example"}, headers=adm).status_code == 403
+
+
+def test_the_judge_account_can_look_at_everything_and_change_nothing():
+    j = sign_in("judge@scope.example", "judge", "Hackathon")
+    assert client.get("/analyst/checks", headers=j).status_code == 200
+    assert client.get("/analyst/campaigns", headers=j).status_code == 200
+    assert client.post("/analyst/alerts", json={"title": "x", "body_en": "y"}, headers=j).status_code in (403, 422)
+    assert client.post("/analyst/watchlist", json={"kind": "number", "code": "zzjg01", "status": "new"}, headers=j).status_code == 403
+    assert client.get("/analyst/flags", headers=j).status_code == 403
+    assert client.get("/admin/analysts", headers=j).status_code in (401, 403)
+
+
+def test_the_number_a_scam_message_asks_people_to_pay_is_sealed_and_only_the_admin_can_open_it(monkeypatch):
+    from checkam import privacy
+    monkeypatch.setattr(privacy, "_key", lambda: b"k" * 32)
+    pairs = privacy.raw_numbers("Send 5000 to 677 12 34 56 now, or call 0699 00 11 22")
+    assert len(pairs) == 2 and pairs[0][1] == "677123456"
+    code, digits = pairs[0]
+    store.vault_put("NUMBER", code, digits)
+    store.add_analyst("boss3@scope.example", PW, "boss", "Desk", role="admin")
+    adm = {"Authorization": "Bearer " + store.make_token("boss3@scope.example")}
+    assert client.post("/admin/vault/reveal", json={"token": code, "reason": "short"}, headers=adm).status_code == 422
+    r = client.post("/admin/vault/reveal", json={"token": code, "reason": "Following the campaign tied to this number"}, headers=adm)
+    assert r.status_code == 200 and r.json()["value"] == "+237 677123456"
+    mtn = sign_in("mtn5@scope.example", "operator", "MTN")
+    assert client.post("/admin/vault/reveal", json={"token": code, "reason": "Following the campaign tied to this number"}, headers=mtn).status_code in (401, 403)
+
+
+def test_an_operator_publishes_only_about_its_own_network_and_the_right_people_are_told(monkeypatch):
+    from checkam.adapters import scout
+    contract = {"contractId": "k-1", "parentId": "p", "expiresAt": "later", "signedBy": "t", "intent": {"primary": {"id": "analyst.publish_alert"}}, "risk": {"approvals": []}}
+    monkeypatch.setattr(scout, "decide", lambda *a, **k: {"executionContract": contract})
+    monkeypatch.setattr(scout, "approve", lambda c, e, t: contract)
+    monkeypatch.setattr(scout, "verify", lambda *a, **k: True)
+    mtn = sign_in("mtn3@scope.example", "operator", "MTN")
+    orange = sign_in("orange3@scope.example", "operator", "Orange")
+    antic = sign_in("antic3@scope.example", "regulator", "ANTIC")
+    desk = sign_in("desk3@scope.example", "analyst", "CheckAm")
+    r = client.post("/analyst/alerts", headers=mtn, json={"title": "Fake MTN promo circulating", "body_en": "MTN never asks for your code. Do not send money.", "body_fr": "", "numbers": [], "operators": ["orange", "mtn"], "campaign_id": "C-other"})
+    assert r.status_code == 200, r.text
+    aid = r.json()["id"]
+    assert store.alert_scope(aid) == ["mtn"] and store.alert_source(aid) == "MTN"
+    # forced to its own network whatever it asked for: Orange does not see it, MTN and the authority do
+    assert aid not in {x["id"] for x in client.get("/analyst/alerts", headers=orange).json()["alerts"]}
+    assert aid in {x["id"] for x in client.get("/analyst/alerts", headers=mtn).json()["alerts"]}
+    # the desk is told, and the note is readable and can be marked as read
+    n = client.get("/analyst/notifications", headers=desk).json()
+    assert n["unread"] >= 1 and any(aid == i["link"] for i in n["items"])
+    assert client.post("/analyst/notifications/read", headers=desk).status_code == 200
+    assert client.get("/analyst/notifications", headers=desk).json()["unread"] == 0
+    # an operator cannot publish a raw number, and the judge and authority-read accounts keep their own limits
+    bad = client.post("/analyst/alerts", headers=mtn, json={"title": "Fake MTN promo again", "body_en": "Do not call this number at all.", "numbers": ["677123456"]})
+    assert bad.status_code == 400

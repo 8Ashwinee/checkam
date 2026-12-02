@@ -3,7 +3,7 @@ import { api, type LoginResult } from "./api";
 import Logo from "./Logo";
 import TraceView from "./TraceView";
 
-const ROLE_LABEL: Record<string, string> = { admin: "Administrator", analyst: "CheckAm desk", regulator: "Authority", operator: "Operator fraud team" };
+const ROLE_LABEL: Record<string, string> = { admin: "Administrator", analyst: "CheckAm desk", regulator: "Authority", operator: "Operator fraud team", judge: "Judge (view only)" };
 const KEY = "checkam.analyst";
 type Session = { token: string; name: string; org: string; role: string };
 type Filter = { label: string; flagged?: boolean; scamType?: string; number?: string; operator?: string };
@@ -179,10 +179,19 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
   const desk = s.role === "admin" || s.role === "analyst";
   const nav: [View["name"], string][] = [["overview", "Overview"],
     ...(s.role !== "operator" ? [["campaigns", "Campaigns"] as [View["name"], string]] : []), ["checks", "Citizen checks"], ["watchlist", "Watchlist"],
-    ...(s.role === "regulator" || desk ? [["oversight", "Operators"] as [View["name"], string]] : []),
+    ...(s.role === "regulator" || s.role === "judge" || desk ? [["oversight", "Operators"] as [View["name"], string]] : []),
     ...(desk ? [["memory", "Review & memory"] as [View["name"], string]] : []), ["alerts", "Published alerts"], ["reports", "Reports"],
     ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
   const guard = (p: Promise<any>) => p.catch((e) => { if (e.status === 401) out(); throw e; });
+  const [notes, setNotes] = useState<{ unread: number; items: any[] }>({ unread: 0, items: [] });
+  const [showNotes, setShowNotes] = useState(false);
+  useEffect(() => {
+    const load = () => api.notifications(s.token).then(setNotes).catch(() => {});
+    load();
+    const t = window.setInterval(load, 60000);
+    return () => window.clearInterval(t);
+  }, [s.token]);
+  const openNotes = () => { setShowNotes(!showNotes); if (!showNotes && notes.unread) api.notificationsRead(s.token).then(() => setNotes((n) => ({ ...n, unread: 0 }))).catch(() => {}); };
   const here = PARENT[view.name] ?? view.name;
   return (
     <div className="desk">
@@ -193,6 +202,10 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
             <button key={k} className={here === k ? "on" : ""} onClick={() => setStack([{ name: k } as View])}>{label}</button>
           ))}
         </nav>
+        <div className="notes">
+          <button className="link small" onClick={openNotes} aria-expanded={showNotes}>Notifications{notes.unread ? ` (${notes.unread} new)` : ""}</button>
+          {showNotes && <ul className="plain small">{notes.items.length ? notes.items.slice(0, 8).map((n) => <li key={n.id}><button className="link small" onClick={() => { setShowNotes(false); if (n.link) setStack([{ name: "alert", id: n.link } as View]); }}>{n.text}</button><br /><span className="muted">{n.at.slice(0, 16).replace("T", " ")}</span></li>) : <li className="muted">Nothing yet.</li>}</ul>}
+        </div>
         <div className="who"><b>{s.name}</b><span>{s.org}</span><span className="muted small">{ROLE_LABEL[s.role] ?? s.role}</span><button className="link small" onClick={out}>Sign out</button></div>
       </aside>
       <main className="pane">
@@ -853,14 +866,31 @@ function CheckDetail({ token, guard, id, say, back, go }: { token: string; guard
 
 function PublishedAlerts({ go, token, role }: { go: Go; token: string; role: string }) {
   const [rows, setRows] = useState<any[] | null>(null);
-  useEffect(() => { api.analystAlerts(token).then((r) => setRows(r.alerts)).catch(() => setRows([])); }, [token]);
+  const load = () => api.analystAlerts(token).then((r) => setRows(r.alerts)).catch(() => setRows([]));
+  useEffect(() => { load(); }, [token]);
+  const [f, setF] = useState({ title: "", body_en: "", body_fr: "" });
+  const [msg, setMsg] = useState("");
+  const [sending, setSending] = useState(false);
+  const publishOwn = () => {
+    if (!window.confirm("Publish this alert to every CheckAm user? It is signed, public and tied to your network. The desk is told when you publish.")) return;
+    setSending(true);
+    api.publish(token, { ...f }).then(() => { setMsg("Published and signed."); setF({ title: "", body_en: "", body_fr: "" }); load(); }).catch((e) => setMsg(e.message || "Could not publish.")).finally(() => setSending(false));
+  };
   return (
     <>
       <header className="pane-head"><h1>Published alerts</h1><p className="muted">{role === "operator" ? "The public alerts that concern your network." : "Every alert shows who it concerns."} Each carries a signature and a link to the alert before it. Click one to see all of it.</p></header>
+      {role === "operator" && <div className="cards"><section className="card wide"><h3>Publish an alert about your network</h3>
+        <p className="muted small">Use this when your fraud team has confirmed a scam that abuses your name or uses your numbers. The alert is signed, shown to every CheckAm user, tied to your network and marked as issued by you. Do not write phone numbers or personal details in it.</p>
+        <label className="field"><span>Title</span><input value={f.title} maxLength={160} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+        <label className="field"><span>What people should know and do (English)</span><textarea rows={3} maxLength={1500} value={f.body_en} onChange={(e) => setF({ ...f, body_en: e.target.value })} /></label>
+        <label className="field"><span>Français (optional)</span><textarea rows={3} maxLength={1500} value={f.body_fr} onChange={(e) => setF({ ...f, body_fr: e.target.value })} /></label>
+        <button className="primary inline" disabled={sending || f.title.length < 5 || f.body_en.length < 20} onClick={publishOwn}>{sending ? "Publishing…" : "Sign and publish"}</button>
+        {msg && <p role="status" className="muted small">{msg}</p>}
+      </section></div>}
       <div className="cards">{rows?.map((a) => (
         <section key={a.id} className="card clickable" title="Open this alert" {...press(() => go({ name: "alert", id: a.id }))}>
           <h3>{a.title}</h3><p>{a.body_en}</p>
-          <p className="mono small">{a.id} · {a.created.slice(0, 16)} · {(a.operators || []).length ? a.operators.map((o: string) => o.toUpperCase()).join(", ") : "National"}</p>
+          <p className="mono small">{a.id} · {a.created.slice(0, 16)}{a.source ? ` · issued by ${a.source}` : ""} · {(a.operators || []).length ? a.operators.map((o: string) => o.toUpperCase()).join(", ") : "National"}</p>
           {a.signature && <p className="mono small sig">✓ signed {a.signature.slice(0, 24)}…</p>}
         </section>
       ))}{rows && !rows.length && <p className="muted">{role === "operator" ? "No public alert concerns your network at the moment." : "No alerts are published."}</p>}</div>
@@ -1087,10 +1117,10 @@ function AdminView({ token, guard, notify }: { token: string; guard: G; notify: 
 
       <section className="card wide">
         <h3>Recover hidden details</h3>
-        <p className="muted small">Messages are stored with emails, bank accounts, cards and identity numbers replaced by a token such as [EMAIL:1a2b3c4d]. In an extreme case (a court order, a police request) an administrator can recover one. A reason is required and every recovery is written to the administration log. Phone numbers are never kept, so they cannot be recovered.</p>
-        <label className="field"><span>Token</span><input value={vt.token} onChange={(e) => setVt({ ...vt, token: e.target.value })} placeholder="[EMAIL:1a2b3c4d]" /></label>
+        <p className="muted small">Messages are stored with emails, bank accounts, cards and identity numbers replaced by a token such as [EMAIL:1a2b3c4d]. The numbers that a scam message tells people to call or pay are kept encrypted under their CheckAm code (for example 677-abcdef). Use this only when it is really necessary, for example to follow a campaign tied to a scammer's number. A reason is required and every recovery is written to the administration log. Citizens' own numbers are never kept, so they cannot be recovered.</p>
+        <label className="field"><span>Token</span><input value={vt.token} onChange={(e) => setVt({ ...vt, token: e.target.value })} placeholder="[EMAIL:1a2b3c4d] or 677-abcdef" /></label>
         <label className="field"><span>Reason (at least 15 characters)</span><input value={vt.reason} onChange={(e) => setVt({ ...vt, reason: e.target.value })} maxLength={300} /></label>
-        <button className="ghost" disabled={!/^\[(EMAIL|ACCOUNT|CARD|ID):[0-9a-f]{8}\]$/.test(vt.token.trim()) || vt.reason.trim().length < 15} onClick={reveal}>Recover</button>
+        <button className="ghost" disabled={!/^(\[(EMAIL|ACCOUNT|CARD|ID):[0-9a-f]{8}\]|\d{3}-[a-z]{6})$/.test(vt.token.trim()) || vt.reason.trim().length < 15} onClick={reveal}>Recover</button>
         {revealed && <p role="status"><b>{revealed.kind}:</b> <span className="mono">{revealed.value}</span></p>}
       </section>
 

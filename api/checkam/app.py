@@ -38,7 +38,7 @@ def _startup():
     if config.env("CHECKAM_ADMIN_EMAIL") and config.flag("CHECKAM_ADMIN_RESET_2FA", False):
         store.twofa_clear(config.env("CHECKAM_ADMIN_EMAIL"))  # remove the variable again after signing in and setting up a new phone
     if config.env("CHECKAM_JUDGE_EMAIL") and len(config.env("CHECKAM_JUDGE_PASSWORD") or "") >= 12:
-        store.add_analyst(config.env("CHECKAM_JUDGE_EMAIL"), config.env("CHECKAM_JUDGE_PASSWORD"), "Judge analyst", "Open Agent Hackathon")
+        store.add_analyst(config.env("CHECKAM_JUDGE_EMAIL"), config.env("CHECKAM_JUDGE_PASSWORD"), "Judge", "Open Agent Hackathon", role="judge")
     def warm():
         from .trace import Trace, public_line
         agents._scam_messages(Trace(echo=False))  # data session open and the meaning vectors on their way first
@@ -413,6 +413,23 @@ def public_stats():
             "alerts": len(store.alerts(500)), "radar": store.radar(), "retention": _retention_words()}
 
 
+def _audiences(acc: Account) -> list[str]:
+    return ["operator:" + acc.operator] if acc.operator else ["desk"]
+
+
+@app.get("/analyst/notifications")
+def notifications(acc: Account = Depends(account)):
+    """What the signed-in team needs to know: an operator hears about alerts that concern its network, the desk and authorities hear when an operator publishes."""
+    items = store.notifications_for(acc.email, _audiences(acc))
+    return {"unread": sum(1 for n in items if not n["read"]), "items": items}
+
+
+@app.post("/analyst/notifications/read")
+def notifications_read(acc: Account = Depends(account)):
+    store.notifications_read(acc.email, _audiences(acc))
+    return {"ok": True}
+
+
 @app.get("/analyst/alerts")
 def analyst_alerts(email: str = Depends(account)):
     """Published alerts for the signed-in account. An operator account gets only the alerts that concern its operator; every other
@@ -423,7 +440,7 @@ def analyst_alerts(email: str = Depends(account)):
         ops = store.alert_scope(a["id"])
         if acc.operator and acc.operator not in ops:
             continue
-        out.append({**a, "operators": ops})
+        out.append({**a, "operators": ops, "source": store.alert_source(a["id"])})
     return {"alerts": out}
 
 
@@ -588,22 +605,31 @@ def check_detail(check_id: str, email: str = Depends(need(Perm.READ_CHECKS))):
 
 
 class AlertIn(BaseModel):
-    campaign_id: str = ""
-    title: str
-    body_en: str
-    body_fr: str = ""
-    body_pcm: str = ""
-    title_fr: str = ""
-    numbers: list[str] = []
+    campaign_id: str = Field("", max_length=80)
+    title: str = Field(max_length=160)
+    body_en: str = Field(max_length=1500)
+    body_fr: str = Field("", max_length=1500)
+    body_pcm: str = Field("", max_length=1500)
+    title_fr: str = Field("", max_length=200)
+    numbers: list[str] = Field([], max_length=20)
     run_id: str = ""
     operators: list[str] = []   # the operators this alert concerns; empty means it is national
 
 
 @app.post("/analyst/alerts")
-def publish(body: AlertIn, email: str = Depends(need(Perm.PUBLISH))):
+def publish(body: AlertIn, acc: Account = Depends(account)):
     """Publishing to every citizen is high risk: it needs a Scout contract, an operator-review approval
-    by the signed-in analyst, and a verified signature before anything is written."""
+    by the signed-in account, and a verified signature before anything is written. An operator account may publish
+    only about its own network: its alert is tied to that network, carries its name as the source, and tells the desk."""
     from .trace import Trace
+    email = acc.email
+    own_only = not acc.can(Perm.PUBLISH)
+    if own_only and not acc.can(Perm.PUBLISH_OWN):
+        raise HTTPException(403, "Your account does not have this permission")
+    if own_only:
+        if any(not re.fullmatch(r"\d{3}-[a-z]{6}", n) for n in body.numbers):
+            raise HTTPException(400, "Numbers are given as CheckAm codes, for example 677-abcdef")
+        body.operators, body.campaign_id = [acc.operator], ""
     trace = Trace(body.run_id or None)
     d = scout.decide("publish the public alert for this campaign", surface="analyst", role="analyst", trace=trace, agent="Planner", user_id=email)
     contract = (d or {}).get("executionContract")
@@ -615,9 +641,15 @@ def publish(body: AlertIn, email: str = Depends(need(Perm.PUBLISH))):
     row = store.publish_alert({**{k: v for k, v in body.model_dump().items() if k not in ("title_fr", "operators")}, "published_by": email, "run_id": body.run_id, "contract_id": approved["contractId"]})
     trace.log("Reporter", "alert_published", output={"alert": row["id"], "contract": approved["contractId"], "approvals": approved["risk"]["approvals"]}, sponsor="meterless")
     # what the analyst confirmed becomes memory: later checks of the same scheme start from it
-    memory.remember(f"{body.title}. {body.body_en}", "alert", "scam", f"analyst:{email}", [row["id"], body.campaign_id], trace, label="published alert")
+    if not own_only:  # what an operator publishes about itself does not become the system's memory of what a scam is
+        memory.remember(f"{body.title}. {body.body_en}", "alert", "scam", f"analyst:{email}", [row["id"], body.campaign_id], trace, label="published alert")
     store.set_title_fr(row["id"], body.title_fr.strip() or translate_title(body.title))
-    store.alert_scope_set(row["id"], [o.lower() for o in body.operators])
+    store.alert_scope_set(row["id"], [o.lower() for o in body.operators], acc.org)
+    if own_only:
+        store.notify("desk", f"{acc.org} published a public alert: {body.title}", row["id"])
+    for o in {o.lower() for o in body.operators} - {acc.operator}:
+        store.notify("operator:" + o, f"A new public alert concerns your network: {body.title}", row["id"])
+    store.admin_log(email, "publish_alert", f"{row['id']} for {','.join(body.operators) or 'national'}")
     store.cache_clear()
     return {**row, "contract": {k: approved[k] for k in ("contractId", "parentId", "expiresAt", "signedBy")}, "approvals": approved["risk"]["approvals"]}
 
@@ -848,7 +880,7 @@ def admin_setup_code(body: EnrolReset, who: str = Depends(admin)):
 
 
 class VaultIn(BaseModel):
-    token: str = Field(pattern=r"^\[(EMAIL|ACCOUNT|CARD|ID):[0-9a-f]{8}\]$")
+    token: str = Field(pattern=r"^(\[(EMAIL|ACCOUNT|CARD|ID):[0-9a-f]{8}\]|\d{3}-[a-z]{6})$")
     reason: str = Field(min_length=15, max_length=300)
 
 
@@ -859,6 +891,8 @@ def admin_vault_reveal(body: VaultIn, who: str = Depends(admin)):
     store.admin_log(who, "vault_reveal", f"{body.token} | {body.reason}" + ("" if r else " | not found"))
     if not r:
         raise HTTPException(404, "Nothing is kept under that token, or it has passed its retention time")
+    if r["kind"] == "NUMBER":
+        return {"kind": "Phone number", "value": "+237 " + r["value"]}
     return r
 
 

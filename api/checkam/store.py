@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS admin_2fa (email TEXT PRIMARY KEY, secret_enc TEXT, e
 CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
 CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT, issued_name TEXT, issued_org TEXT, scope TEXT);
-CREATE TABLE IF NOT EXISTS alert_scope (alert_id TEXT PRIMARY KEY, operators TEXT);
+CREATE TABLE IF NOT EXISTS alert_scope (alert_id TEXT PRIMARY KEY, operators TEXT, source TEXT);
+CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, audience TEXT, text TEXT, link TEXT, read_by TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS watch_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, code TEXT, operator TEXT, at TEXT, who TEXT, change TEXT);
 CREATE TABLE IF NOT EXISTS enrol_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
 CREATE TABLE IF NOT EXISTS reset_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
@@ -72,7 +73,7 @@ def db():
     for col, kind in (("operator", "TEXT"), ("amount_fcfa", "INTEGER"), ("scheme", "TEXT"), ("carriers", "TEXT")):
         if col not in have:
             c.execute(f"ALTER TABLE checks ADD COLUMN {col} {kind}")
-    for table, cols in (("watch", ("priority", "owner", "due")), ("reports_issued", ("issued_name", "issued_org", "scope"))):
+    for table, cols in (("watch", ("priority", "owner", "due")), ("reports_issued", ("issued_name", "issued_org", "scope")), ("alert_scope", ("source",))):
         have = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
         for col in cols:
             if col not in have:
@@ -215,11 +216,40 @@ def visible_alert_count(operator: str = "") -> int:
     return n
 
 
-def alert_scope_set(alert_id: str, operators: list[str]) -> None:
-    """Which operators an alert concerns. It sits beside the signed record, which it does not change. Empty means national."""
+def alert_scope_set(alert_id: str, operators: list[str], source: str = "") -> None:
+    """Which operators an alert concerns and who issued it. It sits beside the signed record, which it does not change. Empty means national."""
     ops = [o for o in operators if o in OPERATORS]
     with _lock:
-        conn().execute("INSERT OR REPLACE INTO alert_scope VALUES (?,?)", (alert_id, json.dumps(ops)))
+        conn().execute("INSERT OR REPLACE INTO alert_scope (alert_id, operators, source) VALUES (?,?,?)", (alert_id, json.dumps(ops), source[:80]))
+        conn().commit()
+
+
+def alert_source(alert_id: str) -> str:
+    r = conn().execute("SELECT source FROM alert_scope WHERE alert_id = ?", (alert_id,)).fetchone()
+    return (r[0] if r else "") or ""
+
+
+# ---------- notifications: who needs to know that something happened ----------
+def notify(audience: str, text: str, link: str = "") -> None:
+    """audience is "desk" (administrator, analysts, authorities, judges) or "operator:<key>" for one operator's team."""
+    with _lock:
+        conn().execute("INSERT INTO notifications (at, audience, text, link, read_by) VALUES (?,?,?,?,'[]')", (now(), audience, text[:300], link[:200]))
+        conn().commit()
+
+
+def notifications_for(email: str, audiences: list[str], limit: int = 30) -> list[dict]:
+    marks = ",".join("?" * len(audiences))
+    rows = conn().execute(f"SELECT id, at, audience, text, link, read_by FROM notifications WHERE audience IN ({marks}) ORDER BY id DESC LIMIT ?", (*audiences, limit)).fetchall()
+    return [{"id": r["id"], "at": r["at"], "text": r["text"], "link": r["link"], "read": email.lower() in _list(r["read_by"])} for r in rows]
+
+
+def notifications_read(email: str, audiences: list[str]) -> None:
+    marks = ",".join("?" * len(audiences))
+    with _lock:
+        for r in conn().execute(f"SELECT id, read_by FROM notifications WHERE audience IN ({marks})", tuple(audiences)).fetchall():
+            seen = _list(r["read_by"])
+            if email.lower() not in seen:
+                conn().execute("UPDATE notifications SET read_by = ? WHERE id = ?", (json.dumps(seen + [email.lower()]), r["id"]))
         conn().commit()
 
 
