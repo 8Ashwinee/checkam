@@ -1,5 +1,5 @@
 import Contribute from "./Contribute";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Card, type Evidence } from "./api";
 import { fill, type Dict } from "./i18n";
 
@@ -28,6 +28,8 @@ export default function VerdictReport({ card, t, onAgain, askSender, followUp }:
   const [acted, setActed] = useState("");
   const [after, setAfter] = useState<string[]>([]);
   const [loadingAfter, setLoadingAfter] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, []);   // the result is announced and keyboard users land on it
   const pickActed = (a: string) => {
     setActed(a);
     if (a === "nothing") { setAfter([]); return; }
@@ -49,15 +51,15 @@ export default function VerdictReport({ card, t, onAgain, askSender, followUp }:
   return (
     <article className={`report ${card.quiet ? "unsure" : TONE[card.verdict]}`}>
       <header className="report-head">
-        <div className="stamp" aria-label={label}><span>{label}</span></div>
+        <div className="stamp"><span>{label}</span></div>
         {/* how much evidence stands behind the answer, in words: a percentage would claim a precision we have not measured */}
-        <div className="meter" aria-label={t[`evidence_${card.evidence_level ?? "limited"}` as keyof Dict] as string}>
+        <div className="meter">
           <i style={{ width: `${{ strong: 90, positive: 75, limited: 45, none: 20, quiet: 30 }[card.evidence_level ?? "limited"]}%` }} />
           <small>{t[`evidence_${card.evidence_level ?? "limited"}` as keyof Dict] as string}</small>
         </div>
       </header>
 
-      <h1 className="report-title">{card.headline}</h1>
+      <h1 className="report-title" tabIndex={-1} ref={titleRef}>{card.headline}</h1>
       <p className="report-explain">{card.explain}</p>
       {card.campaign && <p className="campaign"><span className="pulse" />{fill(t.campaign_badge, { n: card.campaign.size })}</p>}
 

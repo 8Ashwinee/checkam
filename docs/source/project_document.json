@@ -1286,6 +1286,39 @@
      [
       "test_operator_scope"
      ]
+    ],
+    [
+     [
+      "FR-64"
+     ],
+     [
+      "A judge account shall be able to view everything an assessor needs and change nothing."
+     ],
+     [
+      "test_operator_scope"
+     ]
+    ],
+    [
+     [
+      "FR-65"
+     ],
+     [
+      "The number a scam message asks people to pay shall be kept encrypted, be openable only by the administrator for a stated and logged reason, and be deleted with the check."
+     ],
+     [
+      "test_operator_scope"
+     ]
+    ],
+    [
+     [
+      "FR-66"
+     ],
+     [
+      "An operator shall be able to publish a public alert about its own network only, and the desk and the operators it concerns shall be notified inside the desk and by email where a mail channel is set up."
+     ],
+     [
+      "test_operator_scope, test_notifier"
+     ]
     ]
    ]
   },
@@ -2231,7 +2264,7 @@
       "Automated tests and continuous integration on every push."
      ],
      [
-      "576 tests in 41 files; three required jobs"
+      "585 tests in 43 files; three required jobs"
      ]
     ],
     [
@@ -2833,6 +2866,17 @@
      ],
      [
       "Cloud Eye, LTS and SMN"
+     ]
+    ],
+    [
+     [
+      "Notifications"
+     ],
+     [
+      "In-app bell; email through any mail server when configured (written and tested, not yet connected)"
+     ],
+     [
+      "Simple Message Notification (SMN) for email and SMS to the desk and to operators"
      ]
     ]
    ]
@@ -3908,7 +3952,7 @@
   },
   {
    "kind": "para",
-   "text": "576 tests in 41 files run on every push, offline and without keys.",
+   "text": "585 tests in 43 files run on every push, offline and without keys.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -4590,10 +4634,21 @@
       "Operator fraud team (MTN, Orange, Nexttel, Camtel)"
      ],
      [
-      "Read only the checks that name its network or carry a number from its number range, keep its own case files, look up a real number, make reports about its own network."
+      "Read only the checks that name its network or carry a number from its number range, keep its own case files, look up a real number, make reports about its own network, and publish a public alert about its own network. Such an alert is signed, shown as issued by the operator, and the desk is told."
      ],
      [
-      "See another operator's checks, figures, alerts, case files or reports, or the campaign graph, which joins numbers across operators."
+      "See another operator's checks, figures, alerts, case files or reports, publish about another network or about a person's number, or see the campaign graph, which joins numbers across operators."
+     ]
+    ],
+    [
+     [
+      "Judge (view only)"
+     ],
+     [
+      "Look at everything an assessor needs: checks, campaigns, operator comparison, watchlist and reports."
+     ],
+     [
+      "Change anything on the live service."
      ]
     ]
    ]
@@ -4610,6 +4665,24 @@
   {
    "kind": "para",
    "text": "Signing in. Administrator, authority, operator and desk accounts all sign in with a password and a code from an authenticator app. A new account cannot start that set-up without a one-time set-up code that the administrator hands over by a different channel. A forgotten password is reset with a one-day, single-use code from the administrator together with a current authenticator code, so neither alone is enough, and every failure gives the same answer so that nothing reveals whether an account exists. Accounts are created only by the administrator and the organisation is chosen from a list.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Sealed numbers. A citizen's own phone number is never known or kept. The number a scam message asks people to pay or call is different: when a message is judged a scam or suspicious, that number is stored encrypted under its CheckAm code, so that an operator or an authority can act on it. Only the administrator can open one, must state a reason of at least fifteen characters, and every opening is written to the administration log. The sealed number is deleted together with the check when the retention period ends.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Operator alerts and notifications. An operator may publish a public alert about its own network without waiting for the desk, because it is the party that investigates its own numbers. The server fixes the alert to that network whatever the form sends, accepts numbers only as CheckAm codes, signs it, records the operator as its source, keeps it out of CheckAm's memory of what a scam is, and tells the desk. The operators that the alert concerns are told as well. Every account has a notification bell inside the desk. Where a mail channel is configured, the same people also receive an email, sent from a background task so that a mail failure never stops an alert. The email is branded as CheckAm, carries one line and a link to sign in, and never carries a phone number, a message text or a personal detail. Delivery is through Huawei Cloud Simple Message Notification, with any ordinary mail server as an alternative.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -4806,6 +4879,38 @@
      ]
     ]
    ]
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "12.1 Who would pay, and what a check costs"
+  },
+  {
+   "kind": "para",
+   "text": "CheckAm stays free for citizens. The people who gain most from fewer successful scams are the organisations that carry the losses and the complaints: mobile operators, mobile money and banking providers, and the authorities that handle fraud. Three offers follow from what the desk already does. First, an operator fraud team subscription: a workspace limited to the operator's own network, with case files, signed reports and public alerts under its own name. Second, a per-check interface for banks and money platforms that want to warn a customer before a transfer. Third, an authority view across all operators for oversight. The citizen service and the open dataset are what make the paid offers possible, because every check adds to what the operators and authorities can see.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Price logic. The cost of serving one check has three parts: the language model call (none when a message is settled by rules alone), the computing and storage that hold the answer, and the human review of what people flag. The first two are measured on the deployed service and published here once the Huawei Cloud deployment is running; the figure is deliberately not estimated in advance. A subscription price is then set above that cost with room for support, and is proposed to a pilot operator rather than assumed. No operator, bank or authority has yet committed to a pilot, and no letter of interest exists today. The first step is the pilot described in the operator review: one operator, six weeks, a blind sample of its own messages scored by its analysts in week two and week six, and a report of what the desk would have caught.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "What is not claimed. The loss figures elsewhere in this document are scenarios computed from survey rates, not savings that CheckAm has delivered. The service is open source and the dataset is published under an open licence, so the commercial value is in operating the service, the support and the integration, not in the code.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
   },
   {
    "kind": "heading1",

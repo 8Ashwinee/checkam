@@ -16,6 +16,7 @@ from .timeline import Timeline
 from .trace import public_line
 from .access import Account, Perm, EXTERNAL, ROLES, valid_role
 from . import access, agents, reports, config, dossier, ledger, privacy, retention, security, seed, store, telegram, totp
+from . import notifier
 from .adapters import memory, nvidia, scout, world
 from .adapters.data import data
 
@@ -413,6 +414,12 @@ def public_stats():
             "alerts": len(store.alerts(500)), "radar": store.radar(), "retention": _retention_words()}
 
 
+def _tell(audience: str, text: str, link: str = "") -> None:
+    """The bell inside the desk, and an email to the same people when a mail channel is set up."""
+    store.notify(audience, text, link)
+    notifier.dispatch(audience, text, link)
+
+
 def _audiences(acc: Account) -> list[str]:
     return ["operator:" + acc.operator] if acc.operator else ["desk"]
 
@@ -646,10 +653,11 @@ def publish(body: AlertIn, acc: Account = Depends(account)):
     store.set_title_fr(row["id"], body.title_fr.strip() or translate_title(body.title))
     store.alert_scope_set(row["id"], [o.lower() for o in body.operators], acc.org)
     if own_only:
-        store.notify("desk", f"{acc.org} published a public alert: {body.title}", row["id"])
+        _tell("desk", f"{acc.org} published a public alert: {body.title}", row["id"])
     for o in {o.lower() for o in body.operators} - {acc.operator}:
-        store.notify("operator:" + o, f"A new public alert concerns your network: {body.title}", row["id"])
+        _tell("operator:" + o, f"A new public alert concerns your network: {body.title}", row["id"])
     store.admin_log(email, "publish_alert", f"{row['id']} for {','.join(body.operators) or 'national'}")
+    telegram.push_alert(body.title, body.title_fr)
     store.cache_clear()
     return {**row, "contract": {k: approved[k] for k in ("contractId", "parentId", "expiresAt", "signedBy")}, "approvals": approved["risk"]["approvals"]}
 
@@ -660,6 +668,59 @@ VERDICTS = ("scam", "suspicious", "looks_genuine")
 class FlagIn(BaseModel):
     suggested: str = Field("not_sure", max_length=20)
     note: str = Field("", max_length=500)
+
+
+class FeedbackIn(BaseModel):
+    kind: str = Field("idea", pattern=r"^(bug|idea|wrong_answer|other)$")
+    message: str = Field(..., min_length=5, max_length=1500)
+    contact: str = Field("", max_length=120)
+    page: str = Field("", max_length=80)
+    device: str = Field("", max_length=160)
+    image_b64: str = Field("", max_length=2_200_000)
+
+
+_IMAGE_MAGIC = ((bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "image/png"), (bytes([0xFF, 0xD8, 0xFF]), "image/jpeg"), (b"RIFF", "image/webp"))
+
+
+@app.post("/feedback")
+def feedback(body: FeedbackIn):
+    """Anyone can tell us what is wrong or missing, with an optional screenshot. It reaches the desk; it never changes an answer."""
+    import base64
+    image, itype = None, ""
+    if body.image_b64:
+        try:
+            image = base64.b64decode(body.image_b64, validate=True)
+        except Exception:
+            raise HTTPException(400, "The screenshot could not be read")
+        itype = next((t for m, t in _IMAGE_MAGIC if image.startswith(m)), "")
+        if not itype or len(image) > 1_500_000:
+            raise HTTPException(400, "Send a PNG, JPEG or WebP screenshot under 1.5 MB")
+    fid = store.feedback_add(body.kind, body.message, body.contact, body.page, body.device, image, itype)
+    _tell("desk", f"New feedback ({body.kind.replace('_', ' ')}): {privacy.mask(body.message)[:90]}", fid)
+    return {"ok": True, "id": fid}
+
+
+@app.get("/analyst/feedback")
+def feedback_list(status: str = "open", email: str = Depends(need(Perm.REVIEW))):
+    return {"items": store.feedback_list("done" if status == "done" else "open")}
+
+
+@app.get("/analyst/feedback/{fid}/image")
+def feedback_image(fid: str, email: str = Depends(need(Perm.REVIEW))):
+    if not re.fullmatch(r"FB-[0-9a-f]{8,16}", fid):
+        raise HTTPException(404, "Not found")
+    got = store.feedback_image(fid)
+    if not got:
+        raise HTTPException(404, "No screenshot")
+    return Response(got[0], media_type=got[1], headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'"})
+
+
+@app.post("/analyst/feedback/{fid}/done")
+def feedback_done(fid: str, email: str = Depends(need(Perm.REVIEW))):
+    if not store.feedback_done(fid, email):
+        raise HTTPException(404, "Not found")
+    store.admin_log(email, "feedback_done", fid)
+    return {"ok": True}
 
 
 @app.post("/checks/{check_id}/flag")
@@ -1098,5 +1159,11 @@ if WEB.exists():
         if "." in path.rsplit("/", 1)[-1]:
             raise HTTPException(404, "Not found")  # a missing file is not the app page
         if path.startswith("v/"):
-            return _share_page(path[2:], request)
+            r = _share_page(path[2:], request)
+            r.headers["X-Robots-Tag"] = "noindex"   # a private answer is shared by link, never listed
+            return r
+        if path.startswith("analyst"):
+            return FileResponse(WEB / "index.html", headers={"X-Robots-Tag": "noindex"})
+        if path not in ("", "privacy"):
+            return FileResponse(WEB / "index.html", status_code=404)   # the app still opens, but a search engine is told the page does not exist
         return FileResponse(WEB / "index.html")

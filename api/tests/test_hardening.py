@@ -71,7 +71,7 @@ def test_a_share_link_previews_with_its_verdict():
     fr = client.get(f"/v/{rid}", headers={"Accept-Language": "fr-FR"}).text
     assert '<html lang="fr">' in fr and "<title>CheckAm : Arnaque</title>" in fr
     other = client.get("/v/C-00000000").text
-    assert "<title>CheckAm</title>" in other  # an unknown answer keeps the plain page
+    assert "<title>CheckAm: check a message before you send</title>" in other  # an unknown answer keeps the plain page
 
 
 def test_nothing_leaves_for_the_ai_service_with_a_real_number_or_code(monkeypatch):
@@ -99,3 +99,12 @@ def test_the_page_is_allowed_to_use_the_microphone_for_speech_input():
     policy = client.get("/health").headers["permissions-policy"]
     assert "microphone=(self)" in policy
     assert "camera=()" in policy and "geolocation=()" in policy
+
+
+@pytest.mark.skipif(not (WEB / "index.html").exists(), reason="web app not built here")
+def test_private_pages_are_not_indexed_and_unknown_pages_are_not_found():
+    assert client.get("/analyst").headers.get("x-robots-tag") == "noindex"
+    assert client.get("/v/C-00000000").headers.get("x-robots-tag") == "noindex"
+    assert client.get("/no-such-page").status_code == 404
+    assert client.get("/privacy").status_code == 200 and client.get("/").status_code == 200
+    assert "Sitemap:" in client.get("/robots.txt").text

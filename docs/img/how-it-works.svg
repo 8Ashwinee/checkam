@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 330" role="img" aria-labelledby="t d">
+<title id="t">How CheckAm checks a message</title>
+<desc id="d">A message goes from the phone through Intake, Planner, Investigator, Critic and Reporter to an answer. The Critic can send work back to the Planner and the Investigator. Evidence tables feed the Investigator and a case store receives the result.</desc>
+<style>text{font-family:Segoe UI,Helvetica,Arial,sans-serif;fill:#d9dfe8}.n{fill:#141c29;stroke:#2f3d55;stroke-width:1.5}.h{stroke:#f5a524}.s{font-size:11px;fill:#8693a6}.b{font-size:14px;font-weight:600}.l{stroke:#5b6b85;stroke-width:1.5;fill:none}.d{stroke:#f5a524;stroke-width:1.5;fill:none;stroke-dasharray:5 4}@media (prefers-reduced-motion:reduce){.m{display:none}}</style>
+<rect width="940" height="330" rx="14" fill="#0e141e"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6b85"/></marker></defs>
+<rect class="n" x="20.0" y="45" width="100" height="48" rx="10"/>
+<text class="b" x="70" y="66" text-anchor="middle" style="font-size:12px">Phone or</text><text class="b" x="70" y="82" text-anchor="middle" style="font-size:12px">Telegram</text>
+<rect class="n" x="167.0" y="45" width="96" height="48" rx="10"/>
+<text class="b" x="215" y="74" text-anchor="middle">Intake</text>
+<rect class="n" x="292.0" y="45" width="96" height="48" rx="10"/>
+<text class="b" x="340" y="74" text-anchor="middle">Planner</text>
+<rect class="n" x="427.0" y="45" width="96" height="48" rx="10"/>
+<text class="b" x="475" y="74" text-anchor="middle">Investigator</text>
+<rect class="n h" x="577.0" y="45" width="96" height="48" rx="10"/>
+<text class="b" x="625" y="74" text-anchor="middle">Critic</text>
+<rect class="n" x="702.0" y="45" width="96" height="48" rx="10"/>
+<text class="b" x="750" y="74" text-anchor="middle">Reporter</text>
+<rect class="n" x="812.0" y="45" width="96" height="48" rx="10"/>
+<text class="b" x="860" y="74" text-anchor="middle">Answer</text>
+<path class="l" d="M120.0,69 L166.0,69" marker-end="url(#a)"/>
+<path class="l" d="M263.0,69 L291.0,69" marker-end="url(#a)"/>
+<path class="l" d="M388.0,69 L426.0,69" marker-end="url(#a)"/>
+<path class="l" d="M523.0,69 L576.0,69" marker-end="url(#a)"/>
+<path class="l" d="M673.0,69 L701.0,69" marker-end="url(#a)"/>
+<path class="l" d="M798.0,69 L811.0,69" marker-end="url(#a)"/>
+<path class="d" d="M625,93 L625,135 L340,135 L340,95" marker-end="url(#a)"/>
+<text class="s" x="482" y="129" text-anchor="middle">objections: plan again (up to 3 rounds)</text>
+<path class="d" d="M650,93 L650,170 L500,170 L500,95" marker-end="url(#a)"/>
+<text class="s" x="575" y="186" text-anchor="middle">not enough proof: look again</text>
+<rect class="n" x="150" y="215" width="130" height="52" rx="10"/><text class="b" x="215" y="238" text-anchor="middle" style="font-size:12px">Guard</text><text class="s" x="215" y="255" text-anchor="middle">ignores orders aimed at the AI</text>
+<path class="l" d="M215,93 L215,213" marker-end="url(#a)"/>
+<rect class="n" x="390" y="215" width="170" height="78" rx="10"/><text class="b" x="475" y="238" text-anchor="middle" style="font-size:12px">Evidence</text><text class="s" x="475" y="256" text-anchor="middle">evidence tables (SQL)</text><text class="s" x="475" y="271" text-anchor="middle">campaign graph, analyst memory</text>
+<path class="l" d="M475,213 L475,95" marker-end="url(#a)"/>
+<rect class="n" x="690" y="215" width="140" height="52" rx="10"/><text class="b" x="760" y="238" text-anchor="middle" style="font-size:12px">Case store</text><text class="s" x="760" y="255" text-anchor="middle">no phone numbers kept</text>
+<path class="l" d="M750,93 L750,213" marker-end="url(#a)"/>
+<path class="l" d="M690,255 L562,255" marker-end="url(#a)"/>
+<circle class="m" r="5" fill="#f5a524"><animateMotion dur="3.6s" begin="0s" repeatCount="indefinite" path="M70,69 L860,69"/></circle>
+<circle class="m" r="5" fill="#f5a524"><animateMotion dur="3.6s" begin="1.2s" repeatCount="indefinite" path="M70,69 L860,69"/></circle>
+<circle class="m" r="5" fill="#f5a524"><animateMotion dur="3.6s" begin="2.4s" repeatCount="indefinite" path="M70,69 L860,69"/></circle>
+<circle class="m" r="4" fill="#5aa9ff"><animateMotion dur="3.6s" repeatCount="indefinite" path="M625,93 L625,135 L340,135 L340,95" keyTimes="0;1" calcMode="linear"/></circle>
+<text class="s" x="470" y="316" text-anchor="middle">Every step is written to a trace the person can open under "See how we checked".</text>
+</svg>

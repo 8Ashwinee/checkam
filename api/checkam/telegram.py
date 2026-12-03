@@ -427,6 +427,30 @@ def handle(update: dict) -> None:
         traceback.print_exc()  # a failure is logged, never raised: Telegram would only send the same update again
 
 
+ALERTME = {
+    "en": {"on": "Done. I will message you when CheckAm publishes a new public alert. I keep only this chat and your language, nothing else. /stopalerts turns it off.",
+           "off": "Done. I will not send you alerts any more, and I have deleted this chat from the list.", "none": "You were not on the alert list.",
+           "push": "📣 <b>New public alert</b>\n{title}\n\nRead it and see how to verify it: {site}/alerts\n\n/stopalerts to stop these messages."},
+    "fr": {"on": "C'est fait. Je vous écrirai quand CheckAm publie une nouvelle alerte publique. Je ne garde que cette conversation et votre langue. /stopalerts l'arrête.",
+           "off": "C'est fait. Je ne vous enverrai plus d'alertes et j'ai retiré cette conversation de la liste.", "none": "Vous n'étiez pas sur la liste des alertes.",
+           "push": "📣 <b>Nouvelle alerte publique</b>\n{title}\n\nLisez-la et voyez comment la vérifier : {site}/alerts\n\n/stopalerts pour arrêter ces messages."},
+}
+
+
+def push_alert(title: str, title_fr: str = "") -> None:
+    """Tell the people who asked for it. Runs in the background and never raises: a blocked chat is simply skipped."""
+    def run():
+        from . import store
+        for s in store.tg_subs():
+            fr = s["lang"] == "fr"
+            try:
+                _send(s["chat_id"], ALERTME["fr" if fr else "en"]["push"].format(title=html.escape((title_fr if fr and title_fr else title)[:200]), site=SITE))
+            except Exception:
+                pass
+            time.sleep(0.05)   # stay under Telegram's sending limit
+    threading.Thread(target=run, daemon=True).start()
+
+
 def _command(chat_id: int, ui: str, text: str) -> bool:
     """The bot's own commands. Returns True when the text was one of them."""
     cmd = re.match(r"^/(\w+)(?:@\w+)?", text)
@@ -444,6 +468,13 @@ def _command(chat_id: int, ui: str, text: str) -> bool:
         _send(chat_id, _alerts_text(ui))
     elif name == "radar":
         _send(chat_id, _radar_text(ui))
+    elif name == "alertme":
+        from . import store
+        store.tg_sub_set(chat_id, ui)
+        _send(chat_id, ALERTME[ui]["on"])
+    elif name == "stopalerts":
+        from . import store
+        _send(chat_id, ALERTME[ui]["off" if store.tg_sub_del(chat_id) else "none"])
     elif name == "language":
         arg = text.split(None, 1)[1].strip().lower()[:2] if len(text.split(None, 1)) > 1 else ""
         _prefs[chat_id] = arg if arg in ("en", "fr") else ("en" if ui == "fr" else "fr")

@@ -40,15 +40,8 @@ Mobile money scams reach every part of Cameroon and victims face them alone. In 
 
 ## How it works
 
-```
- phone / Telegram ──► Intake ──► Planner ──► Investigator ──► Critic ──► Reporter ──► answer
-                        │           ▲             │  ▲            │                       │
-                        │           └─ objections ┘  └ re-query ──┘                       ▼
-                        ▼                                                       case store (no numbers)
-        guard against instructions                 evidence tables (SQL)                   │
-        aimed at the AI                            campaign graph ◄────────────────────────┘
-                                                   analyst memory
-```
+<p align="center"><img src="docs/img/how-it-works.svg" alt="How CheckAm checks a message: Intake, Planner, Investigator, Critic, Reporter, with the Critic able to send work back" width="100%"></p>
+
 
 | Part | Job |
 |---|---|
@@ -105,20 +98,17 @@ cd engines/scout-intent && npm run evals
 CI runs all three on every push and pull request.
 
 ## Evaluation
-The 267 labelled messages of the Stop Arnaque 237 data (87 scams, 180 genuine), each checked blind: its own record and every near-copy of it (75 percent or more of the same wording) are hidden from every tool, and CheckAm's stored checks and memory are not consulted. "Flagged" means scam or suspicious.
+The 267 labelled messages of the Stop Arnaque 237 data (87 scams, 180 genuine), each checked blind: its own record and every near-copy of it are hidden from every tool, and CheckAm's stored checks and memory are not consulted. "Flagged" means scam or suspicious.
 
-| Version and mode | Precision | Recall | Genuine messages wrongly flagged |
+| Mode | Precision | Recall | Genuine messages wrongly flagged |
 |---|---|---|---|
-| v6, rules and model | 0.954 | 0.954 (0.973 on messages that can be checked at all) | 4 of 180 (2.2%) |
-| v5, rules only, no model | 0.987 | 0.897 | 1 of 180 (0.6%) |
-| First blind measurement, 26 Oct 2026, 148 messages | 0.90 | 0.78 | 4 of 102 |
+| Rules and model (current) | 0.954 | 0.954 | 4 of 180 (2.2%) |
+| Rules only, no model | 0.987 | 0.897 | 1 of 180 (0.6%) |
 
-How to read it:
-- The evaluation is harsh for template-like genuine messages: it hides near copies of the message's own record, which production would use to clear it.
-- We studied mistakes on these messages while building the rules, so the numbers are optimistic for messages unlike these. That is why the first blind measurement stays in the table.
-- Four checks end in "cannot tell"; two scams in the set are retellings with nothing to judge.
-- Additional sets, each re-run on every change: a red team of 65 messages built to beat the system (Pidgin and texting French, spaced-out numbers, look-alike letters, instructions aimed at the AI, genuine messages built to trip a false alarm), and a Pidgin, spoken and elder set of 26 (26 of 26 correct with the model off). These sets were written by the team, so real messages from outside remain the honest test.
-- Results with every verdict and reason: `evals/results-v6-modelon-all.json`.
+Read it with care:
+- We studied mistakes on these messages while building the rules, so the numbers are optimistic for messages unlike these. Our first blind run (26 October 2026) scored precision 0.90 and recall 0.78.
+- Extra sets re-run on every change: a red team of 65 messages and a Pidgin, spoken and elder set of 26. The team wrote them, so real messages from outside remain the honest test. We are collecting those now.
+- Every verdict and reason: `evals/results-v6-modelon-all.json`.
 
 ## When something fails
 | Failure | What happens |
@@ -155,8 +145,15 @@ Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 - The code was written with AI coding assistants and reviewed and tested by the team.
 
 ## Team
-- **Kum Donalsien Akwo**: product, agents, data, security, deployment.
-- **Chelsey**: field research and user testing, French review, official channel research.
+Team CheckAm, University of Buea, Cameroon. Each member leads one part of the work.
+
+| Lead | Area | What they own |
+|---|---|---|
+| **Kum Donalsien Akwo**, Project Lead | Whole product | Direction, agents, data, security, deployment |
+| **Chelsey**, Field and French Lead | Real-world truth | Field research, user testing, French wording, official channels |
+| **Emmanuela**, Pidgin and Community Lead | Language and reach | Pidgin messages, community testing, feedback from everyday users |
+
+Coach: Dr. Nsanyuy.
 
 ## History
 CheckAm began as an entry to the Open Agent Hackathon 2026 (Track 02, Team Ground Truth), where it was submitted on 27 October 2026. It has been developed as a product since. The Stop Arnaque 237 dataset and its collection pipeline (github.com/kadian-arch/stop-arnaque-237) predate it.

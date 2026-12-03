@@ -7,7 +7,7 @@ const ROLE_LABEL: Record<string, string> = { admin: "Administrator", analyst: "C
 const KEY = "checkam.analyst";
 type Session = { token: string; name: string; org: string; role: string };
 type Filter = { label: string; flagged?: boolean; scamType?: string; number?: string; operator?: string };
-type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "watchlist" } | { name: "oversight" } | { name: "reports" }
+type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "watchlist" } | { name: "oversight" } | { name: "reports" } | { name: "feedback" }
   | { name: "check"; id: string } | { name: "number"; code: string } | { name: "alert"; id: string };
 type Go = (v: View) => void;
 // what each detail page belongs to in the left rail
@@ -180,7 +180,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
   const nav: [View["name"], string][] = [["overview", "Overview"],
     ...(s.role !== "operator" ? [["campaigns", "Campaigns"] as [View["name"], string]] : []), ["checks", "Citizen checks"], ["watchlist", "Watchlist"],
     ...(s.role === "regulator" || s.role === "judge" || desk ? [["oversight", "Operators"] as [View["name"], string]] : []),
-    ...(desk ? [["memory", "Review & memory"] as [View["name"], string]] : []), ["alerts", "Published alerts"], ["reports", "Reports"],
+    ...(desk ? [["memory", "Review & memory"] as [View["name"], string]] : []), ["alerts", "Published alerts"], ...(desk ? [["feedback", "Feedback"] as [View["name"], string]] : []), ["reports", "Reports"],
     ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
   const guard = (p: Promise<any>) => p.catch((e) => { if (e.status === 401) out(); throw e; });
   const [notes, setNotes] = useState<{ unread: number; items: any[] }>({ unread: 0, items: [] });
@@ -197,6 +197,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
     <div className="desk">
       <aside className="rail">
         <a className="brand" href="/"><Logo /><span>Check<b>Am</b> <small>Intel</small></span></a>
+        <div className="rail-body">
         <nav>
           {nav.map(([k, label]) => (
             <button key={k} className={here === k ? "on" : ""} onClick={() => setStack([{ name: k } as View])}>{label}</button>
@@ -205,6 +206,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
         <div className="notes">
           <button className="link small" onClick={openNotes} aria-expanded={showNotes}>Notifications{notes.unread ? ` (${notes.unread} new)` : ""}</button>
           {showNotes && <ul className="plain small">{notes.items.length ? notes.items.slice(0, 8).map((n) => <li key={n.id}><button className="link small" onClick={() => { setShowNotes(false); if (n.link) setStack([{ name: "alert", id: n.link } as View]); }}>{n.text}</button><br /><span className="muted">{n.at.slice(0, 16).replace("T", " ")}</span></li>) : <li className="muted">Nothing yet.</li>}</ul>}
+        </div>
         </div>
         <div className="who"><b>{s.name}</b><span>{s.org}</span><span className="muted small">{ROLE_LABEL[s.role] ?? s.role}</span><button className="link small" onClick={out}>Sign out</button></div>
       </aside>
@@ -217,6 +219,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
         {view.name === "check" && <CheckDetail token={s.token} guard={guard} id={view.id} say={say} back={back} go={go} />}
         {view.name === "number" && <NumberDetail token={s.token} guard={guard} code={view.code} go={go} />}
         {view.name === "oversight" && <Oversight token={s.token} guard={guard} go={go} />}
+        {view.name === "feedback" && <FeedbackDesk token={s.token} guard={guard} say={say} />}
         {view.name === "reports" && <ReportsView token={s.token} guard={guard} say={say} />}
         {view.name === "watchlist" && <Watchlist token={s.token} guard={guard} say={say} go={go} />}
         {view.name === "memory" && <Memory token={s.token} guard={guard} say={say} open={(id) => go({ name: "check", id })} />}
@@ -734,6 +737,38 @@ function Watchlist({ token, guard, say, go }: { token: string; guard: G; say: (m
           {d.watchlist.length > 0 && <button className="link" onClick={download}>Download as a spreadsheet (CSV)</button>}
         </section>
       </div>
+    </>
+  );
+}
+
+// what people send from the "Send feedback" button; screenshots are fetched with the sign-in and shown only here
+function FeedbackDesk({ token, guard, say }: { token: string; guard: G; say: (m: string) => void }) {
+  const [status, setStatus] = useState<"open" | "done">("open");
+  const [items, setItems] = useState<any[] | null>(null);
+  const [shots, setShots] = useState<Record<string, string>>({});
+  const load = () => guard(api.feedbackList(token, status)).then((r) => setItems(r.items)).catch(() => setItems([]));
+  useEffect(() => { setItems(null); load(); }, [token, status]);
+  const show = (id: string) => guard(api.feedbackImage(token, id)).then((u) => setShots((x) => ({ ...x, [id]: u }))).catch(() => say("The screenshot could not be loaded."));
+  const done = (id: string) => guard(api.feedbackDone(token, id)).then(() => { say("Marked as handled."); load(); }).catch(() => say("Could not save."));
+  return (
+    <>
+      <header className="pane-head"><h1>Feedback</h1>
+        <p className="muted">Notes sent from the site by testers, friends and citizens. A screenshot may show private details, so open it only when you need it. Nothing here changes an answer.</p></header>
+      <section className="card wide flat">
+        <div className="fb-row">
+          <button type="button" className="fb-btn" disabled={status === "open"} onClick={() => setStatus("open")}>Open</button>
+          <button type="button" className="fb-btn ghost" disabled={status === "done"} onClick={() => setStatus("done")}>Handled</button>
+        </div>
+        {!items ? <p className="muted">Loading…</p> : items.length === 0 ? <p className="muted">Nothing here.</p> : items.map((f) => (
+          <article key={f.id} className="fb-item">
+            <div className="flag-meta"><span className="mono">{f.created.slice(0, 16).replace("T", " ")}</span><span className="chip">{f.kind.replace("_", " ")}</span><span>{f.page}</span></div>
+            <p className="flag-text">{f.message}</p>
+            <p className="muted small">{f.contact ? `Contact: ${f.contact}. ` : ""}{f.device}</p>
+            {f.has_image && (shots[f.id] ? <img src={shots[f.id]} alt="Screenshot sent with this note" /> : <button type="button" className="fb-btn ghost" onClick={() => show(f.id)}>Show screenshot</button>)}
+            {status === "open" && <div className="fb-row"><button type="button" className="fb-btn" onClick={() => done(f.id)}>Mark handled</button></div>}
+          </article>
+        ))}
+      </section>
     </>
   );
 }

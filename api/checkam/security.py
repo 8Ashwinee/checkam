@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 LIMITS = {
     "check": [(8, 60), (60, 3600)],
     "login": [(5, 60), (20, 3600)],
+    "feedback": [(3, 60), (12, 3600)],
     "analyst": [(120, 60)],
     "default": [(240, 60)],
 }
@@ -30,6 +31,8 @@ def group(path: str) -> str:
         return "check"
     if path.startswith("/auth"):
         return "login"
+    if path == "/feedback":
+        return "feedback"
     if path.startswith(("/analyst", "/admin")):
         return "analyst"
     return "default"

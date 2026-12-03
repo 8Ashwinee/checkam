@@ -1,3 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /analyst
+Disallow: /v/
+
+Sitemap: https://checkam.me/sitemap.xml
