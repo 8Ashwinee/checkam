@@ -261,7 +261,7 @@ def feedback_image(fid: str) -> tuple[bytes, str] | None:
 
 def feedback_done(fid: str, who: str) -> bool:
     with _lock:
-        n = conn().execute("UPDATE feedback SET status = 'done', handled_by = ? WHERE id = ?", (who, fid)).rowcount
+        n = conn().execute("UPDATE feedback SET status = 'done', handled_by = ?, image = NULL WHERE id = ?", (who, fid)).rowcount
         conn().commit()
     return bool(n)
 

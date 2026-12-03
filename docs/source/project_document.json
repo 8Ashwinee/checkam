@@ -1319,6 +1319,17 @@
      [
       "test_operator_scope, test_notifier"
      ]
+    ],
+    [
+     [
+      "FR-67"
+     ],
+     [
+      "Anyone shall be able to send feedback from the site, with an optional screenshot. Only desk analysts and administrators shall read it, and the screenshot shall be deleted when the note is marked handled."
+     ],
+     [
+      "test_feedback"
+     ]
     ]
    ]
   },
@@ -2191,7 +2202,7 @@
       "Privacy"
      ],
      [
-      "A citizen's own phone number is never known or kept. Phone numbers in a message are replaced by codes before storage and before any language model call. When a message is judged a scam or suspicious, the numbers it asks people to call or pay are also kept encrypted so that fraud teams and authorities can act on them; only the administrator can open one, for a stated reason that is logged, and it is deleted with the check. Secrets typed into a message are never stored. Screenshots are never stored. Retention is stated: 24 months live, then a compressed archive for up to 6 years."
+      "A citizen's own phone number is never known or kept. Phone numbers in a message are replaced by codes before storage and before any language model call. When a message is judged a scam or suspicious, the numbers it asks people to call or pay are also kept encrypted so that fraud teams and authorities can act on them; only the administrator can open one, for a stated reason that is logged, and it is deleted with the check. Secrets typed into a message are never stored. Screenshots are never stored. The one exception is a screenshot a person chooses to attach when sending feedback: only the analyst desk can open it, and it is deleted when the note is marked handled. Retention is stated: 24 months live, then a compressed archive for up to 6 years."
      ],
      [
       "Codes from a keyed hash; masked checks; masking before every model call"
@@ -2264,7 +2275,7 @@
       "Automated tests and continuous integration on every push."
      ],
      [
-      "585 tests in 43 files; three required jobs"
+      "590 tests in 44 files; three required jobs"
      ]
     ],
     [
@@ -3952,7 +3963,7 @@
   },
   {
    "kind": "para",
-   "text": "585 tests in 43 files run on every push, offline and without keys.",
+   "text": "590 tests in 44 files run on every push, offline and without keys.",
    "fmt": {
     "spacing": {
      "after": "140"
