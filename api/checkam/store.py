@@ -326,7 +326,9 @@ def check_stats(operator: str = "") -> dict:
     for verdict, n in c.execute("SELECT verdict, sum(n) FROM monthly_stats GROUP BY verdict"):  # checks already archived
         by[verdict] = by.get(verdict, 0) + (n or 0)
         total += n or 0
-    return {"total": total, "by_verdict": by}
+    # the same words sent again are counted once for the public number, so pasting one message many times cannot inflate it
+    unique = c.execute("SELECT count(DISTINCT masked_text) FROM checks").fetchone()[0] + (total - c.execute("SELECT count(*) FROM checks").fetchone()[0])
+    return {"total": total, "unique": unique, "by_verdict": by}
 
 
 # ---------- analysts ----------

@@ -159,6 +159,13 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
   const top = useRef<HTMLElement>(null);
   const step = live.reduce((s, l) => Math.max(s, phase(l)), 0);
   const last = live[live.length - 1];
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    if (!busy) { setSecs(0); return; }
+    const t0 = Date.now();
+    const id = window.setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, [busy]);
   // the verdict is decided before the explanation is written; show it the moment it exists
   const gate = live.find((l) => l.action === "verdict_gate");
   const early = gate ? (() => { try { return JSON.parse(gate.output_summary || "{}").verdict as string; } catch { return ""; } })() : "";
@@ -322,6 +329,8 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
             <ol className="pipeline">
               {t.steps.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}><i aria-hidden />{s}<span className="sr-only">{i < step ? " (done)" : i === step ? " (in progress)" : ""}</span></li>)}
             </ol>
+            <div className="wait-bar" aria-hidden><i style={{ width: `${Math.min(96, Math.round(((step + 1) / t.steps.length) * 100))}%` }} /></div>
+            <p className="wait-note">{secs >= 25 ? t.wait_long : t.wait_usual} <span className="wait-secs">{fill(t.wait_secs, { n: secs })}</span></p>
             <p className="sr-only" role="status">{t.steps[Math.min(step, t.steps.length - 1)]}</p>
             {early && (
               <p className={`early ${early}`} role="status"><b>{t[`verdict_${early}` as keyof Dict] as string}</b> <span>{t.writing_explanation}</span></p>
