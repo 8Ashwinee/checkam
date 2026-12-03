@@ -1,0 +1,221 @@
+{
+  "summary": {
+    "tag": "fa-rules2",
+    "split": "all",
+    "with_sender": true,
+    "near_copies_hidden": true,
+    "n": 4,
+    "mode": "data=sample-duckdb, nemotron=off",
+    "seconds": 4,
+    "precision": 0,
+    "recall": 0,
+    "recall_checkable_messages": 0,
+    "scam_records_retold": 0,
+    "f1": 0,
+    "false_alarm_rate": 0.0,
+    "cant_tell": 2,
+    "confusion": {
+      "not_scam->cant_tell": 2,
+      "not_scam->error": 1,
+      "not_scam->looks_genuine": 1
+    },
+    "recall_by_source": {}
+  },
+  "results": [
+    {
+      "id": "G-0f1cab47",
+      "text": "Your payment of 500 XAF to MTN Bundle Boost has been completed at 2026-09-29 07:16:06. Your new balance: 53 XAF. Fee was 0 XAF. Message: Receiver's number(Numero destinataire) [PHONE:671-bqvcpz]. Transaction Id: [TXN_ID]. Back-to-School is Here... MoMo Got You! For any transactions from XAF 5,237,  stand a chance to win everyday : A Laptop + XAF 50,000 + a Home Box every day. Dial *126*6# or download the New MoMo App : link[.]mtn[.]cm/NewMoMoAppRef. More info: 8787 | WhatsApp 650 528 787.",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "en",
+      "split": "train",
+      "verdict": "cant_tell",
+      "confidence": 0.4,
+      "seconds": 2.6,
+      "rounds": 2,
+      "why": [
+        "Everything it asks you to do goes through official channels: a code you dial yourself, a short number or the official app"
+      ],
+      "signals": [
+        {
+          "tool": "number_history",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "similar_scams",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "genuine_twin",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "official_route",
+          "direction": "genuine",
+          "weight": "medium",
+          "status": "accepted"
+        },
+        {
+          "tool": "scam_type_stats",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        }
+      ],
+      "profile": {
+        "pin": false,
+        "hidden": false,
+        "injection": false,
+        "forged_date": false,
+        "ussd_to_person": false,
+        "demands": 0,
+        "click": false,
+        "promise": false,
+        "links": 0,
+        "sender_kind": "unknown",
+        "retold": false,
+        "claims": [],
+        "official_route": true,
+        "score": 0
+      },
+      "sender_given": true
+    },
+    {
+      "id": "G-2c0a6f49",
+      "text": "1Go GRATUIT! Telecharge, connecte-toi et fais une transaction min 100F sur la New MoMo App. Recois ton BONUS le Lendemain! Lien ici link[.]mtn[.]cm/NewMoMoAppRef",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "fr",
+      "split": "train",
+      "verdict": "cant_tell",
+      "confidence": 0.4,
+      "seconds": 2.2,
+      "rounds": 1,
+      "why": [
+        "Tout ce qu'il vous demande passe par les canaux officiels : un code que vous composez vous-même, un numéro court ou l'application officielle"
+      ],
+      "signals": [
+        {
+          "tool": "similar_scams",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "genuine_twin",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "official_route",
+          "direction": "genuine",
+          "weight": "medium",
+          "status": "accepted"
+        }
+      ],
+      "profile": {
+        "pin": false,
+        "hidden": false,
+        "injection": false,
+        "forged_date": false,
+        "ussd_to_person": false,
+        "demands": 0,
+        "click": false,
+        "promise": true,
+        "links": 0,
+        "sender_kind": "unknown",
+        "retold": false,
+        "claims": [],
+        "official_route": true,
+        "score": 0
+      },
+      "sender_given": true
+    },
+    {
+      "id": "G-98db3d94",
+      "text": "Bienvenue sur PlayVOD! Profitez des meilleurs films et series. ACCES: hxxps://c-up[.]me/ue1fb2 LOGIN : [CREDENTIAL] PASS : [CREDENTIAL] Cout: 200F/jour (ou moins selon votre credit)",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "fr",
+      "split": "train",
+      "verdict": "looks_genuine",
+      "confidence": 0.75,
+      "seconds": 2.0,
+      "rounds": 1,
+      "why": [
+        "Il vient de 8710, un nom qu'un téléphone personnel ne peut pas utiliser, et ne demande ni argent, ni code, ni appel, ni lien extérieur"
+      ],
+      "signals": [
+        {
+          "tool": "link_history",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "similar_scams",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "genuine_twin",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "sender",
+          "direction": "genuine",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "no_harm_path",
+          "direction": "genuine",
+          "weight": "medium",
+          "status": "accepted"
+        }
+      ],
+      "profile": {
+        "pin": false,
+        "hidden": false,
+        "injection": false,
+        "forged_date": false,
+        "ussd_to_person": false,
+        "demands": 0,
+        "click": false,
+        "promise": false,
+        "links": 1,
+        "sender_kind": "registered",
+        "retold": false,
+        "claims": [],
+        "official_route": false,
+        "score": 0
+      },
+      "sender_given": true
+    },
+    {
+      "id": "G-b2c73cd1",
+      "text": "Back-to-school is here! Pay for your AI subscriptions with the MoMo Virtual Card. Get yours for 2,500F via […] or via the App: link[.]mtn[.]cm/NewMoMoAppRef",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "en",
+      "split": "train",
+      "verdict": "error",
+      "error": "'NoneType' object has no attribute 'group'",
+      "seconds": 0.3
+    }
+  ]
+}
