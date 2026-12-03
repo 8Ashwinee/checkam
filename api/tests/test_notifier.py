@@ -55,3 +55,23 @@ def test_huawei_smn_publishes_to_the_audiences_topic(monkeypatch):
     assert smn.enabled()
     smn.send("operator:mtn", [], "CheckAm: x", "plain text", "<p>html</p>")
     assert calls[0][0].endswith("/v2/p1/notifications/topics/urn:smn:af-south-1:p1:mtn/publish") and calls[0][1]["message"] == "plain text" and calls[0][2] == "tok"
+
+
+def test_telegram_alert_opt_in_keeps_only_the_chat_and_language_and_can_be_undone(monkeypatch):
+    from checkam import telegram
+    sent = []
+    monkeypatch.setattr(telegram, "_send", lambda chat, text, buttons=None: sent.append((chat, text)))
+    assert telegram._command(4242, "fr", "/alertme")
+    assert any(s["chat_id"] == 4242 and s["lang"] == "fr" for s in store.tg_subs())
+    t = telegram.push_alert.__wrapped__ if hasattr(telegram.push_alert, "__wrapped__") else None
+    import threading
+    threads_before = set(threading.enumerate())
+    telegram.push_alert("Fake MTN prize <b>", "Faux prix MTN")
+    for th in set(threading.enumerate()) - threads_before:
+        th.join(5)
+    pushed = [x for x in sent if "Nouvelle alerte" in x[1]]
+    assert pushed and "Faux prix MTN" in pushed[-1][1] and "<b>" not in pushed[-1][1].split("Faux prix MTN")[1][:6]
+    assert telegram._command(4242, "fr", "/stopalerts")
+    assert not any(s["chat_id"] == 4242 for s in store.tg_subs())
+    telegram._command(4242, "fr", "/stopalerts")
+    assert "pas sur la liste" in sent[-1][1]

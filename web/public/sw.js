@@ -22,7 +22,7 @@ const keep = (req, res) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== location.origin || API.test(url.pathname) || url.searchParams.has("text") || url.searchParams.has("url")) return;
+  if (req.method !== "GET" || url.origin !== location.origin || API.test(url.pathname) || url.searchParams.has("text") || url.searchParams.has("url") || url.searchParams.has("title")) return;
   if (url.pathname.startsWith("/assets/")) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => keep(req, r))));
     return;

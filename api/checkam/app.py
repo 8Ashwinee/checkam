@@ -657,6 +657,7 @@ def publish(body: AlertIn, acc: Account = Depends(account)):
     for o in {o.lower() for o in body.operators} - {acc.operator}:
         _tell("operator:" + o, f"A new public alert concerns your network: {body.title}", row["id"])
     store.admin_log(email, "publish_alert", f"{row['id']} for {','.join(body.operators) or 'national'}")
+    telegram.push_alert(body.title, body.title_fr)
     store.cache_clear()
     return {**row, "contract": {k: approved[k] for k in ("contractId", "parentId", "expiresAt", "signedBy")}, "approvals": approved["risk"]["approvals"]}
 
@@ -1105,5 +1106,11 @@ if WEB.exists():
         if "." in path.rsplit("/", 1)[-1]:
             raise HTTPException(404, "Not found")  # a missing file is not the app page
         if path.startswith("v/"):
-            return _share_page(path[2:], request)
+            r = _share_page(path[2:], request)
+            r.headers["X-Robots-Tag"] = "noindex"   # a private answer is shared by link, never listed
+            return r
+        if path.startswith("analyst"):
+            return FileResponse(WEB / "index.html", headers={"X-Robots-Tag": "noindex"})
+        if path not in ("", "privacy"):
+            return FileResponse(WEB / "index.html", status_code=404)   # the app still opens, but a search engine is told the page does not exist
         return FileResponse(WEB / "index.html")

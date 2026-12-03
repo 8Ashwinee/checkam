@@ -99,12 +99,12 @@ export default function Site() {
         </details>
         <div className="actions">
           <button className="theme" onClick={toggleTheme} aria-label={theme === "light" ? t.aria_dark : t.aria_light}>{theme === "light" ? "☾" : "☀"}</button>
-          <button className="lang" onClick={() => setLang(lang === "en" ? "fr" : "en")} aria-label={t.aria_lang}>{t.lang}</button>
+          <button className="lang" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{t.lang}</button>
           {install && <button className="pill-btn" onClick={() => install.prompt()}>{t.install}</button>}
         </div>
       </header>
 
-      <main>
+      <main id="main" tabIndex={-1}>
       {onPrivacy ? <PrivacyPage t={t} keep={stats?.retention?.keep_months ?? 24} archive={stats?.retention?.archive_months ?? 72} /> : (<>
         <Hero t={t} lang={lang} shared={shared} />
         <Stats t={t} stats={stats} />
@@ -113,7 +113,7 @@ export default function Site() {
         <Alerts t={t} lang={lang} />
         <section className="duo single">
           <div className="panel install">
-            <h3>{t.install_title}</h3>
+            <h2>{t.install_title}</h2>
             <p>{t.install_sub}</p>
             <div className="phone-steps"><span>SMS</span><i>→</i><span>{t.share_word}</span><i>→</i><span className="hl">CheckAm</span></div>
             {install ? <button className="primary" onClick={() => install.prompt()}>{t.install}</button> : <p className="muted small">{t.install_ios}</p>}
@@ -220,7 +220,7 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
       if (c.nothing) { setErr(""); setNote(c.error ?? ""); }  // a greeting is not a failure
       else if (c.error) setErr(c.error);
       else { setNote(""); setCard(c); }
-      top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      top.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     } catch {
       setErr(t.error);
     } finally {
@@ -266,9 +266,9 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
               onClick={() => { void dictate(); }}>
               <svg viewBox="0 0 24 24" aria-hidden><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3" /></svg>
               <span>{listening ? t.voice_stop : t.voice_start}</span></button>}
-            {canDictate && <div className="seg" role="radiogroup" aria-label={t.voice_language}>
+            {canDictate && <div className="seg" role="group" aria-label={t.voice_language}>
               {([["en", "EN"], ["fr", "FR"], ["pcm", t.voice_pidgin]] as [Speech, string][]).map(([l, label]) => (
-                <button key={l} type="button" role="radio" aria-checked={speech === l} className={speech === l ? "on" : ""} disabled={busy || listening}
+                <button key={l} type="button" aria-pressed={speech === l} className={speech === l ? "on" : ""} disabled={busy || listening}
                   onClick={() => setSpeech(l)}>{label}</button>
               ))}
             </div>}
@@ -318,9 +318,10 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
 
         {busy ? (
           <div className="live">
-            <ol className="pipeline" aria-live="polite">
-              {t.steps.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""}><i />{s}</li>)}
+            <ol className="pipeline">
+              {t.steps.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}><i aria-hidden />{s}<span className="sr-only">{i < step ? " (done)" : i === step ? " (in progress)" : ""}</span></li>)}
             </ol>
+            <p className="sr-only" role="status">{t.steps[Math.min(step, t.steps.length - 1)]}</p>
             {early && (
               <p className={`early ${early}`} role="status"><b>{t[`verdict_${early}` as keyof Dict] as string}</b> <span>{t.writing_explanation}</span></p>
             )}
@@ -394,7 +395,7 @@ function How({ t }: { t: Dict }) {
         {([1, 2, 3] as const).map((n) => (
           <li key={n}>
             <span className="n">0{n}</span>
-            <h4>{t[`how_${n}_t` as keyof Dict] as string}</h4>
+            <h3>{t[`how_${n}_t` as keyof Dict] as string}</h3>
             <p>{t[`how_${n}_d` as keyof Dict] as string}</p>
           </li>
         ))}

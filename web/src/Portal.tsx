@@ -197,6 +197,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
     <div className="desk">
       <aside className="rail">
         <a className="brand" href="/"><Logo /><span>Check<b>Am</b> <small>Intel</small></span></a>
+        <div className="rail-body">
         <nav>
           {nav.map(([k, label]) => (
             <button key={k} className={here === k ? "on" : ""} onClick={() => setStack([{ name: k } as View])}>{label}</button>
@@ -205,6 +206,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
         <div className="notes">
           <button className="link small" onClick={openNotes} aria-expanded={showNotes}>Notifications{notes.unread ? ` (${notes.unread} new)` : ""}</button>
           {showNotes && <ul className="plain small">{notes.items.length ? notes.items.slice(0, 8).map((n) => <li key={n.id}><button className="link small" onClick={() => { setShowNotes(false); if (n.link) setStack([{ name: "alert", id: n.link } as View]); }}>{n.text}</button><br /><span className="muted">{n.at.slice(0, 16).replace("T", " ")}</span></li>) : <li className="muted">Nothing yet.</li>}</ul>}
+        </div>
         </div>
         <div className="who"><b>{s.name}</b><span>{s.org}</span><span className="muted small">{ROLE_LABEL[s.role] ?? s.role}</span><button className="link small" onClick={out}>Sign out</button></div>
       </aside>

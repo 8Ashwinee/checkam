@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
 CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT, issued_name TEXT, issued_org TEXT, scope TEXT);
 CREATE TABLE IF NOT EXISTS alert_scope (alert_id TEXT PRIMARY KEY, operators TEXT, source TEXT);
+CREATE TABLE IF NOT EXISTS tg_alert_subs (chat_id INTEGER PRIMARY KEY, lang TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, audience TEXT, text TEXT, link TEXT, read_by TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS watch_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, code TEXT, operator TEXT, at TEXT, who TEXT, change TEXT);
 CREATE TABLE IF NOT EXISTS enrol_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
@@ -235,6 +236,24 @@ def notify(audience: str, text: str, link: str = "") -> None:
     with _lock:
         conn().execute("INSERT INTO notifications (at, audience, text, link, read_by) VALUES (?,?,?,?,'[]')", (now(), audience, text[:300], link[:200]))
         conn().commit()
+
+
+def tg_sub_set(chat_id: int, lang: str) -> None:
+    """A person who asked the Telegram bot to message them when a public alert goes out. Only the chat id and the language are kept."""
+    with _lock:
+        conn().execute("INSERT OR REPLACE INTO tg_alert_subs (chat_id, lang, created) VALUES (?,?,?)", (chat_id, lang, now()))
+        conn().commit()
+
+
+def tg_sub_del(chat_id: int) -> bool:
+    with _lock:
+        n = conn().execute("DELETE FROM tg_alert_subs WHERE chat_id = ?", (chat_id,)).rowcount
+        conn().commit()
+    return bool(n)
+
+
+def tg_subs() -> list[dict]:
+    return [dict(r) for r in conn().execute("SELECT chat_id, lang FROM tg_alert_subs").fetchall()]
 
 
 def notifications_for(email: str, audiences: list[str], limit: int = 30) -> list[dict]:
