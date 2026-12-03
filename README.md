@@ -9,7 +9,7 @@
 [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](api/requirements.txt)
 [![Dataset DOI](https://img.shields.io/badge/data-10.5281%2Fzenodo.23287617-1682D4)](https://doi.org/10.5281/zenodo.23287617)
 
-CheckAm is a free scam checker and multi-agent fraud intelligence and protection platform for Cameroon (Mobile Money, MTN and Orange scams, fake job and scholarship offers), in English, French and Pidgin. A person pastes a message, uploads screenshots, speaks it, or forwards it to the Telegram bot, and learns in under a minute whether it is a scam: with the evidence behind every claim, the real message it imitates when there is one, and the next steps that fit the situation. Nothing needs a sign-up and the phone number is never stored.
+CheckAm is a free scam checker and multi-agent fraud intelligence and protection platform for Cameroon (Mobile Money, MTN and Orange scams, fake job and scholarship offers), in English and French, and it understands Pidgin. A person pastes a message, uploads screenshots, speaks it, or forwards it to the Telegram bot, and learns in under a minute whether it is a scam: with the evidence behind every claim, the real message it imitates when there is one, and the next steps that fit the situation. Nothing needs a sign-up and the phone number is never stored.
 
 Every check also feeds the institutions. Messages are linked into campaigns, and the analyst desk lets the fraud teams of operators, banks and regulators open any record (a check, a number, a campaign, an alert), act on the numbers and links behind a campaign, and publish signed public alerts that warn everyone.
 
@@ -30,7 +30,7 @@ Mobile money scams reach every part of Cameroon and victims face them alone. In 
 - **Knows when it does not know.** A message too thin to judge gets "need more details" and one or two questions. A harmless message nobody vouches for gets "nothing to check yet", never a confident "genuine".
 - **Cannot be talked into a verdict by a model.** A model may add concern; "scam" needs hard evidence (a reported number or link, a near-verbatim copy of a known scam, a link that does not belong to who the message claims to be, a request that only a scammer makes).
 - **Vets links like an analyst.** Who the message claims to be against where the link really goes; how old the site is, read from the public domain registry (RDAP); and what the address itself gives away: a look-alike of MTN, Orange or a government name, a bare number address, foreign letters made to look like ours, a free page builder, an ending scam sites buy because it costs nothing.
-- **Speaks the way people write and talk.** English, French, Pidgin, texting spellings, mixed languages, and dictation in English, French or Pidgin, with plain help for phones that block the microphone. Spoken numbers ("six five five one one two two three three", "cinq mille francs") become digits before the checks run. Nobody is judged on grammar.
+- **Speaks the way people write and talk.** The site and the answers are in English and French. It understands Pidgin, texting spellings and mixed languages, and takes dictation in English, French or Pidgin, with plain help for phones that block the microphone. Spoken numbers ("six five five one one two two three three", "cinq mille francs") become digits before the checks run. Nobody is judged on grammar.
 - **Gives advice that fits the situation.** From what the message does (asks for money back, a code, an ID, a fee, a call) first, and from the kind of scam only when the text supports it. Official numbers come from a validated file, never from the model. Eighteen named scam types; a message that fits none still gets safe general steps, a note that the kind is not known yet, and a place in the analyst review queue.
 - **Is gentle with people who already paid.** "I sent money", "I gave a code", "I sent my ID": each opens the steps for that situation (on the site and as buttons on Telegram).
 - **Signed answers.** Every answer has a link like `checkam.me/v/C-1a2b3c4d` signed with Ed25519, so a doctored screenshot cannot pass as a CheckAm answer. The message itself is never shown.
@@ -136,6 +136,7 @@ Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 - A receipt or bank notice with no sender shown can be impossible to judge; CheckAm then asks who sent it.
 - Speech recognition runs in the person's browser and quality depends on the phone and language; Pidgin has no dedicated recogniser, so it is heard as the nearest English.
 - Answers are advice to confirm through official channels, not a guarantee.
+- Another project elsewhere (an anti-fraud tool from Nigeria) also uses the name CheckAm. This one is an independent student project for Cameroon, with its own code and data.
 
 ## Data and licences
 - Data: **Stop Arnaque 237 v1.0** (CC BY 4.0, DOI 10.5281/zenodo.23287617), built by Kum Donalsien Akwo. Phone numbers in it are HMAC codes that cannot be reversed.

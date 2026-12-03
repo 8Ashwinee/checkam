@@ -1,0 +1,297 @@
+{
+  "summary": {
+    "tag": "fa-modelon",
+    "split": "all",
+    "with_sender": true,
+    "near_copies_hidden": true,
+    "n": 4,
+    "mode": "data=sample-duckdb, nemotron=on",
+    "seconds": 28,
+    "precision": 0.0,
+    "recall": 0,
+    "recall_checkable_messages": 0,
+    "scam_records_retold": 0,
+    "f1": 0,
+    "false_alarm_rate": 0.25,
+    "cant_tell": 1,
+    "confusion": {
+      "not_scam->cant_tell": 1,
+      "not_scam->looks_genuine": 2,
+      "not_scam->suspicious": 1
+    },
+    "recall_by_source": {}
+  },
+  "results": [
+    {
+      "id": "G-0f1cab47",
+      "text": "Your payment of 500 XAF to MTN Bundle Boost has been completed at 2026-09-29 07:16:06. Your new balance: 53 XAF. Fee was 0 XAF. Message: Receiver's number(Numero destinataire) [PHONE:671-bqvcpz]. Transaction Id: [TXN_ID]. Back-to-School is Here... MoMo Got You! For any transactions from XAF 5,237,  stand a chance to win everyday : A Laptop + XAF 50,000 + a Home Box every day. Dial *126*6# or download the New MoMo App : link[.]mtn[.]cm/NewMoMoAppRef. More info: 8787 | WhatsApp 650 528 787.",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "en",
+      "split": "train",
+      "verdict": "cant_tell",
+      "confidence": 0.4,
+      "seconds": 12.8,
+      "rounds": 2,
+      "why": [
+        "Everything it asks you to do goes through official channels: a code you dial yourself, a short number or the official app"
+      ],
+      "signals": [
+        {
+          "tool": "number_history",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "similar_scams",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "genuine_twin",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "model_judgement",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "official_route",
+          "direction": "genuine",
+          "weight": "medium",
+          "status": "accepted"
+        },
+        {
+          "tool": "scam_type_stats",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        }
+      ],
+      "profile": {
+        "pin": false,
+        "hidden": false,
+        "injection": false,
+        "forged_date": false,
+        "ussd_to_person": false,
+        "demands": 0,
+        "click": true,
+        "promise": false,
+        "links": 0,
+        "sender_kind": "unknown",
+        "retold": false,
+        "claims": [],
+        "official_route": true,
+        "score": 0
+      },
+      "sender_given": true
+    },
+    {
+      "id": "G-2c0a6f49",
+      "text": "1Go GRATUIT! Telecharge, connecte-toi et fais une transaction min 100F sur la New MoMo App. Recois ton BONUS le Lendemain! Lien ici link[.]mtn[.]cm/NewMoMoAppRef",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "fr",
+      "split": "train",
+      "verdict": "looks_genuine",
+      "confidence": 0.75,
+      "seconds": 11.4,
+      "rounds": 2,
+      "why": [
+        "Our AI fraud analyst reads it as a real message: offers free 1Go data after downloading and logging into the New MoMo App",
+        "Everything it asks you to do goes through official channels: a code you dial yourself, a short number or the official app",
+        "Nothing in the message asks you to send or pay money."
+      ],
+      "signals": [
+        {
+          "tool": "similar_scams",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "genuine_twin",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "model_judgement",
+          "direction": "genuine",
+          "weight": "strong",
+          "status": "accepted"
+        },
+        {
+          "tool": "official_route",
+          "direction": "genuine",
+          "weight": "medium",
+          "status": "accepted"
+        },
+        {
+          "tool": "scam_type_stats",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        }
+      ],
+      "profile": {
+        "pin": false,
+        "hidden": false,
+        "injection": false,
+        "forged_date": false,
+        "ussd_to_person": false,
+        "demands": 0,
+        "click": true,
+        "promise": true,
+        "links": 0,
+        "sender_kind": "unknown",
+        "retold": false,
+        "claims": [],
+        "official_route": true,
+        "score": 0
+      },
+      "sender_given": true
+    },
+    {
+      "id": "G-98db3d94",
+      "text": "Bienvenue sur PlayVOD! Profitez des meilleurs films et series. ACCES: hxxps://c-up[.]me/ue1fb2 LOGIN : [CREDENTIAL] PASS : [CREDENTIAL] Cout: 200F/jour (ou moins selon votre credit)",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "fr",
+      "split": "train",
+      "verdict": "suspicious",
+      "confidence": 0.6,
+      "seconds": 13.3,
+      "rounds": 1,
+      "why": [
+        "The link c-up.me is not an operator website, and nobody has reported it yet",
+        "It comes from the name 8710, which a personal phone cannot use, and asks nothing risky"
+      ],
+      "signals": [
+        {
+          "tool": "link_history",
+          "direction": "scam",
+          "weight": "medium",
+          "status": "accepted"
+        },
+        {
+          "tool": "similar_scams",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "genuine_twin",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "sender",
+          "direction": "genuine",
+          "weight": "weak",
+          "status": "accepted"
+        }
+      ],
+      "profile": {
+        "pin": false,
+        "hidden": false,
+        "injection": false,
+        "forged_date": false,
+        "ussd_to_person": false,
+        "demands": 0,
+        "click": true,
+        "promise": false,
+        "links": 1,
+        "sender_kind": "registered",
+        "retold": false,
+        "claims": [],
+        "official_route": false,
+        "score": 2
+      },
+      "sender_given": true
+    },
+    {
+      "id": "G-b2c73cd1",
+      "text": "Back-to-school is here! Pay for your AI subscriptions with the MoMo Virtual Card. Get yours for 2,500F via […] or via the App: link[.]mtn[.]cm/NewMoMoAppRef",
+      "label": "not_scam",
+      "origin": "contributed",
+      "text_type": "verbatim",
+      "language": "en",
+      "split": "train",
+      "verdict": "looks_genuine",
+      "confidence": 0.75,
+      "seconds": 14.8,
+      "rounds": 2,
+      "why": [
+        "Our AI fraud analyst reads it as a real message: mentions MoMo Virtual Card",
+        "Everything it asks you to do goes through official channels: a code you dial yourself, a short number or the official app",
+        "It comes from the name MoMo eCard, which a personal phone cannot use, and asks nothing risky"
+      ],
+      "signals": [
+        {
+          "tool": "similar_scams",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "genuine_twin",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "sender",
+          "direction": "genuine",
+          "weight": "weak",
+          "status": "accepted"
+        },
+        {
+          "tool": "model_judgement",
+          "direction": "genuine",
+          "weight": "strong",
+          "status": "accepted"
+        },
+        {
+          "tool": "official_route",
+          "direction": "genuine",
+          "weight": "medium",
+          "status": "accepted"
+        },
+        {
+          "tool": "scam_type_stats",
+          "direction": "context",
+          "weight": "weak",
+          "status": "accepted"
+        }
+      ],
+      "profile": {
+        "pin": false,
+        "hidden": false,
+        "injection": false,
+        "forged_date": false,
+        "ussd_to_person": false,
+        "demands": 0,
+        "click": false,
+        "promise": false,
+        "links": 0,
+        "sender_kind": "registered",
+        "retold": false,
+        "claims": [],
+        "official_route": false,
+        "score": 0
+      },
+      "sender_given": true
+    }
+  ]
+}

@@ -1066,8 +1066,9 @@ def risky_asks(f: dict) -> set[str]:
     if "call_back" in asks and not mobile_in_body(f):
         asks.discard("call_back")  # a landline or short code in a notice is the office's own line
     nowhere_to_send = not f.get("body_numbers", len(f["numbers"])) and not f["links"]
+    # a link on the operator's own domain is an official route too: nobody else can publish a page there
     if "send_money" in asks and nowhere_to_send and f.get("sender_kind") in ("official", "registered") and (
-            OFFICIAL_ROUTE.search(f["text"]) or PAY_ON_DELIVERY.search(f["text"])):
+            OFFICIAL_ROUTE.search(f["text"]) or f.get("official_links") or PAY_ON_DELIVERY.search(f["text"])):
         asks.discard("send_money")
     # paying when the item is in your hands is the safe way to buy, whoever writes it; "pay 30000 first, the
     # rest on delivery" names an amount to send now and stays on the list
@@ -1352,7 +1353,14 @@ def arbitrate(case: Case, trace: Trace) -> None:
             f"Il affirme quelque chose que vous ne pouvez pas vérifier dans le message, ce sur quoi les arnaques reposent. Vérifiez vous-même : {claims.check(said[0], 'fr')}"),
             "scam", "medium", [{"table": "message", "id": "claim", "detail": said[0]}], status="accepted"))
     claimed_any = bool(said) or credit or opportunity
-    official_only = bool(OFFICIAL_ROUTE.search(case.facts["text"])) and not flags and not credit and (trusted or not case.facts.get("promise"))
+    # an operator's own promotion: the only link is on the operator's own domain (nobody else can publish a page
+    # there), nothing is asked that costs money, no private number or dial code that pays a person. A bonus offered
+    # that way sends you to the operator's own page, so the promise cannot be a trap, whoever typed the message
+    f0 = case.facts
+    own_promo = bool(f0.get("official_links")) and not f0["links"] and not risky_asks(f0) and not USSD_TO_PERSON.search(f0["text"]) \
+        and not mobile_in_body(f0) and not f0.get("stake_return") and not f0.get("injection") and not f0.get("hidden_characters")
+    official_only = (bool(OFFICIAL_ROUTE.search(case.facts["text"])) or own_promo) and not flags and not credit \
+        and (trusted or own_promo or not case.facts.get("promise"))
     if flags:
         if twin and twin.direction == "genuine":
             twin.direction, twin.weight = "context", "weak"
@@ -1363,7 +1371,9 @@ def arbitrate(case: Case, trace: Trace) -> None:
     # a message that is a near copy of a reported scam AND of a real operator message is the format scammers
     # copy on purpose (a transfer receipt, a promo): the real match wins, as it always did. Without a real match,
     # a copy of a reported scam stays hard evidence
-    if case.facts.get("known_copy") and strong_twin:
+    if case.facts.get("known_copy") and (strong_twin or (own_promo and not credit)):
+        # also when every route in the message is the operator's own: a copy of a reported scam that sends you
+        # only to the operator's real pages cannot take anything from you
         case.facts["known_copy"] = False
     # from a sender name a personal phone cannot use, asking for nothing that can cost money: no harm path
     f_ = case.facts
@@ -1422,7 +1432,7 @@ def arbitrate(case: Case, trace: Trace) -> None:
     elif official_only and not any(f.tool == "official_route" for f in case.findings):
         case.findings.append(Finding(_fid(), "official_route", L(case, "Everything it asks you to do goes through official channels: a code you dial yourself, a short number or the official app",
                                        "Tout ce qu'il vous demande passe par les canaux officiels : un code que vous composez vous-même, un numéro court ou l'application officielle"),
-                                     "genuine", "strong" if case.facts.get("notice") else "medium", [{"table": "message", "id": "route", "detail": OFFICIAL_ROUTE.search(case.facts["text"]).group(0)}],
+                                     "genuine", "strong" if case.facts.get("notice") else "medium", [{"table": "message", "id": "route", "detail": (OFFICIAL_ROUTE.search(case.facts["text"]).group(0) if OFFICIAL_ROUTE.search(case.facts["text"]) else case.facts["official_links"][0])}],
                                      status="accepted"))
 
 def critique(case: Case, trace: Trace) -> list[dict]:
