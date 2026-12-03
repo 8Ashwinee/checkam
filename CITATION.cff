@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use CheckAm in your work, please cite it as below."
+title: "CheckAm: a free scam checker and fraud intelligence platform for Cameroon"
+type: software
+authors:
+  - family-names: Akwo
+    given-names: Kum Donalsien
+repository-code: "https://github.com/kadian-arch/checkam"
+url: "https://checkam.me"
+license: Apache-2.0
+keywords:
+  - scam detection
+  - fraud detection
+  - mobile money
+  - Cameroon
+  - Pidgin English
+  - French
+date-released: "2026-12-03"
