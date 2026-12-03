@@ -16,6 +16,7 @@ from .timeline import Timeline
 from .trace import public_line
 from .access import Account, Perm, EXTERNAL, ROLES, valid_role
 from . import access, agents, reports, config, dossier, ledger, privacy, retention, security, seed, store, telegram, totp
+from . import notifier
 from .adapters import memory, nvidia, scout, world
 from .adapters.data import data
 
@@ -413,6 +414,12 @@ def public_stats():
             "alerts": len(store.alerts(500)), "radar": store.radar(), "retention": _retention_words()}
 
 
+def _tell(audience: str, text: str, link: str = "") -> None:
+    """The bell inside the desk, and an email to the same people when a mail channel is set up."""
+    store.notify(audience, text, link)
+    notifier.dispatch(audience, text, link)
+
+
 def _audiences(acc: Account) -> list[str]:
     return ["operator:" + acc.operator] if acc.operator else ["desk"]
 
@@ -646,9 +653,9 @@ def publish(body: AlertIn, acc: Account = Depends(account)):
     store.set_title_fr(row["id"], body.title_fr.strip() or translate_title(body.title))
     store.alert_scope_set(row["id"], [o.lower() for o in body.operators], acc.org)
     if own_only:
-        store.notify("desk", f"{acc.org} published a public alert: {body.title}", row["id"])
+        _tell("desk", f"{acc.org} published a public alert: {body.title}", row["id"])
     for o in {o.lower() for o in body.operators} - {acc.operator}:
-        store.notify("operator:" + o, f"A new public alert concerns your network: {body.title}", row["id"])
+        _tell("operator:" + o, f"A new public alert concerns your network: {body.title}", row["id"])
     store.admin_log(email, "publish_alert", f"{row['id']} for {','.join(body.operators) or 'national'}")
     store.cache_clear()
     return {**row, "contract": {k: approved[k] for k in ("contractId", "parentId", "expiresAt", "signedBy")}, "approvals": approved["risk"]["approvals"]}
