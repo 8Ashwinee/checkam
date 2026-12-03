@@ -670,6 +670,59 @@ class FlagIn(BaseModel):
     note: str = Field("", max_length=500)
 
 
+class FeedbackIn(BaseModel):
+    kind: str = Field("idea", pattern=r"^(bug|idea|wrong_answer|other)$")
+    message: str = Field(..., min_length=5, max_length=1500)
+    contact: str = Field("", max_length=120)
+    page: str = Field("", max_length=80)
+    device: str = Field("", max_length=160)
+    image_b64: str = Field("", max_length=2_200_000)
+
+
+_IMAGE_MAGIC = ((bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "image/png"), (bytes([0xFF, 0xD8, 0xFF]), "image/jpeg"), (b"RIFF", "image/webp"))
+
+
+@app.post("/feedback")
+def feedback(body: FeedbackIn):
+    """Anyone can tell us what is wrong or missing, with an optional screenshot. It reaches the desk; it never changes an answer."""
+    import base64
+    image, itype = None, ""
+    if body.image_b64:
+        try:
+            image = base64.b64decode(body.image_b64, validate=True)
+        except Exception:
+            raise HTTPException(400, "The screenshot could not be read")
+        itype = next((t for m, t in _IMAGE_MAGIC if image.startswith(m)), "")
+        if not itype or len(image) > 1_500_000:
+            raise HTTPException(400, "Send a PNG, JPEG or WebP screenshot under 1.5 MB")
+    fid = store.feedback_add(body.kind, body.message, body.contact, body.page, body.device, image, itype)
+    _tell("desk", f"New feedback ({body.kind.replace('_', ' ')}): {privacy.mask(body.message)[:90]}", fid)
+    return {"ok": True, "id": fid}
+
+
+@app.get("/analyst/feedback")
+def feedback_list(status: str = "open", email: str = Depends(need(Perm.REVIEW))):
+    return {"items": store.feedback_list("done" if status == "done" else "open")}
+
+
+@app.get("/analyst/feedback/{fid}/image")
+def feedback_image(fid: str, email: str = Depends(need(Perm.REVIEW))):
+    if not re.fullmatch(r"FB-[0-9a-f]{8,16}", fid):
+        raise HTTPException(404, "Not found")
+    got = store.feedback_image(fid)
+    if not got:
+        raise HTTPException(404, "No screenshot")
+    return Response(got[0], media_type=got[1], headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'"})
+
+
+@app.post("/analyst/feedback/{fid}/done")
+def feedback_done(fid: str, email: str = Depends(need(Perm.REVIEW))):
+    if not store.feedback_done(fid, email):
+        raise HTTPException(404, "Not found")
+    store.admin_log(email, "feedback_done", fid)
+    return {"ok": True}
+
+
 @app.post("/checks/{check_id}/flag")
 def flag(check_id: str, body: FlagIn):
     """'This answer looks wrong.' It goes to the analysts' queue; it never changes an answer or the memory by itself."""

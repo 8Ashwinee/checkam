@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at
 CREATE TABLE IF NOT EXISTS watch (kind TEXT, code TEXT, operator TEXT, status TEXT, note TEXT, updated TEXT, updated_by TEXT, PRIMARY KEY (kind, code, operator));
 CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, kind TEXT, subject TEXT, issued_to TEXT, sha256 TEXT, signature TEXT, issued_name TEXT, issued_org TEXT, scope TEXT);
 CREATE TABLE IF NOT EXISTS alert_scope (alert_id TEXT PRIMARY KEY, operators TEXT, source TEXT);
+CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, created TEXT, kind TEXT, message TEXT, contact TEXT, page TEXT, device TEXT, image BLOB, image_type TEXT, status TEXT DEFAULT 'open', handled_by TEXT);
 CREATE TABLE IF NOT EXISTS tg_alert_subs (chat_id INTEGER PRIMARY KEY, lang TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, audience TEXT, text TEXT, link TEXT, read_by TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS watch_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, code TEXT, operator TEXT, at TEXT, who TEXT, change TEXT);
@@ -236,6 +237,33 @@ def notify(audience: str, text: str, link: str = "") -> None:
     with _lock:
         conn().execute("INSERT INTO notifications (at, audience, text, link, read_by) VALUES (?,?,?,?,'[]')", (now(), audience, text[:300], link[:200]))
         conn().commit()
+
+
+def feedback_add(kind: str, message: str, contact: str, page: str, device: str, image: bytes | None, image_type: str) -> str:
+    """What a tester or a user tells us about the product. The text is masked like any other; a screenshot is kept only when the person chose to send one."""
+    fid = ids.new_id("FB")
+    with _lock:
+        conn().execute("INSERT INTO feedback (id, created, kind, message, contact, page, device, image, image_type, status) VALUES (?,?,?,?,?,?,?,?,?,'open')",
+                       (fid, now(), kind, privacy.mask(message)[:1500], contact[:120], page[:80], device[:160], image, image_type))
+        conn().commit()
+    return fid
+
+
+def feedback_list(status: str = "open", limit: int = 100) -> list[dict]:
+    rows = conn().execute("SELECT id, created, kind, message, contact, page, device, image_type, status, handled_by, (image IS NOT NULL) AS has_image FROM feedback WHERE status = ? ORDER BY created DESC LIMIT ?", (status, limit)).fetchall()
+    return [dict(r) | {"has_image": bool(r["has_image"])} for r in rows]
+
+
+def feedback_image(fid: str) -> tuple[bytes, str] | None:
+    r = conn().execute("SELECT image, image_type FROM feedback WHERE id = ?", (fid,)).fetchone()
+    return (bytes(r["image"]), r["image_type"]) if r and r["image"] else None
+
+
+def feedback_done(fid: str, who: str) -> bool:
+    with _lock:
+        n = conn().execute("UPDATE feedback SET status = 'done', handled_by = ? WHERE id = ?", (who, fid)).rowcount
+        conn().commit()
+    return bool(n)
 
 
 def tg_sub_set(chat_id: int, lang: str) -> None:

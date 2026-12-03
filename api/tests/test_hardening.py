@@ -101,6 +101,7 @@ def test_the_page_is_allowed_to_use_the_microphone_for_speech_input():
     assert "camera=()" in policy and "geolocation=()" in policy
 
 
+@pytest.mark.skipif(not (WEB / "index.html").exists(), reason="web app not built here")
 def test_private_pages_are_not_indexed_and_unknown_pages_are_not_found():
     assert client.get("/analyst").headers.get("x-robots-tag") == "noindex"
     assert client.get("/v/C-00000000").headers.get("x-robots-tag") == "noindex"

@@ -17,6 +17,7 @@ function phase(l: TraceLine): number {
 import { fill, LANGS, pickLang, type Dict, type Lang } from "./i18n";
 import VerdictReport from "./VerdictReport";
 import Logo from "./Logo";
+import Feedback from "./Feedback";
 import { Microphone, SPEECH_LANG, type Speech } from "./voice";
 import VoiceHelp, { type VoiceHelpState } from "./VoiceHelp";
 
@@ -125,7 +126,7 @@ export default function Site() {
       <footer className="foot">
         <div className="brand small"><Logo /><span>Check<b>Am</b></span></div>
         <p>{t.footer_data}</p>
-        <p className="foot-links"><a href="/privacy">{t.privacy_link}</a> · <a href="/analyst">{t.footer_analysts}</a></p>
+        <p className="foot-links"><a href="/privacy">{t.privacy_link}</a> · <a href="/analyst">{t.footer_analysts}</a> · <Feedback lang={lang} /></p>
       </footer>
     </div>
   );

@@ -85,6 +85,15 @@ export async function streamCheck(input: { text: string; sender: string; languag
 }
 
 export const api = {
+  sendFeedback: (b: { kind: string; message: string; contact: string; page: string; device: string; image_b64: string }) =>
+    call<{ ok: boolean }>("/feedback", { method: "POST", body: JSON.stringify(b) }),
+  feedbackList: (t: string, status: "open" | "done") => call<{ items: any[] }>(`/analyst/feedback?status=${status}`, {}, t),
+  feedbackDone: (t: string, id: string) => call<{ ok: boolean }>(`/analyst/feedback/${id}/done`, { method: "POST" }, t),
+  feedbackImage: async (t: string, id: string) => {
+    const r = await fetch(`/analyst/feedback/${id}/image`, { headers: { Authorization: `Bearer ${t}` } });
+    if (!r.ok) throw new Error("No screenshot");
+    return URL.createObjectURL(await r.blob());
+  },
   check: (text: string, sender: string, language: string) =>
     call<Card>("/check", { method: "POST", body: JSON.stringify({ text, sender, language }) }),
   checkImage: (files: File | File[], text: string, language: string) => {
