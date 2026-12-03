@@ -675,3 +675,10 @@ main:focus { outline: none; }
 .fb-err { color: var(--danger); margin: 0; }
 .fb-item { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 6px; }
 .fb-item img { max-width: min(100%, 420px); border-radius: 6px; }
+
+/* waiting for a check */
+.wait-bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.wait-bar i { display: block; height: 100%; background: var(--signal); transition: width .6s ease; }
+.wait-note { margin: 0; color: var(--muted); font-size: 14px; }
+.wait-secs { color: var(--faint); font-family: var(--mono); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .wait-bar i { transition: none; } }

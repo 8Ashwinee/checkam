@@ -222,18 +222,44 @@
   "voice_pidgin": "Pidgin",
   "voice_pidgin_note": "For Pidgin I listen with the closest English my phone has (Nigerian English). Check the words before you press Check it.",
   "voice_blocked_title": "The microphone is blocked for this site",
-  "voice_steps_android": ["Tap the padlock (or the three dots, then Settings, then Site settings) next to the address.", "Tap Permissions, then Microphone, then Allow.", "Come back to this page and tap Speak it again."],
-  "voice_steps_ios": ["Tap the aA icon in the address bar.", "Tap Website Settings, then Microphone, then Allow.", "Reload the page and tap Speak it again."],
-  "voice_steps_desktop": ["Click the padlock or microphone icon on the left of the address bar.", "Set Microphone to Allow.", "Reload the page and click Speak it again."],
+  "voice_steps_android": [
+    "Tap the padlock (or the three dots, then Settings, then Site settings) next to the address.",
+    "Tap Permissions, then Microphone, then Allow.",
+    "Come back to this page and tap Speak it again."
+  ],
+  "voice_steps_ios": [
+    "Tap the aA icon in the address bar.",
+    "Tap Website Settings, then Microphone, then Allow.",
+    "Reload the page and tap Speak it again."
+  ],
+  "voice_steps_desktop": [
+    "Click the padlock or microphone icon on the left of the address bar.",
+    "Set Microphone to Allow.",
+    "Reload the page and click Speak it again."
+  ],
   "voice_inapp_title": "Open CheckAm in your browser",
   "voice_inapp": "You opened this page inside another app (WhatsApp, Facebook, Telegram...). The microphone does not work there. Tap the three dots or the share icon and choose Open in Chrome (or Open in Safari), then try again.",
   "voice_service_title": "This browser cannot listen",
   "voice_service": "This browser cannot reach its speech service. This is common in Samsung Internet, Opera and Brave, and inside other apps. Open checkam.me in Chrome, or use the microphone key on your phone keyboard.",
   "voice_phone_title": "Your phone is blocking the microphone",
   "voice_phone_why": "This site is allowed to ask, but the phone itself is not letting this browser use the microphone. This is the most common reason no question appears.",
-  "voice_steps_phone_android": ["Open your phone Settings.", "Tap Apps, then your browser (Chrome, or the one you use). For the installed CheckAm app, also look for CheckAm in the list.", "Tap Permissions, then Microphone, then choose Allow only while using the app.", "Come back to CheckAm and tap Speak it again."],
-  "voice_steps_phone_ios": ["Open your phone Settings.", "Tap Privacy and Security, then Microphone.", "Switch on your browser (Safari or Chrome).", "Come back to CheckAm and tap Speak it again."],
-  "voice_steps_phone_desktop": ["Open your system settings, then Privacy and Microphone.", "Allow your browser to use the microphone.", "Reload this page and click Speak it again."],
+  "voice_steps_phone_android": [
+    "Open your phone Settings.",
+    "Tap Apps, then your browser (Chrome, or the one you use). For the installed CheckAm app, also look for CheckAm in the list.",
+    "Tap Permissions, then Microphone, then choose Allow only while using the app.",
+    "Come back to CheckAm and tap Speak it again."
+  ],
+  "voice_steps_phone_ios": [
+    "Open your phone Settings.",
+    "Tap Privacy and Security, then Microphone.",
+    "Switch on your browser (Safari or Chrome).",
+    "Come back to CheckAm and tap Speak it again."
+  ],
+  "voice_steps_phone_desktop": [
+    "Open your system settings, then Privacy and Microphone.",
+    "Allow your browser to use the microphone.",
+    "Reload this page and click Speak it again."
+  ],
   "voice_policy_title": "This page needs to be refreshed",
   "voice_policy": "This page was loaded with an old setting that blocks the microphone. Close CheckAm completely and open it again. If it is the installed app, remove it and install it again from the website.",
   "voice_busy_title": "The microphone is in use",
@@ -290,5 +316,8 @@
   "privacy_back": "Back to CheckAm",
   "skip": "Skip to the checker",
   "working_steps": "Working out what to do…",
-  "privacy_p4_none": "Saved records let CheckAm spot the same scam going round and warn people sooner. Phone numbers are replaced by codes before anything is saved, so a record does not hold your number. A record is kept for {keep} months, then it is counted into anonymous monthly totals and deleted. Records are not published and not sold."
+  "privacy_p4_none": "Saved records let CheckAm spot the same scam going round and warn people sooner. Phone numbers are replaced by codes before anything is saved, so a record does not hold your number. A record is kept for {keep} months, then it is counted into anonymous monthly totals and deleted. Records are not published and not sold.",
+  "wait_usual": "A careful check usually takes 10 to 20 seconds. It compares your message with real scam reports.",
+  "wait_long": "Still working. New scams and slow connections take longer. Please keep this page open.",
+  "wait_secs": "{n} s"
 }

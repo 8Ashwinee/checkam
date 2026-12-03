@@ -108,3 +108,14 @@ def test_private_pages_are_not_indexed_and_unknown_pages_are_not_found():
     assert client.get("/no-such-page").status_code == 404
     assert client.get("/privacy").status_code == 200 and client.get("/").status_code == 200
     assert "Sitemap:" in client.get("/robots.txt").text
+
+
+def test_public_check_count_does_not_grow_when_the_same_message_is_repeated():
+    from checkam import store
+    row = {"id": "C-dd000001", "created": store.now(), "masked_text": "unique wording for the count test", "verdict": "scam", "confidence": 0.9, "language": "en",
+           "numbers": [], "links": [], "scam_types": [], "campaign_id": None, "run_id": "r", "channel": "text"}
+    store.save_check(row)
+    before = client.get("/stats/public").json()
+    store.save_check({**row, "id": "C-dd000002"})
+    after = client.get("/stats/public").json()
+    assert after["checks"] == before["checks"] and after["repeats"] == before["repeats"] + 1

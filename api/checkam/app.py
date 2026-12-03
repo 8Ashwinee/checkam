@@ -410,7 +410,7 @@ def _retention_words() -> dict:
 @app.get("/stats/public")
 def public_stats():
     s = store.check_stats()
-    return {"checks": s["total"], "flagged": s["by_verdict"].get("scam", 0) + s["by_verdict"].get("suspicious", 0),
+    return {"checks": s["unique"], "repeats": s["total"] - s["unique"], "flagged": s["by_verdict"].get("scam", 0) + s["by_verdict"].get("suspicious", 0),
             "alerts": len(store.alerts(500)), "radar": store.radar(), "retention": _retention_words()}
 
 

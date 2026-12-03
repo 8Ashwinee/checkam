@@ -5,7 +5,7 @@
   "nav_analysts": "Pour les analystes",
   "install": "Installer l'application",
   "eyebrow": "Vérificateur d'arnaques gratuit pour le Cameroun",
-  "hero_1": "Avant d'envoyer,",
+  "hero_1": "Avant d'envoyer de l'argent,",
   "hero_2": "CheckAm.",
   "hero_sub": "Un message, un appel, une offre d'emploi ou de bourse, un vendeur en ligne, une menace : si quelque chose vous semble louche, collez-le ici. CheckAm le compare à de vraies arnaques signalées et vous dit ce que c'est et quoi faire.",
   "paste_label": "Le message reçu",
@@ -50,7 +50,7 @@
   "evidence": "preuves",
   "check_another": "Vérifier un autre message",
   "share": "Partager",
-  "share_text": "J'ai vérifié ce message sur CheckAm : {verdict}. Avant d'envoyer, vérifiez :",
+  "share_text": "J'ai vérifié ce message sur CheckAm : {verdict}. Avant d'envoyer de l'argent, vérifiez :",
   "how_title": "Comment ça marche",
   "how_sub": "Simple, et vous voyez toujours pourquoi.",
   "agent_intake": "Lit votre message ou votre capture, repère les numéros, les liens et ce qu'on vous demande. Détecte les pièges destinés à tromper l'IA.",
@@ -297,7 +297,7 @@
   "footer_analysts": "Pour les analystes et les organisations",
   "share_word": "Partager",
   "shots_limit": "Seules les {n} premières captures d'écran sont utilisées.",
-  "meta_title": "CheckAm : vérifiez un message avant d'envoyer",
+  "meta_title": "CheckAm : vérifiez un message avant d'envoyer de l'argent",
   "meta_desc": "Collez ou transférez un message suspect. CheckAm le compare à de vraies arnaques signalées et vous dit quoi faire. Gratuit, en français et en anglais, et CheckAm comprend le pidgin.",
   "privacy_title": "Confidentialité",
   "privacy_intro": "Ce que CheckAm fait de ce que vous envoyez.",
@@ -316,5 +316,8 @@
   "privacy_back": "Retour à CheckAm",
   "skip": "Aller au vérificateur",
   "working_steps": "Recherche de ce qu'il faut faire…",
-  "privacy_p4_none": "Les enregistrements permettent à CheckAm de repérer la même arnaque qui circule et d'avertir plus tôt. Les numéros de téléphone sont remplacés par des codes avant toute sauvegarde, donc un enregistrement ne contient pas votre numéro. Un enregistrement est conservé {keep} mois, puis il est compté dans des totaux mensuels anonymes et supprimé. Les enregistrements ne sont ni publiés ni vendus."
+  "privacy_p4_none": "Les enregistrements permettent à CheckAm de repérer la même arnaque qui circule et d'avertir plus tôt. Les numéros de téléphone sont remplacés par des codes avant toute sauvegarde, donc un enregistrement ne contient pas votre numéro. Un enregistrement est conservé {keep} mois, puis il est compté dans des totaux mensuels anonymes et supprimé. Les enregistrements ne sont ni publiés ni vendus.",
+  "wait_usual": "Une vérification soigneuse prend en général 10 à 20 secondes. Elle compare votre message à de vrais signalements d'arnaques.",
+  "wait_long": "Toujours en cours. Les nouvelles arnaques et les connexions lentes demandent plus de temps. Gardez cette page ouverte.",
+  "wait_secs": "{n} s"
 }
