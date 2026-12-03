@@ -54,7 +54,7 @@ TEXT = {
                      "Critic": "⚖️ Pesée des preuves", "Reporter": "✍️ Rédaction de votre réponse"},
            "after_title": "Que faire maintenant, puisque vous avez déjà {did}", "thanks": "Merci. Un analyste va regarder cela.", "gone": "Je n'ai plus cette vérification.",
            "did": {"money": "envoyé de l'argent", "code": "donné un code", "documents": "envoyé votre pièce d'identité", "clicked": "ouvert le lien", "installed": "installé une application"},
-           "paid": "💸 J'ai payé", "gavecode": "🔑 J'ai donné un code", "sentid": "🪪 J'ai envoyé ma pièce", "right": "👍 Bonne réponse", "wrong": "👎 Mauvaise réponse"},
+           "paid": "💸 J'ai envoyé de l'argent", "gavecode": "🔑 J'ai donné un code", "sentid": "🪪 J'ai envoyé ma CNI", "right": "👍 Bonne réponse", "wrong": "👎 Mauvaise réponse"},
 }
 # a message worth checking carries something that can cost money: a link, a number, an amount, a code, a demand
 SIGNALS = re.compile(r"(?i)https?://|www\.|\b[a-z0-9-]+\.(com|cm|net|org|me|xyz|top|online|site|link|info|app)\b|[*#]\d{2,4}|\b[26]\d{8}\b|\d[\d .,]*\s*(f|fcfa|xaf|frs?|francs?)\b|"
@@ -93,11 +93,11 @@ MORE = {
            "unknown_cmd": "I do not know that command. /help shows what I can do."},
     "fr": {"help": "<b>Ce que je sais faire</b>\n• Transférez-moi tout message qui vous paraît louche, ou des captures d'écran. Je vous dis ce que c'est, pourquoi, et quoi faire.\n"
                    "• Sous une réponse, dites-moi ce que vous avez déjà fait (payé, donné un code) et je vous donne les étapes pour ce cas.\n"
-                   "• /alerts les dernières alertes publiques\n• /radar ce qui circule cette semaine\n• /privacy comment je traite vos données\n• /language passer de l'anglais au français\n• /about ce qu'est CheckAm",
+                   "• /alerts les dernières alertes publiques\n• /radar ce qui circule cette semaine\n• /privacy comment je traite vos données\n• /language changer de langue (français ou anglais)\n• /about ce qu'est CheckAm",
            "about": "<b>CheckAm</b> protège les gens au Cameroun des arnaques avant qu'ils ne perdent de l'argent. Je compare ce que vous envoyez à de vrais signalements, aux alertes publiques et à de vrais messages d'opérateurs, "
-                    "et j'explique chaque réponse. Gratuit, sans inscription, en français et en anglais, et je comprends le pidgin.\nCode ouvert : github.com/kadian-arch/checkam\nSite : checkam.me",
+                    "et j'explique chaque réponse. Gratuit, sans inscription, en français et en anglais, et je comprends le pidgin.\nCode source ouvert : github.com/kadian-arch/checkam\nSite : checkam.me",
            "privacy": "<b>Votre vie privée</b>\nJe ne connais ni ne garde jamais votre propre numéro. Les numéros des messages que vous envoyez sont remplacés par des codes avant toute sauvegarde. Si un message est jugé arnaque, le numéro qu'il demande d'appeler ou de payer est aussi conservé chiffré pour que les équipes anti-fraude puissent agir ; seul l'administrateur peut l'ouvrir, pour une raison écrite et enregistrée.  les codes et PIN que vous tapez sont supprimés, "
-                      "et les captures d'écran ne sont jamais conservées. Les vérifications masquées aident à repérer les campagnes d'arnaque et sont gardées dans une archive compressée jusqu'à {years} ans. Je ne publie ni ne vends aucun message. "
+                      "et les captures d'écran ne sont jamais conservées. Les vérifications anonymisées aident à repérer les arnaques qui circulent. Elles sont gardées dans une archive compressée jusqu'à {years} ans. Je ne publie ni ne vends aucun message. "
                       "Pour faire supprimer une vérification, écrivez à groundtruth.cm@gmail.com avec son lien signé.",
            "alerts_title": "📣 Dernières alertes publiques", "alerts_none": "Il n'y a pas d'alerte publique pour le moment.", "alerts_more": "Toutes les alertes et comment les vérifier :",
            "radar_title": "📊 Cette semaine au Cameroun", "radar_line": "{c} messages vérifiés, {f} signalés.", "radar_none": "Pas assez de vérifications cette semaine pour montrer une tendance.",
