@@ -9,7 +9,7 @@
 [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](api/requirements.txt)
 [![Dataset DOI](https://img.shields.io/badge/data-10.5281%2Fzenodo.23287617-1682D4)](https://doi.org/10.5281/zenodo.23287617)
 
-CheckAm is a multi-agent fraud intelligence and protection platform for Cameroon, in English, French and Pidgin. A person pastes a message, uploads screenshots, speaks it, or forwards it to the Telegram bot, and learns in under a minute whether it is a scam: with the evidence behind every claim, the real message it imitates when there is one, and the next steps that fit the situation. Nothing needs a sign-up and the phone number is never stored.
+CheckAm is a free scam checker and multi-agent fraud intelligence and protection platform for Cameroon (Mobile Money, MTN and Orange scams, fake job and scholarship offers), in English, French and Pidgin. A person pastes a message, uploads screenshots, speaks it, or forwards it to the Telegram bot, and learns in under a minute whether it is a scam: with the evidence behind every claim, the real message it imitates when there is one, and the next steps that fit the situation. Nothing needs a sign-up and the phone number is never stored.
 
 Every check also feeds the institutions. Messages are linked into campaigns, and the analyst desk lets the fraud teams of operators, banks and regulators open any record (a check, a number, a campaign, an alert), act on the numbers and links behind a campaign, and publish signed public alerts that warn everyone.
 
@@ -124,7 +124,7 @@ Read it with care:
 - Abuse limits per client, stricter on sign-in; request bodies capped; screenshots accepted only when the first bytes are a real image; no path outside the built site is ever served.
 - Strict Content-Security-Policy, HSTS, no framing, no sniffing, microphone allowed for this site only.
 - Analyst sign-in with hashed passwords, short-lived tokens and optional two-factor authentication (authenticator app, recovery codes); publishing needs a signed contract and a verified signature.
-- Phone numbers are masked before storage and before every call to a language model. When a message is judged a scam or suspicious, the numbers it asks people to call or pay are also kept encrypted, so fraud teams and authorities can act on them: only the administrator can open one, for a written reason that is logged, and it is deleted with the check. A citizen's own number is never known or kept. Codes typed into a message ("my PIN is 4821") are removed. Screenshots are never stored. Checks are kept live for 24 months, then archived (compressed, masked) for up to 6 years on the server's disk, and the public counter survives both. A person's data can be removed on request.
+- Phone numbers are masked before storage and before every call to a language model. When a message is judged a scam or suspicious, the numbers it asks people to call or pay are also kept encrypted, so fraud teams and authorities can act on them: only the administrator can open one, for a written reason that is logged, and it is deleted with the check. A citizen's own number is never known or kept. Codes typed into a message ("my PIN is 4821") are removed. Screenshots are never stored. The one exception is a screenshot a person chooses to attach when sending feedback: only the analyst desk can open it, and it is deleted when the note is marked handled. Checks are kept live for 24 months, then archived (compressed, masked) for up to 6 years on the server's disk, and the public counter survives both. A person's data can be removed on request.
 - Messages are untrusted data for every model call. Secrets live only in the environment.
 - Official channels come from a validated file: a number listed for two operators, or an entry without a source, fails CI and is never loaded.
 Report a vulnerability privately: [SECURITY.md](SECURITY.md).
@@ -145,15 +145,11 @@ Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 - The code was written with AI coding assistants and reviewed and tested by the team.
 
 ## Team
-Team CheckAm, University of Buea, Cameroon. Each member leads one part of the work.
+Team CheckAm, University of Buea, Cameroon.
 
-| Lead | Area | What they own |
-|---|---|---|
-| **Kum Donalsien Akwo**, Project Lead | Whole product | Direction, agents, data, security, deployment |
-| **Chelsey**, Field and French Lead | Real-world truth | Field research, user testing, French wording, official channels |
-| **Emmanuela**, Pidgin and Community Lead | Language and reach | Pidgin messages, community testing, feedback from everyday users |
-
-Coach: Dr. Nsanyuy.
+- **Kum Donalsien Akwo**, Project Lead
+- **Chelsey**, Field Lead
+- **Emmanuela**, Community Lead
 
 ## History
 CheckAm began as an entry to the Open Agent Hackathon 2026 (Track 02, Team Ground Truth), where it was submitted on 27 October 2026. It has been developed as a product since. The Stop Arnaque 237 dataset and its collection pipeline (github.com/kadian-arch/stop-arnaque-237) predate it.

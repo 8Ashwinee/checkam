@@ -35,6 +35,7 @@ def test_anyone_can_send_feedback_and_only_the_desk_can_read_it():
     assert client.get(f"/analyst/feedback/{fid}/image", headers=op).status_code == 403
     assert client.post(f"/analyst/feedback/{fid}/done", headers=desk).status_code == 200
     assert fid not in {i["id"] for i in client.get("/analyst/feedback", headers=desk).json()["items"]}
+    assert client.get(f"/analyst/feedback/{fid}/image", headers=desk).status_code == 404     # a handled note keeps no screenshot
 
 
 def test_feedback_rejects_a_screenshot_that_is_not_an_image_or_too_big():
