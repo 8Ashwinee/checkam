@@ -13,6 +13,10 @@ CheckAm is a free scam checker and multi-agent fraud intelligence and protection
 
 Every check also feeds the institutions. Messages are linked into campaigns, and the analyst desk lets the fraud teams of operators, banks and regulators open any record (a check, a number, a campaign, an alert), act on the numbers and links behind a campaign, and publish signed public alerts that warn everyone.
 
+![A real check on checkam.me: a "send it back" MoMo message answered as a scam, with the evidence](docs/img/checkam-demo.gif)
+
+*A real check on the live site (the name and number in the message are made up). [Full-quality video](docs/img/checkam-demo.mp4).*
+
 | | |
 |---|---|
 | Web app (any phone, installs like an app) | https://checkam.me |

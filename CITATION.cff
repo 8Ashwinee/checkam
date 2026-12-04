@@ -9,6 +9,8 @@ authors:
     given-names: Ticha Chelsey Neh
   - family-names: Wasi
     given-names: Emmanuela Kah
+version: "1.0.0"
+date-released: "2026-12-03"
 repository-code: "https://github.com/kadian-arch/checkam"
 url: "https://checkam.me"
 license: Apache-2.0
