@@ -86,6 +86,8 @@ def db():
         WHEN lower(masked_text) LIKE '%camtel%' OR lower(masked_text) LIKE '%blue %' THEN 'camtel'
         WHEN lower(masked_text) LIKE '%mtn%' OR lower(masked_text) LIKE '%momo%' OR lower(masked_text) LIKE '%mobile money%' OR lower(masked_text) LIKE '%mobilemoney%' THEN 'mtn'
         ELSE 'other' END WHERE operator IS NULL""")
+    from . import reputation
+    reputation.ensure_schema(c)
     c.commit()
     return c
 

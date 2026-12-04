@@ -11,7 +11,7 @@ export type Card = {
   check_id: string; run_id: string; verdict: Verdict; confidence: number; evidence_level?: "strong" | "positive" | "limited" | "none" | "quiet"; quiet?: boolean; nothing?: boolean; headline: string;
   explain: string; why: Why[]; language: string; do_now: string[]; dont: string[]; questions?: string[]; ask_sender?: boolean; genuine_twin: Evidence | null;
   campaign: { id: string; size: number } | null; rounds: number; trace: TraceLine[]; error?: string;
-  receipt?: { id: string; url: string }; cached?: number; scheme?: string | null;
+  receipt?: { id: string; url: string }; cached?: number; scheme?: string | null; image_note?: string;
 };
 
 export type LoginResult = { token?: string; analyst?: { name: string; email: string; org: string; role?: string }; step?: "setup" | "code"; challenge?: string; setup_code_required?: boolean; recovery_codes?: string[] };

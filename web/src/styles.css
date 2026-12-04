@@ -368,10 +368,10 @@ section > h2 { font: 500 clamp(32px, 4vw, 48px)/1.05 var(--display); letter-spac
   --focus: #8a5200;
   --signal: #f5a524;
   --signal-ink: #1d1203;
-  --danger: #c93c12;
-  --caution: #9a6b00;
+  --danger: #b83410;
+  --caution: #855b00;
   --safe: #1f66c4;
-  --unsure: #5f6b7c;
+  --unsure: #566272;
   color-scheme: light;
 }
 :root[data-theme="light"] body::before { opacity: .025; }
@@ -493,6 +493,9 @@ a.primary, a.ghost { text-decoration: none; }
 .tbl .actions { white-space: nowrap; display: flex; gap: 6px; }
 .tbl input.mini { width: 100%; min-width: 120px; }
 
+/* the phone-only hint: neutral on purpose, a dashed outline and no verdict colour, so it never reads as an answer */
+.quick-hint { margin: 10px 0 0; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 10px; color: var(--paper); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.image-note { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--line-2); color: var(--paper); font-size: 15px; line-height: 1.5; }
 .note { margin: 10px 0 0; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 10px; color: var(--paper); font-size: 15px; line-height: 1.5; }
 .acted .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
 .acted .chip { border: 1px solid var(--line, #3a3a3a); background: transparent; color: inherit; padding: 8px 12px; border-radius: 999px; font: inherit; cursor: pointer; }
@@ -682,3 +685,19 @@ main:focus { outline: none; }
 .wait-note { margin: 0; color: var(--muted); font-size: 14px; }
 .wait-secs { color: var(--faint); font-family: var(--mono); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .wait-bar i { transition: none; } }
+
+/* analyst desk: a record opens through a real button inside its row; the row widens the target for the mouse */
+.rowlink { display: inline; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.rowlink:hover { text-decoration: underline; text-decoration-color: var(--signal-text); text-underline-offset: 3px; }
+h3 > .rowlink { text-transform: inherit; letter-spacing: inherit; }
+button.kpi { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.kpi b { font-family: var(--display); font-weight: 500; }
+tr.clickable:focus-within td { background: rgba(245, 165, 36, .07); }
+li.clickable:focus-within, .card.clickable:focus-within, .flag-card:focus-within { border-color: var(--signal); }
+
+/* waiting for a check: the bar moves only when the server reports a finished stage; before that it just shows that we are waiting */
+.wait-bar.idle i { width: 30%; animation: idle 1.3s ease-in-out infinite alternate; }
+@keyframes idle { from { transform: translateX(0); } to { transform: translateX(230%); } }
+@media (prefers-reduced-motion: reduce) { .wait-bar.idle i { width: 100%; opacity: .35; } }
+.live .ticker { color: var(--text); background: var(--ink); }
+.live .ticker small { color: var(--muted); }

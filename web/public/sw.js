@@ -1,11 +1,12 @@
-// Offline shell for the installed app. Checks always go to the network.
+// Offline shell for the installed app. Checks always go to the network. The small offline hint model (/offline-model.json) is kept
+// beside the shell so the phone can give a quick, clearly labelled hint with no signal.
 // Built files carry a hash in their name, so they are cached once and served from the cache; pages go to
 // the network first. Only a page may fall back to the cached home page: a script or stylesheet never gets
 // HTML in its place, which would leave a blank screen.
-const SHELL = "checkam-shell-v4";
+const SHELL = "checkam-shell-v5";
 const API = /^\/(check|checks|run|auth|analyst|alerts|traces|health|stats|telegram|receipts|v\/)/;
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/theme.js"])));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/theme.js", "/offline-model.json"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => {

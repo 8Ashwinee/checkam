@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:offline": "node scripts/offline-selftest.mjs"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

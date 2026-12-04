@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, Fragment } from "react";
+import { useEffect, useMemo, useState, Fragment, type ReactNode } from "react";
 import { api, type LoginResult } from "./api";
 import Logo from "./Logo";
 import TraceView from "./TraceView";
@@ -232,8 +232,12 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
   );
 }
 
-// a small helper: a record that opens on click or Enter, and is announced as a button
-const press = (fn: () => void) => ({ tabIndex: 0, role: "button" as const, onClick: fn, onKeyDown: (e: React.KeyboardEvent) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); fn(); } } });
+// A record that opens. Keyboard and screen reader users reach it through a real button inside the row (RowLink); the
+// click handler on the row only widens the target for the mouse, so rows keep their table and list semantics.
+const hit = (fn: () => void) => ({ onClick: fn });
+function RowLink({ children, expanded, title }: { children: ReactNode; expanded?: boolean; title?: string }) {
+  return <button type="button" className="rowlink" aria-expanded={expanded} title={title}>{children}</button>;
+}
 
 // every field of a record, for rows that expand in place
 function FieldList({ rec }: { rec: Record<string, any> }) {
@@ -305,9 +309,9 @@ function Overview({ token, guard, go, role }: { token: string; guard: G; go: Go;
           <h3>Latest flagged checks</h3>
           {st.flagged?.length ? (
             <ul className="feed">{st.flagged.map((f: any) => (
-              <li key={f.id} className={`${f.verdict} clickable`} title="Open this check" {...press(() => go({ name: "check", id: f.id }))}>
+              <li key={f.id} className={`${f.verdict} clickable`} title="Open this check" {...hit(() => go({ name: "check", id: f.id }))}>
                 <span className={`chip v-${f.verdict}`}>{f.verdict === "scam" ? "Scam" : "Risky"}</span>
-                <p>{f.masked_text.slice(0, 110)}</p>
+                <p><RowLink>{f.masked_text.slice(0, 110)}</RowLink></p>
                 <small>{(f.operator || "other").toUpperCase()} · {f.created.slice(5, 16).replace("T", " ")}{f.amount_fcfa ? ` · ${f.amount_fcfa.toLocaleString()} FCFA` : ""}</small>
               </li>
             ))}</ul>
@@ -334,7 +338,7 @@ const OPS: [string, string][] = [["", "All operators"], ["mtn", "MTN"], ["orange
 
 function Kpi({ label, value, sub, tone, onOpen }: { label: string; value: any; sub?: string; tone?: string; onOpen?: () => void }) {
   const body = <><span>{label}</span><b>{typeof value === "number" ? value.toLocaleString() : value}</b>{sub && <small>{sub}</small>}</>;
-  return onOpen ? <div className={`kpi clickable ${tone ?? ""}`} title={`Open: ${label}`} {...press(onOpen)}>{body}</div> : <div className={`kpi ${tone ?? ""}`}>{body}</div>;
+  return onOpen ? <button type="button" className={`kpi clickable ${tone ?? ""}`} title={`Open: ${label}`} onClick={onOpen}>{body}</button> : <div className={`kpi ${tone ?? ""}`}>{body}</div>;
 }
 
 function DayBars({ days }: { days: [string, Record<string, number>][] }) {
@@ -378,8 +382,8 @@ function Bars({ rows, mono, onOpen }: { rows: { key: string; n: number }[]; mono
   if (!rows?.length) return <p className="muted small">Nothing yet.</p>;
   const max = Math.max(...rows.map((r) => r.n));
   return <ul className="bars">{rows.map((r) => (
-    <li key={r.key} className={onOpen ? "clickable" : ""} title={onOpen ? "Open the records behind this" : undefined} {...(onOpen ? press(() => onOpen(r.key, r)) : {})}>
-      <span className={mono ? "mono" : ""}>{r.key}</span><i style={{ width: `${(100 * r.n) / max}%` }} /><b>{r.n}</b></li>
+    <li key={r.key} className={onOpen ? "clickable" : ""} title={onOpen ? "Open the records behind this" : undefined} {...(onOpen ? hit(() => onOpen(r.key, r)) : {})}>
+      <span className={mono ? "mono" : ""}>{onOpen ? <RowLink>{r.key}</RowLink> : r.key}</span><i style={{ width: `${(100 * r.n) / max}%` }} /><b>{r.n}</b></li>
   ))}</ul>;
 }
 
@@ -390,8 +394,8 @@ function CampTable({ camps, open }: { camps: any[]; open: (id: string) => void }
       <thead><tr><th>Records</th><th>Citizen checks</th><th>Signals</th><th>Numbers</th><th>Scam types</th><th>Last seen</th><th /></tr></thead>
       <tbody>
         {camps.map((c) => (
-          <tr key={c.id} className="clickable" title="Open this campaign" {...press(() => open(c.id))}>
-            <td><b>{c.size}</b> <small className="muted">{Object.entries(c.kinds).map(([k, v]) => `${v} ${k}`).join(" · ")}</small></td>
+          <tr key={c.id} className="clickable" title="Open this campaign" {...hit(() => open(c.id))}>
+            <td><RowLink><b>{c.size}</b> <small className="muted">{Object.entries(c.kinds).map(([k, v]) => `${v} ${k}`).join(" · ")}</small></RowLink></td>
             <td>{c.citizen_checks ? <span className="chip signal">{c.citizen_checks}</span> : "–"}</td>
             <td>{c.signals.join(", ")}</td>
             <td className="mono">{c.numbers.slice(0, 2).join(" ") || "–"}</td>
@@ -459,8 +463,8 @@ function Dossier({ token, guard, id, back, go }: { token: string; guard: G; id: 
               const expanded = openMember === m.id;
               return (
                 <Fragment key={m.id}>
-                  <tr className="clickable" title={isCheck ? "Open this check" : "Show everything held about this record"} {...press(() => (isCheck ? go({ name: "check", id: m.id }) : setOpenMember(expanded ? null : m.id)))}>
-                    <td><span className={`chip ${m.kind}`}>{m.kind}</span></td><td className="mono">{m.id}</td><td>{m.text}</td>
+                  <tr className="clickable" title={isCheck ? "Open this check" : "Show everything held about this record"} {...hit(() => (isCheck ? go({ name: "check", id: m.id }) : setOpenMember(expanded ? null : m.id)))}>
+                    <td><span className={`chip ${m.kind}`}>{m.kind}</span></td><td className="mono"><RowLink expanded={isCheck ? undefined : expanded}>{m.id}</RowLink></td><td>{m.text}</td>
                     <td>{m.url ? <a href={m.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{m.outlet}</a> : m.region || m.date || "–"}</td></tr>
                   {expanded && <tr className="expand"><td colSpan={4}><FieldList rec={m} /></td></tr>}
                 </Fragment>
@@ -470,7 +474,7 @@ function Dossier({ token, guard, id, back, go }: { token: string; guard: G; id: 
         </section>
         <section className="card">
           <h3>Numbers involved</h3>
-          <ul className="bars plain">{d.numbers.map((n: any) => <li key={n.phone_id} className="clickable" title="Open everything held about this number" {...press(() => go({ name: "number", code: n.phone_id }))}><span className="mono">{n.phone_id}</span><b>{n.times_reported ?? 0} reports · {n.times_in_alerts ?? 0} alerts</b></li>)}</ul>
+          <ul className="bars plain">{d.numbers.map((n: any) => <li key={n.phone_id} className="clickable" title="Open everything held about this number" {...hit(() => go({ name: "number", code: n.phone_id }))}><span className="mono"><RowLink>{n.phone_id}</RowLink></span><b>{n.times_reported ?? 0} reports · {n.times_in_alerts ?? 0} alerts</b></li>)}</ul>
         </section>
         <section className="card">
           <h3>Recommended actions</h3>
@@ -528,8 +532,8 @@ function Checks({ token, guard, go, filter, clear }: { token: string; guard: G; 
             <table className="tbl">
               <thead><tr><th>When</th><th>Verdict</th><th>Message (masked)</th><th>Numbers</th><th>Campaign</th><th /></tr></thead>
               <tbody>{shown.map((c) => (
-                <tr key={c.id} className="clickable" {...press(() => go({ name: "check", id: c.id }))} title="Open this check">
-                  <td className="mono">{c.created.slice(0, 16).replace("T", " ")}</td><td><span className={`chip v-${c.verdict}`}>{VLABEL[c.verdict]}</span></td>
+                <tr key={c.id} className="clickable" {...hit(() => go({ name: "check", id: c.id }))} title="Open this check">
+                  <td className="mono"><RowLink>{c.created.slice(0, 16).replace("T", " ")}</RowLink></td><td><span className={`chip v-${c.verdict}`}>{VLABEL[c.verdict]}</span></td>
                   <td className="clip">{c.masked_text}</td>
                   <td className="mono">{c.numbers.length ? c.numbers.map((n: string) => <button key={n} className="link mono" title="Open this number" onClick={(e) => { e.stopPropagation(); go({ name: "number", code: n }); }}>{n}</button>) : "–"}</td>
                   <td className="mono">{c.campaign_id ? <button className="link mono" title="Open this campaign" onClick={(e) => { e.stopPropagation(); go({ name: "dossier", id: c.campaign_id }); }}>{c.campaign_id.slice(-6)}</button> : "–"}</td>
@@ -564,7 +568,7 @@ function NumberDetail({ token, guard, code, go }: { token: string; guard: G; cod
         {r && <section className="card wide"><h3>Dataset record</h3><FieldList rec={r} /></section>}
         <section className="card wide"><h3>Citizen checks</h3>
           {d.checks.length ? <ul className="adm-list">{d.checks.map((c: any) => (
-            <li key={c.id} className="clickable" title="Open this check" {...press(() => go({ name: "check", id: c.id }))}><span className="mono small">{c.created.slice(0, 16).replace("T", " ")}</span><span className="clip">{c.masked_text}</span><span className={`chip v-${c.verdict}`}>{VLABEL[c.verdict] ?? c.verdict}</span></li>
+            <li key={c.id} className="clickable" title="Open this check" {...hit(() => go({ name: "check", id: c.id }))}><span className="mono small"><RowLink>{c.created.slice(0, 16).replace("T", " ")}</RowLink></span><span className="clip">{c.masked_text}</span><span className={`chip v-${c.verdict}`}>{VLABEL[c.verdict] ?? c.verdict}</span></li>
           ))}</ul> : <p className="muted small">No citizen check mentions this number.</p>}
         </section>
         <section className="card"><h3>Reports</h3>
@@ -589,10 +593,9 @@ function Oversight({ token, guard, go }: { token: string; guard: G; go: Go }) {
       <header className="pane-head"><h1>Operators</h1><p className="muted">Each operator side by side: citizen checks, how many were flagged, and the state of its case files.</p></header>
       <div className="cards">
         {d.operators.map((o) => (
-          <section key={o.operator} className="card clickable" title={`Open the flagged checks that name ${o.operator}`} role="button" tabIndex={0}
-            onClick={() => go({ name: "checks", filter: { label: `Flagged checks, ${o.operator}`, flagged: true, operator: o.operator } })}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") go({ name: "checks", filter: { label: `Flagged checks, ${o.operator}`, flagged: true, operator: o.operator } }); }}>
-            <h3 style={{ textTransform: "uppercase" }}>{o.operator}</h3>
+          <section key={o.operator} className="card clickable" title={`Open the flagged checks that name ${o.operator}`}
+            onClick={() => go({ name: "checks", filter: { label: `Flagged checks, ${o.operator}`, flagged: true, operator: o.operator } })}>
+            <h3 style={{ textTransform: "uppercase" }}><RowLink>{o.operator}</RowLink></h3>
             <p><b>{o.checks}</b> checks, <b>{o.flagged}</b> flagged</p>
             <p className="muted small">Case files: {st(o.case_files)}</p>
           </section>
@@ -796,12 +799,12 @@ function Memory({ token, guard, say, open }: { token: string; guard: G; say: (m:
         <h3>Waiting for review {flags ? `(${flags.length})` : ""}</h3>
         {!flags ? <p className="muted">Loading…</p> : flags.length === 0 ? <p className="muted">Nothing waiting.</p> : (
           <ul className="flag-list">{flags.map((f) => (
-            <li key={f.id} className="flag-card" tabIndex={0} role="button" title="Open the whole check" onClick={() => open(f.check_id)} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) open(f.check_id); }}>
+            <li key={f.id} className="flag-card" title="Open the whole check" onClick={() => open(f.check_id)}>
               <div className="flag-meta">
                 <span className="mono">{f.created.slice(0, 16).replace("T", " ")}</span>
                 <span>Answer given <span className={`chip v-${f.verdict}`}>{VLABEL[f.verdict] ?? f.verdict}</span></span>
                 <span>Person says <b>{VLABEL[f.suggested] ?? "not sure"}</b></span>
-                <span className="go">Open ›</span>
+                <span className="go"><RowLink>Open the check ›</RowLink></span>
               </div>
               <p className="flag-text">{f.masked_text}</p>
               <div className="flag-actions" onClick={(e) => e.stopPropagation()}>
@@ -824,7 +827,7 @@ function Memory({ token, guard, say, open }: { token: string; guard: G; say: (m:
               <thead><tr><th>Kind</th><th>Verdict</th><th>Memory</th><th>What was learned</th><th>From</th></tr></thead>
               <tbody>{mem.memories.slice().reverse().map((m) => (
                 <Fragment key={m.id}>
-                  <tr className="clickable" title="Show everything held about this memory" {...press(() => setOpenMem(openMem === m.id ? null : m.id))}><td>{m.kind}</td><td><span className={`chip v-${m.verdict}`}>{VLABEL[m.verdict] ?? m.verdict}</span></td>
+                  <tr className="clickable" title="Show everything held about this memory" {...hit(() => setOpenMem(openMem === m.id ? null : m.id))}><td><RowLink expanded={openMem === m.id}>{m.kind}</RowLink></td><td><span className={`chip v-${m.verdict}`}>{VLABEL[m.verdict] ?? m.verdict}</span></td>
                     <td className="mono">{m.layer}</td><td className="clip">{m.content}</td><td className="mono small">{m.source}</td></tr>
                   {openMem === m.id && <tr className="expand"><td colSpan={5}><FieldList rec={m} /></td></tr>}
                 </Fragment>
@@ -876,6 +879,21 @@ function CheckDetail({ token, guard, id, say, back, go }: { token: string; guard
         <dl className="detail-grid">{facts.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}</dl>
         {d.receipt && <p className="small"><a href={`/v/${c.id}`} target="_blank" rel="noreferrer">Open the signed answer people see when it is shared ›</a></p>}
       </section>
+      {(d.reputation?.length > 0 || d.forensics) && (
+        <section className="card wide">
+          <h3>What people reported, and the image</h3>
+          {d.reputation?.length > 0 && (
+            <ul className="adm-list">{d.reputation.map((r: any) => (
+              <li key={r.kind + r.subject}><span className="mono small">{r.kind === "number" ? `number ${r.subject}` : r.subject}</span>
+                <span>{r.status}: {r.reporters} reporter{r.reporters === 1 ? "" : "s"}, {r.days} day{r.days === 1 ? "" : "s"}{r.quarantined ? `, ${r.quarantined} set aside` : ""}{r.analyst_confirmed ? ", analyst confirmed" : ""}</span>
+                <span className="muted small">{(r.reasons ?? []).join("; ")}</span></li>
+            ))}</ul>
+          )}
+          {d.forensics && (
+            <p className="small">Image signals (a hint for you, never proof, never shown to the person): {d.forensics.signals.length ? d.forensics.signals.map((x: any) => `${x.name} ${x.strength}`).join(", ") : "none"}. Score {d.forensics.score}{d.forensics.confident ? ", two strong signals, the person was told to check on the phone itself" : ""}.</p>
+          )}
+        </section>
+      )}
       <section className="card wide">
         <h3>Your decision</h3>
         {openFlags.length > 0 ? <p className="muted small">{openFlags.length === 1 ? "Someone reported this answer as wrong" : `${openFlags.length} people reported this answer as wrong`}
@@ -923,8 +941,8 @@ function PublishedAlerts({ go, token, role }: { go: Go; token: string; role: str
         {msg && <p role="status" className="muted small">{msg}</p>}
       </section></div>}
       <div className="cards">{rows?.map((a) => (
-        <section key={a.id} className="card clickable" title="Open this alert" {...press(() => go({ name: "alert", id: a.id }))}>
-          <h3>{a.title}</h3><p>{a.body_en}</p>
+        <section key={a.id} className="card clickable" title="Open this alert" {...hit(() => go({ name: "alert", id: a.id }))}>
+          <h3><RowLink>{a.title}</RowLink></h3><p>{a.body_en}</p>
           <p className="mono small">{a.id} · {a.created.slice(0, 16)}{a.source ? ` · issued by ${a.source}` : ""} · {(a.operators || []).length ? a.operators.map((o: string) => o.toUpperCase()).join(", ") : "National"}</p>
           {a.signature && <p className="mono small sig">✓ signed {a.signature.slice(0, 24)}…</p>}
         </section>

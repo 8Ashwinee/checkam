@@ -1,7 +1,7 @@
 import Contribute from "./Contribute";
 import { useEffect, useRef, useState } from "react";
 import { api, type Card, type Evidence } from "./api";
-import { fill, type Dict } from "./i18n";
+import { fill, plural, type Dict } from "./i18n";
 
 const TONE: Record<Card["verdict"], string> = { scam: "danger", suspicious: "caution", looks_genuine: "safe", cant_tell: "unsure" };
 
@@ -13,7 +13,7 @@ function source(e: Evidence, t: Dict): string {
 }
 
 function plain(e: Evidence, t: Dict): string {
-  if (e.table === "world_model") return fill(t.n_linked, { n: (e.count ?? 0) + 1 });
+  if (e.table === "world_model") return plural(t, "n_linked", (e.count ?? 0) + 1);
   if (e.table === "genuine_messages") return e.text ? `"${e.text.slice(0, 140)}"` : "";
   if (e.table === "messages" || e.table === "nemotron") return e.detail ? `"${e.detail}"` : "";
   return e.detail ?? "";
@@ -61,6 +61,7 @@ export default function VerdictReport({ card, t, onAgain, askSender, followUp }:
 
       <h1 className="report-title" tabIndex={-1} ref={titleRef}>{card.headline}</h1>
       <p className="report-explain">{card.explain}</p>
+      {card.image_note && <p className="image-note" role="note">{card.image_note}</p>}
       {card.campaign && <p className="campaign"><span className="pulse" />{fill(t.campaign_badge, { n: card.campaign.size })}</p>}
 
       {askSender && (

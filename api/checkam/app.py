@@ -16,7 +16,8 @@ from .timeline import Timeline
 from .trace import public_line
 from .access import Account, Perm, EXTERNAL, ROLES, valid_role
 from . import access, agents, reports, config, dossier, ledger, privacy, retention, security, seed, store, telegram, totp
-from . import notifier
+from . import notifier, crowd, reputation, forensics
+from . import merchant, whatsapp
 from .adapters import memory, nvidia, scout, world
 from .adapters.data import data
 
@@ -34,6 +35,7 @@ app.add_middleware(security.Compress)
 
 @app.on_event("startup")
 def _startup():
+    reputation.ensure_schema(store.conn())
     if config.env("CHECKAM_ADMIN_EMAIL") and len(config.env("CHECKAM_ADMIN_PASSWORD") or "") >= 12:
         store.add_analyst(config.env("CHECKAM_ADMIN_EMAIL"), config.env("CHECKAM_ADMIN_PASSWORD"), "Administrator", "CheckAm", role="admin")
     if config.env("CHECKAM_ADMIN_EMAIL") and config.flag("CHECKAM_ADMIN_RESET_2FA", False):
@@ -597,7 +599,7 @@ def number_detail(code: str, email: str = Depends(need(Perm.READ_CHECKS))):
     mine = store.checks_with_number(code)
     if scope(email):
         mine = [c for c in mine if store.in_scope(store.get_check(c["id"]), scope(email))]
-    return {"code": code, "record": record[0] if record else None, "reports": reports, "alerts": alerts_, "checks": mine}
+    return {"code": code, "record": record[0] if record else None, "reports": reports, "alerts": alerts_, "checks": mine, "reputation": crowd.standing("number", code).as_dict()}
 
 
 @app.get("/analyst/checks/{check_id}")
@@ -608,7 +610,9 @@ def check_detail(check_id: str, email: str = Depends(need(Perm.READ_CHECKS))):
         raise HTTPException(404, "No such check")
     p = config.LOG_DIR / f"trace-{c['run_id']}.jsonl" if c.get("run_id") and str(c["run_id"]).isalnum() else None
     trace = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()] if p and p.exists() else []
-    return {"check": c, "flags": store.flags_for_check(check_id), "trace": trace, "receipt": store.get_receipt(check_id)}
+    image = next((t for t in trace if t.get("action") == "image_forensics"), None)
+    return {"check": c, "flags": store.flags_for_check(check_id), "trace": trace, "receipt": store.get_receipt(check_id),
+            "reputation": crowd.for_check(check_id), "forensics": {k: image[k] for k in ("signals", "score", "confident")} if image else None}
 
 
 class AlertIn(BaseModel):
@@ -724,13 +728,15 @@ def feedback_done(fid: str, email: str = Depends(need(Perm.REVIEW))):
 
 
 @app.post("/checks/{check_id}/flag")
-def flag(check_id: str, body: FlagIn):
+def flag(check_id: str, body: FlagIn, request: Request):
     """'This answer looks wrong.' It goes to the analysts' queue; it never changes an answer or the memory by itself."""
     if not re.fullmatch(r"C-[0-9a-f]{8,16}", check_id) or body.suggested not in VERDICTS + ("not_sure",):
         raise HTTPException(400, "Unknown check or suggestion")
     row = store.add_flag(check_id, body.suggested, body.note)
     if not row:
         raise HTTPException(404, "Unknown check")
+    if body.suggested == "scam":  # a person marking it a scam is one report on its numbers and links, counted once per person
+        crowd.report_check(check_id, security.client_ip(request))
     return {"ok": True, "flag": row["id"]}
 
 
@@ -740,7 +746,7 @@ class ContributeIn(BaseModel):
 
 
 @app.post("/checks/{check_id}/contribute")
-def contribute(check_id: str, body: ContributeIn):
+def contribute(check_id: str, body: ContributeIn, request: Request):
     """'You may use this message to improve CheckAm.' It needs the person's yes, and a real check; what they say it was is kept
     beside it for the honest evaluation. It changes no answer."""
     if not re.fullmatch(r"C-[0-9a-f]{8,16}", check_id) or body.label not in ("scam", "genuine", "not_sure"):
@@ -749,6 +755,8 @@ def contribute(check_id: str, body: ContributeIn):
         raise HTTPException(400, "The person has not agreed")
     if not store.add_contribution(check_id, body.label):
         raise HTTPException(404, "Unknown check")
+    if body.label == "scam":
+        crowd.report_check(check_id, security.client_ip(request))
     return {"ok": True}
 
 
@@ -788,13 +796,22 @@ def review_flag(flag_id: str, body: ReviewIn, email: str = Depends(need(Perm.REV
     if not row:
         raise HTTPException(404, "Unknown flag")
     store.admin_log(email, "flag_" + body.action, flag_id)
-    mem = _correct(row["check_id"], body.verdict or row["suggested"], body.note or row["note"], email, [row["check_id"], flag_id]) if body.action == "confirm" else None
+    final = body.verdict or row["suggested"]
+    mem = _correct(row["check_id"], final, body.note or row["note"], email, [row["check_id"], flag_id]) if body.action == "confirm" else None
+    # an analyst's word on the numbers and links: confirmed as a scam, or rejected (a confirmed genuine message, or a dismissed "it is a scam" flag)
+    if body.action == "confirm" and final == "scam":
+        crowd.analyst_decision(row["check_id"], email, "confirm")
+    elif (body.action == "confirm" and final == "looks_genuine") or (body.action == "dismiss" and row["suggested"] == "scam"):
+        crowd.analyst_decision(row["check_id"], email, "reject")
     return {"flag": row, "memory": mem}
 
 
 @app.post("/analyst/checks/{check_id}/correct")
 def correct(check_id: str, body: ReviewIn, email: str = Depends(need(Perm.REVIEW))):
-    return {"memory": _correct(check_id, body.verdict, body.note, email, [check_id])}
+    mem = _correct(check_id, body.verdict, body.note, email, [check_id])
+    if body.verdict in ("scam", "looks_genuine"):
+        crowd.analyst_decision(check_id, email, "confirm" if body.verdict == "scam" else "reject")
+    return {"memory": mem}
 
 
 @app.get("/analyst/memory")
@@ -1072,6 +1089,70 @@ def telegram_webhook(secret: str, update: dict, x_telegram_bot_api_secret_token:
     if not telegram.enabled() or not hmac.compare_digest(secret, telegram.SECRET) or not hmac.compare_digest(x_telegram_bot_api_secret_token, telegram.SECRET):
         raise HTTPException(404)
     telegram.handle(update)
+    return {"ok": True}
+
+
+@app.get("/health/channels")
+def health_channels():
+    """Which optional channels are switched on. A channel with missing settings is off, and this says so."""
+    return {"whatsapp": whatsapp.status(), "telegram": "on" if telegram.enabled() else "off"}
+
+
+@app.get("/whatsapp/webhook")
+def whatsapp_verify(request: Request):
+    """Meta's one-time handshake when the webhook is registered: echo hub.challenge if the verify token is ours."""
+    q = request.query_params
+    if not whatsapp.enabled() or q.get("hub.mode") != "subscribe" or not hmac.compare_digest(q.get("hub.verify_token", ""), whatsapp.verify_token()):
+        raise HTTPException(403)
+    return Response(q.get("hub.challenge", ""), media_type="text/plain")
+
+
+@app.post("/whatsapp/webhook")
+async def whatsapp_webhook(request: Request, x_hub_signature_256: str = Header(default="")):
+    raw = await request.body()
+    if not whatsapp.enabled():
+        raise HTTPException(404)
+    if not whatsapp.verify_signature(raw, x_hub_signature_256):
+        raise HTTPException(403, "Bad signature")
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        raise HTTPException(400, "Not JSON")
+    whatsapp.handle(payload if isinstance(payload, dict) else {})
+    return {"ok": True}
+
+
+# ======================= merchant and fintech risk API =======================
+@app.post("/api/v1/risk")
+def risk_api(body: merchant.RiskIn, x_api_key: str = Header(default="")):
+    """One answer for a shop, a wallet or a bank: low, medium, high or unknown, with reasons, evidence ids and an Ed25519 signature."""
+    status, out, headers = merchant.serve(x_api_key, body)
+    return JSONResponse(out, status_code=status, headers={"Cache-Control": "no-store", **headers})
+
+
+class NewApiClient(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    per_minute: int = Field(merchant.DEFAULT_PER_MINUTE, ge=1, le=1000)
+
+
+@app.get("/admin/api-clients")
+def admin_api_clients(_: str = Depends(admin)):
+    return {"clients": merchant.clients()}
+
+
+@app.post("/admin/api-clients")
+def admin_new_api_client(body: NewApiClient, who: str = Depends(admin)):
+    """A new key for the risk API. It is in this answer once; only its hash is kept."""
+    out = merchant.create(body.name, who, body.per_minute)
+    store.admin_log(who, "add_api_client", f"{out['id']} {out['name']}")
+    return out
+
+
+@app.post("/admin/api-clients/{client_id}/revoke")
+def admin_revoke_api_client(client_id: str, who: str = Depends(admin)):
+    if not re.fullmatch(r"K-[0-9a-f]{10}", client_id) or not merchant.revoke(client_id):
+        raise HTTPException(404, "No such API client")
+    store.admin_log(who, "revoke_api_client", client_id)
     return {"ok": True}
 
 

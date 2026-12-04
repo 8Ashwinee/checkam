@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { loadOfflineModel, looksRisky } from "./offline";
 import { api, streamCheck, MAX_SHOTS, type Card, type Context, type TraceLine, type PublicStats } from "./api";
 
 // which of the six visible stages a live agent step belongs to
@@ -14,7 +15,7 @@ function phase(l: TraceLine): number {
   if (l.agent_name === "Reporter") return 5;
   return 0;
 }
-import { fill, LANGS, pickLang, type Dict, type Lang } from "./i18n";
+import { fill, plural, LANGS, pickLang, type Dict, type Lang } from "./i18n";
 import VerdictReport from "./VerdictReport";
 import Logo from "./Logo";
 import Feedback from "./Feedback";
@@ -87,17 +88,14 @@ export default function Site() {
 
   return (
     <div className="site">
-      <a className="skip-link" href="#check">{t.skip}</a>
+      <a className="skip-link" href="#main">{t.skip}</a>
       <header className="masthead">
         <a className="brand" href="/" aria-label="CheckAm"><Logo /><span>Check<b>Am</b></span></a>
         <nav className="links">
           <a href="/#how">{t.nav_how}</a>
           <a href="/#alerts">{t.nav_alerts}</a>
         </nav>
-        <details className="menu">
-          <summary aria-label={t.nav_menu}>☰</summary>
-          <div><a href="/#how">{t.nav_how}</a><a href="/#alerts">{t.nav_alerts}</a><a href="/privacy">{t.privacy_link}</a></div>
-        </details>
+        <Menu t={t} />
         <div className="actions">
           <button className="theme" onClick={toggleTheme} aria-label={theme === "light" ? t.aria_dark : t.aria_light}>{theme === "light" ? "☾" : "☀"}</button>
           <button className="lang" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{t.lang}</button>
@@ -126,9 +124,31 @@ export default function Site() {
       <footer className="foot">
         <div className="brand small"><Logo /><span>Check<b>Am</b></span></div>
         <p>{t.footer_data}</p>
-        <p className="foot-links"><a href="/privacy">{t.privacy_link}</a> · <a href="/analyst">{t.footer_analysts}</a> · <Feedback lang={lang} /></p>
+        <p className="foot-links"><a href="/privacy">{t.privacy_title}</a> · <a href="/analyst">{t.footer_analysts}</a> · <Feedback lang={lang} /></p>
       </footer>
     </div>
+  );
+}
+
+// the narrow-screen menu: closes on Escape (focus goes back to its button), on a tap outside, and after a link is chosen
+function Menu({ t }: { t: Dict }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) box.current.open = false; };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && box.current) { box.current.open = false; box.current.querySelector("summary")?.focus(); } };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <details className="menu" ref={box} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary aria-label={t.nav_menu}><span aria-hidden>☰</span></summary>
+      <div onClick={(e) => { if ((e.target as HTMLElement).closest("a") && box.current) box.current.open = false; }}>
+        <a href="/#how">{t.nav_how}</a><a href="/#alerts">{t.nav_alerts}</a><a href="/privacy">{t.privacy_title}</a>
+      </div>
+    </details>
   );
 }
 
@@ -150,13 +170,19 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
   const [card, setCard] = useState<Card | null>(null);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  const [hint, setHint] = useState<"risky" | "clear" | null>(null);  // the phone-only hint, shown when the server cannot be reached
   const [ctx, setCtx] = useState<Context>({});
   const [listening, setListening] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState("");
   const [speech, setSpeech] = useState<Speech>(lang);  // the language the person speaks, which may differ from the site's
   const [voiceHelp, setVoiceHelp] = useState<VoiceHelpState | null>(null);
+  useEffect(() => { loadOfflineModel(); }, []);  // fetched once; the service worker keeps it for the next time with no signal
   const recog = useRef<{ stop: () => void } | null>(null);
   const top = useRef<HTMLElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [refocus, setRefocus] = useState(false);
+  // "Check another" brings the person back to an empty message box, not to the top of the page
+  useEffect(() => { if (refocus && !card) { box.current?.focus(); setRefocus(false); } }, [refocus, card]);
   const step = live.reduce((s, l) => Math.max(s, phase(l)), 0);
   const last = live[live.length - 1];
   const [secs, setSecs] = useState(0);
@@ -167,6 +193,11 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
     return () => window.clearInterval(id);
   }, [busy]);
   // the verdict is decided before the explanation is written; show it the moment it exists
+  // the waiting view only shows what the server has really reported: the stage it is in, the latest step it names, and how many it has taken
+  const acts = t.acts as Record<string, string>;
+  const who = t.agents as Record<string, string>;
+  const latest = [...live].reverse().find((l) => acts[l.action] && who[l.agent_name] && l.action !== "card");
+  const stage = t.steps[Math.min(step, t.steps.length - 1)];
   const gate = live.find((l) => l.action === "verdict_gate");
   const early = gate ? (() => { try { return JSON.parse(gate.output_summary || "{}").verdict as string; } catch { return ""; } })() : "";
 
@@ -181,12 +212,6 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
     const R = (window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).SpeechRecognition
       ?? (window as unknown as { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition;
     if (!R) { setVoiceMsg(t.voice_unsupported); return; }
-    const mic = await Microphone.probe();
-    if (mic.kind === "nomic") { setVoiceMsg(t.voice_nomic); return; }
-    if (mic.kind === "policy" || mic.kind === "site" || mic.kind === "phone" || mic.kind === "busy") {
-      setVoiceHelp({ kind: mic.kind, detail: `${mic.error}, site setting ${mic.siteState}${mic.policyAllows === false ? ", page policy blocks it" : ""}` });
-      return;
-    }
     let heard = false;
     let failed = false;
     const r = new R();
@@ -202,7 +227,16 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
       failed = true;
       const code = String(e?.error ?? "");
       setListening(false);
-      if (code === "not-allowed") { setVoiceHelp({ kind: "phone", detail: "speech recognition: not-allowed" }); setVoiceMsg(""); return; }
+      if (code === "not-allowed") {
+        // the browser's own prompt is the first thing that should appear; only when it refused do we look at why
+        setVoiceMsg("");
+        void Microphone.probe().then((mic) => {
+          if (mic.kind === "nomic") setVoiceMsg(t.voice_nomic);
+          else if (mic.kind === "ok") setVoiceHelp({ kind: "service", detail: "speech recognition: not-allowed, microphone itself allowed" });
+          else setVoiceHelp({ kind: mic.kind === "unknown" ? "phone" : (mic.kind as "policy" | "site" | "phone" | "busy"), detail: `${mic.error || "NotAllowedError"}, site setting ${mic.siteState}${mic.policyAllows === false ? ", page policy blocks it" : ""}` });
+        });
+        return;
+      }
       if (code === "service-not-allowed") { setVoiceHelp({ kind: "service", detail: "speech recognition: service-not-allowed" }); setVoiceMsg(""); return; }
       setVoiceMsg(code === "no-speech" ? t.voice_nospeech : code === "audio-capture" ? t.voice_nomic : code === "network" ? t.voice_network : code === "aborted" ? "" : t.voice_failed);
     };
@@ -222,6 +256,7 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
     setBusy(true);
     setErr("");
     setNote("");  // an older note never stays beside a new check
+    setHint(null);
     setLive([]);
     try {
       const c = await streamCheck({ text: body, sender: who, language: lang, files, context: cleanContext(ctx) }, (l) => setLive((x) => [...x, l]));
@@ -229,8 +264,12 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
       else if (c.error) setErr(c.error);
       else { setNote(""); setCard(c); }
       top.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    } catch {
-      setErr(t.error);
+    } catch (e) {
+      // only a request that never reached the server (no signal, server down) gets the phone-only hint; a refusal from the server does not
+      const unreachable = e instanceof TypeError || !navigator.onLine;
+      const m = unreachable && body.trim() ? await loadOfflineModel() : null;
+      if (m) { setErr(t.offline_no_server); setHint(looksRisky(m, body) ? "risky" : "clear"); }
+      else setErr(t.error);
     } finally {
       setBusy(false);
       setCtx((c) => (c.dictated ? { ...c, dictated: undefined } : c));  // the next message is typed again until it is dictated
@@ -240,7 +279,7 @@ function Hero({ t, lang, shared }: { t: Dict; lang: Lang; shared: string }) {
   if (card) {
     return (
       <section className="hero report-wrap" ref={top} id="check">
-        <VerdictReport card={card} t={t} onAgain={() => { setCard(null); setText(""); setSender(""); setFiles([]); }}
+        <VerdictReport card={card} t={t} onAgain={() => { setCard(null); setText(""); setSender(""); setFiles([]); setRefocus(true); }}
           askSender={card.ask_sender && !sender.trim() ? (who) => { setSender(who); setCard(null); go(who); } : undefined}
           // the person's answer goes back to the agents with the message, so they judge both together
           followUp={(a) => { const more = `${text}
@@ -258,11 +297,11 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
         <p className="lede">{t.hero_sub}</p>
       </div>
 
-      <div className={`console ${busy ? "busy" : ""}`}>
+      <div className={`console ${busy ? "busy" : ""}`} aria-busy={busy}>
         <div className="console-bar"><span /><span /><span /><code>checkam://check</code></div>
         <div className="field">
           <label className="field-label" htmlFor="message-box">{t.paste_label}</label>
-          <textarea id="message-box" value={text} onChange={(e) => setText(e.target.value)} placeholder={t.paste_placeholder} rows={6} maxLength={4000} disabled={busy} />
+          <textarea id="message-box" ref={box} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.paste_placeholder} rows={6} maxLength={4000} disabled={busy} />
         </div>
         {/* the tools sit outside the label so a press never also clicks the text box, and they flow to the width they are given */}
         {(canPaste || canDictate) && (
@@ -294,7 +333,7 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
             <input type="file" accept="image/*" multiple className="sr-only" disabled={busy}
               onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.target.value = ""; const all = [...files, ...picked]; if (all.length > MAX_SHOTS) setNote(fill(t.shots_limit, { n: MAX_SHOTS })); setFiles(all.slice(0, MAX_SHOTS)); }} />
             <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h3l2-2h6l2 2h3v12H4z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>
-            {files.length ? fill(t.screenshots_n, { n: files.length }) : t.screenshot}
+            {files.length ? plural(t, "screenshots_n", files.length) : t.screenshot}
           </label>
         </div>
         {files.length > 0 && (
@@ -327,11 +366,16 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
         {busy ? (
           <div className="live">
             <ol className="pipeline">
-              {t.steps.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}><i aria-hidden />{s}<span className="sr-only">{i < step ? " (done)" : i === step ? " (in progress)" : ""}</span></li>)}
+              {t.steps.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}><i aria-hidden />{s}<span className="sr-only">{i < step ? ` (${t.wait_done})` : i === step ? ` (${t.working})` : ""}</span></li>)}
             </ol>
-            <div className="wait-bar" aria-hidden><i style={{ width: `${Math.min(96, Math.round(((step + 1) / t.steps.length) * 100))}%` }} /></div>
+            {/* the bar is the share of stages the server has finished; before its first report it only shows that we are waiting */}
+            <div className={live.length ? "wait-bar" : "wait-bar idle"} aria-hidden><i style={{ width: live.length ? `${Math.round((step / t.steps.length) * 100)}%` : undefined }} /></div>
+            <p className="ticker" aria-hidden>
+              {latest
+                ? <><span>{fill(t.wait_latest, { agent: who[latest.agent_name], act: acts[latest.action] })}</span><small>{plural(t, "steps_done", live.length)}</small></>
+                : <span>{t.wait_sending}</span>}
+            </p>
             <p className="wait-note">{secs >= 25 ? t.wait_long : t.wait_usual} <span className="wait-secs">{fill(t.wait_secs, { n: secs })}</span></p>
-            <p className="sr-only" role="status">{t.steps[Math.min(step, t.steps.length - 1)]}</p>
             {early && (
               <p className={`early ${early}`} role="status"><b>{t[`verdict_${early}` as keyof Dict] as string}</b> <span>{t.writing_explanation}</span></p>
             )}
@@ -339,7 +383,9 @@ ${t.followup_prefix} ${a})`; setText(more); setCard(null); go(sender, more); }} 
         ) : (
           <button className="primary" disabled={!text.trim() && !files.length} onClick={() => go()}>{t.check}<span aria-hidden>→</span></button>
         )}
+        <p className="sr-only" role="status">{busy ? stage : ""}</p>
         {err && <p className="error" role="alert">{err}</p>}
+        {hint && <p className="quick-hint" role="status">{hint === "risky" ? t.offline_hint_risky : t.offline_hint_clear}</p>}
         {note && <p className="note" role="status">{note}</p>}
         <p className="privacy"><svg viewBox="0 0 24 24" aria-hidden><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" /></svg>{t.privacy}</p>
         {isIOS && (
@@ -399,7 +445,7 @@ function Thumb({ file, n }: { file: File; n: number }) {
 function How({ t }: { t: Dict }) {
   return (
     <section className="how" id="how">
-      <h2>{t.how_title}</h2>
+      <h2>{t.nav_how}</h2>
       <p className="lede">{t.how_sub}</p>
       <ol className="steps3">
         {([1, 2, 3] as const).map((n) => (
