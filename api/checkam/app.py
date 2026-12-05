@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .timeline import Timeline
 from .trace import public_line
@@ -423,7 +423,9 @@ def _tell(audience: str, text: str, link: str = "") -> None:
 
 
 def _audiences(acc: Account) -> list[str]:
-    return ["operator:" + acc.operator] if acc.operator else ["desk"]
+    if acc.operator:
+        return ["operator:" + acc.operator]
+    return ["desk", "admin"] if acc.role == "admin" else ["desk"]  # product feedback goes to the administrators only
 
 
 @app.get("/analyst/notifications")
@@ -674,13 +676,24 @@ class FlagIn(BaseModel):
     note: str = Field("", max_length=500)
 
 
+_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,200}\.[^@\s.]{2,}$")
+
+
 class FeedbackIn(BaseModel):
     kind: str = Field("idea", pattern=r"^(bug|idea|wrong_answer|other)$")
     message: str = Field(..., min_length=5, max_length=1500)
-    contact: str = Field("", max_length=120)
+    contact: str = Field("", max_length=120, description="Optional email, used only to answer this note")
     page: str = Field("", max_length=80)
     device: str = Field("", max_length=160)
     image_b64: str = Field("", max_length=2_200_000)
+
+    @field_validator("contact")
+    @classmethod
+    def _contact_is_an_email(cls, v: str) -> str:
+        v = v.strip()
+        if v and not _EMAIL.match(v):
+            raise ValueError("Give an email address, or leave this empty")
+        return v
 
 
 _IMAGE_MAGIC = ((bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "image/png"), (bytes([0xFF, 0xD8, 0xFF]), "image/jpeg"), (b"RIFF", "image/webp"))
@@ -700,17 +713,17 @@ def feedback(body: FeedbackIn):
         if not itype or len(image) > 1_500_000:
             raise HTTPException(400, "Send a PNG, JPEG or WebP screenshot under 1.5 MB")
     fid = store.feedback_add(body.kind, body.message, body.contact, body.page, body.device, image, itype)
-    _tell("desk", f"New feedback ({body.kind.replace('_', ' ')}): {privacy.mask(body.message)[:90]}", fid)
+    _tell("admin", f"New feedback ({body.kind.replace('_', ' ')}): {privacy.mask(body.message)[:90]}", fid)
     return {"ok": True, "id": fid}
 
 
 @app.get("/analyst/feedback")
-def feedback_list(status: str = "open", email: str = Depends(need(Perm.REVIEW))):
+def feedback_list(status: str = "open", email: str = Depends(need(Perm.ADMIN))):
     return {"items": store.feedback_list("done" if status == "done" else "open")}
 
 
 @app.get("/analyst/feedback/{fid}/image")
-def feedback_image(fid: str, email: str = Depends(need(Perm.REVIEW))):
+def feedback_image(fid: str, email: str = Depends(need(Perm.ADMIN))):
     if not re.fullmatch(r"FB-[0-9a-f]{8,16}", fid):
         raise HTTPException(404, "Not found")
     got = store.feedback_image(fid)
@@ -720,7 +733,7 @@ def feedback_image(fid: str, email: str = Depends(need(Perm.REVIEW))):
 
 
 @app.post("/analyst/feedback/{fid}/done")
-def feedback_done(fid: str, email: str = Depends(need(Perm.REVIEW))):
+def feedback_done(fid: str, email: str = Depends(need(Perm.ADMIN))):
     if not store.feedback_done(fid, email):
         raise HTTPException(404, "Not found")
     store.admin_log(email, "feedback_done", fid)

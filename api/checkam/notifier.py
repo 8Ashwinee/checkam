@@ -35,6 +35,8 @@ def recipients(audience: str) -> list[str]:
         acc = access.Account(a["email"], a["role"], a["org"])
         if audience == "desk" and not acc.operator:
             out.append(acc.email)
+        elif audience == "admin" and acc.role == "admin" and not acc.operator:
+            out.append(acc.email)
         elif audience.startswith("operator:") and acc.operator == audience.split(":", 1)[1]:
             out.append(acc.email)
     return out

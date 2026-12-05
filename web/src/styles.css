@@ -701,3 +701,4 @@ li.clickable:focus-within, .card.clickable:focus-within, .flag-card:focus-within
 @media (prefers-reduced-motion: reduce) { .wait-bar.idle i { width: 100%; opacity: .35; } }
 .live .ticker { color: var(--text); background: var(--ink); }
 .live .ticker small { color: var(--muted); }
+.fb-item.focus { outline: 2px solid var(--signal); outline-offset: 4px; border-radius: 6px; }

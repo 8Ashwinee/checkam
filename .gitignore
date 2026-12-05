@@ -18,3 +18,9 @@ web/dist/
 data/signing_key
 docs/*.docx
 data/checkam_secret
+
+# build and scratch output
+web/*.tsbuildinfo
+*.prof
+.claude/
+evals/results-*-all.json

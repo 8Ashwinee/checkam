@@ -310,7 +310,7 @@
   "privacy_h4": "Why a record is kept",
   "privacy_p4": "Saved records let CheckAm spot the same scam going round and warn people sooner. Phone numbers are replaced by codes before anything is saved, so a record does not hold your number, but a message can still contain other details, so we treat every record with care. A record is kept for {keep} months. After that it is counted into anonymous monthly totals and moved to a compressed archive that only the CheckAm administrator can open, and it is deleted from the archive after at most {years} years. Records are not published and not sold.",
   "privacy_h5": "Sharing and corrections",
-  "privacy_p5": "A share link shows the verdict and a signed proof that CheckAm gave it, never the message. If you tell us an answer looks wrong, an analyst may read the saved record to correct it.",
+  "privacy_p5": "A share link shows the verdict and a signed proof that CheckAm gave it, never the message. If you tell us an answer looks wrong, an analyst may read the saved record to correct it. If you send us feedback and give an email address, we use it only to reply to that note and delete it once the note is handled.",
   "privacy_h6": "Who runs it, and your rights",
   "privacy_p6": "CheckAm is run by the CheckAm team in Buea, Cameroon. The service is hosted and the AI services are provided by companies outside Cameroon, which process the data only to run the service. You can ask us to show, correct or delete a record: write to groundtruth.cm@gmail.com with the signed link of the answer (checkam.me/v/...). If an organisation such as a mobile operator is given access to campaign information in the future, this page will say so first.",
   "privacy_h7": "What CheckAm does not do",

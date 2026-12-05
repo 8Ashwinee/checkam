@@ -7,7 +7,7 @@ const T = {
     open: "Send feedback", title: "Tell us what to fix or improve", kind: "What is it about?",
     kinds: { idea: "An idea", bug: "Something is broken", wrong_answer: "A wrong answer", other: "Something else" },
     message: "Your message", ph: "Say it the way you would tell a friend. What did you expect, and what happened?",
-    contact: "How can we reach you? (optional)", shot: "Add a screenshot (optional)",
+    contact: "Your email, if you want an answer (optional)", contactNote: "We use it only to reply to this note and delete it once the note is handled.", badEmail: "That does not look like an email address.", shot: "Add a screenshot (optional)",
     warn: "A screenshot can show names, numbers or messages. Hide anything private before you send it.",
     send: "Send", sending: "Sending…", close: "Close", thanks: "Thank you. Your note reached the team.",
     fail: "Could not send. Check your connection and try again.", short: "Please write a few more words.", remove: "Remove screenshot",
@@ -16,7 +16,7 @@ const T = {
     open: "Envoyer un avis", title: "Dites-nous quoi corriger ou améliorer", kind: "De quoi s'agit-il ?",
     kinds: { idea: "Une idée", bug: "Quelque chose ne marche pas", wrong_answer: "Une mauvaise réponse", other: "Autre chose" },
     message: "Votre message", ph: "Dites-le comme à un ami. Qu'attendiez-vous, et que s'est-il passé ?",
-    contact: "Comment vous joindre ? (facultatif)", shot: "Ajouter une capture d'écran (facultatif)",
+    contact: "Votre e-mail, si vous voulez une réponse (facultatif)", contactNote: "Nous l'utilisons seulement pour répondre à ce message et le supprimons une fois le message traité.", badEmail: "Cette adresse e-mail ne semble pas valide.", shot: "Ajouter une capture d'écran (facultatif)",
     warn: "Une capture d'écran peut montrer des noms, des numéros ou des messages. Cachez ce qui est privé avant d'envoyer.",
     send: "Envoyer", sending: "Envoi…", close: "Fermer", thanks: "Merci. Votre message est bien arrivé à l'équipe.",
     fail: "Envoi impossible. Vérifiez votre connexion et réessayez.", short: "Écrivez encore quelques mots, s'il vous plaît.", remove: "Retirer la capture",
@@ -58,6 +58,7 @@ export default function Feedback({ lang }: { lang: Lang }) {
   };
   const submit = async () => {
     if (message.trim().length < 5) { setMsg(t.short); return; }
+    if (contact.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(contact.trim())) { setMsg(t.badEmail); return; }
     setBusy(true); setMsg("");
     try {
       await api.sendFeedback({
@@ -91,8 +92,9 @@ export default function Feedback({ lang }: { lang: Lang }) {
                   <textarea ref={area} rows={5} maxLength={1500} value={message} placeholder={t.ph} onChange={(e) => setMessage(e.target.value)} />
                 </label>
                 <label>{t.contact}
-                  <input type="text" maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="off" />
+                  <input type="email" inputMode="email" maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="email" />
                 </label>
+                <p className="muted small">{t.contactNote}</p>
                 <label>{t.shot}
                   <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => pick(e.target.files?.[0])} />
                 </label>
