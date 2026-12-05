@@ -1,0 +1,29 @@
+# CheckAm on openEuler (Huawei's server operating system), the same service as the main Dockerfile.
+#   docker build -f Dockerfile.openeuler -t checkam-openeuler .
+#   docker run -p 8000:8000 --env-file .env checkam-openeuler
+FROM node:24.22.1-slim AS node
+WORKDIR /build
+COPY web/package*.json web/
+RUN cd web && npm ci
+COPY web web
+RUN cd web && npm run build
+COPY engines/world-model/package*.json engines/world-model/
+COPY engines/scout-intent/package*.json engines/scout-intent/
+COPY engines/h-mem/package*.json engines/h-mem/
+RUN cd engines/world-model && npm ci && cd ../scout-intent && npm ci && cd ../h-mem && npm ci
+
+FROM openeuler/openeuler:24.03-lts-sp4
+RUN dnf install -y python3 python3-pip python3-devel gcc gcc-c++ make && dnf clean all
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
+COPY api/requirements.txt api/requirements.txt
+RUN python3 -m pip install --no-cache-dir -r api/requirements.txt
+COPY . .
+COPY --from=node /build/web/dist web/dist
+COPY --from=node /build/engines/world-model/node_modules engines/world-model/node_modules
+COPY --from=node /build/engines/scout-intent/node_modules engines/scout-intent/node_modules
+COPY --from=node /build/engines/h-mem/node_modules engines/h-mem/node_modules
+ENV PORT=8000 WORLD_MODEL_URL=http://127.0.0.1:8790 SCOUT_URL=http://127.0.0.1:8791 HMEM_URL=http://127.0.0.1:8792 HMEM_DIR=/app/data/hmem \
+    WORLD_MODEL_FILE=/app/data/world.json PYTHONUNBUFFERED=1
+EXPOSE 8000
+CMD ["sh", "deploy/start.sh"]

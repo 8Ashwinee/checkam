@@ -69,3 +69,11 @@ def test_the_store_works_against_a_real_postgresql_database(monkeypatch):
     assert store.settings()["alert_show_days"] == 30
     store.cache_put("k1", {"verdict": "scam"})
     assert store.cache_get("k1")["cached"] == 1 and store.counts()["checks"] == 1
+
+
+def test_opengauss_gets_on_duplicate_key_instead_of_on_conflict():
+    from checkam.pgcompat import for_opengauss
+    sql = "INSERT INTO t (id, v) VALUES (%s, %s) ON CONFLICT (id) DO UPDATE SET v = EXCLUDED.v"
+    out = for_opengauss(sql)
+    assert "ON CONFLICT" not in out and "ON DUPLICATE KEY UPDATE" in out
+    assert "ON CONFLICT" not in for_opengauss("INSERT INTO t (id) VALUES (%s) ON CONFLICT (id) DO NOTHING")
