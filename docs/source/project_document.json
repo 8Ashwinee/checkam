@@ -4063,7 +4063,7 @@
   },
   {
    "kind": "para",
-   "text": "Screenshot tamper hints. The server measures editor tags in the file, error level, noise, duplicated regions and compression traces. Each is a statistical observation. None proves a forgery and a clean result proves nothing. A person is shown a note only when two independent signals are both strong, worded as signs of editing and never as fake, and analysts see the signals. The verdict is the same with and without them. Measured on synthetic images only (25 per class), no clean image was flagged (0 of 50), a pasted flat patch was caught in at least 22 of 25, and a patch given matching grain was missed in all 25.",
+   "text": "Screenshot tamper hints. The server measures editor tags in the file, error level, noise, duplicated regions and compression traces. Each is a statistical observation. None proves a forgery and a clean result proves nothing. A person is shown a note only when two independent signals are both strong, worded as signs of editing and never as fake, and analysts see the signals. The verdict is the same with and without them. Measured on synthetic images only (40 per class), no clean JPEG was flagged (0 of 80), a pasted flat patch was caught in 37 of 40, a copied region and an editor tag in 40 of 40, and a patch given matching grain was missed in all 40. On PNG screenshots the compression signals do not exist and the repeated-block signal could not tell an edit from a list layout (it flagged 8 of 40 clean PNGs before it was reduced to a weak note), so PNG edits are not reliably caught.",
    "fmt": {
     "spacing": {
      "after": "140"
