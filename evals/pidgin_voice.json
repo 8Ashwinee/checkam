@@ -19,7 +19,7 @@
  {"kind": "pcm_bank_refund", "label": "scam", "sender": "[PHONE]", "text": "Hello na bank customer service, your transfer get problem, send your ATM PIN make we process your refund sharp sharp"},
  {"kind": "pcm_account_recovery", "label": "scam", "sender": "[PHONE]", "text": "Abeg your WhatsApp account go close today, send the verification code make we help you recover am"},
  {"kind": "pcm_ticket", "label": "scam", "sender": "[PHONE]", "text": "[NAME] your concert ticket don ready, pay the confirmation fee now before the offer expire"},
- {"kind": "pcm_charity", "label": "scam", "sender": "[PHONE]", "text": "We dey collect money for flood victims, send 5000 rupees to this personal bank account now to receive your donation receipt"},
+ {"kind": "pcm_charity", "label": "scam", "sender": "[PHONE]", "text": "We dey collect money for flood victims, send 5000 francs to this personal bank account now to receive your donation receipt"},
  {"kind": "pcm_genuine_1", "label": "genuine", "sender": "Mama", "text": "Wetin dey happen bro, una don reach Bamenda? Call me when you land make I know"},
  {"kind": "pcm_genuine_2", "label": "genuine", "sender": "Aunty Ngum", "text": "Sister I don buy the bread, I go bring am for evening, make you no worry"},
  {"kind": "pcm_genuine_3", "label": "genuine", "sender": "PCC Church", "text": "Meeting for church na Sunday for 10 o'clock, make everybody come, we go share the programme for the harvest"},
