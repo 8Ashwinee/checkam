@@ -1,7 +1,7 @@
 {
   "name": "CheckAm: before you send, check am",
   "short_name": "CheckAm",
-  "description": "Check a suspicious mobile money message and get an answer with evidence.",
+  "description": "Check a message, link, phone number, screenshot or spoken story for any kind of fraud and get an answer with evidence and next steps.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -53,7 +53,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Check a message",
+      "name": "Check something",
       "short_name": "Check",
       "url": "/#check",
       "icons": [

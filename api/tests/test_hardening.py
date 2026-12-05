@@ -71,7 +71,7 @@ def test_a_share_link_previews_with_its_verdict():
     fr = client.get(f"/v/{rid}", headers={"Accept-Language": "fr-FR"}).text
     assert '<html lang="fr">' in fr and "<title>CheckAm : Arnaque</title>" in fr
     other = client.get("/v/C-00000000").text
-    assert "<title>CheckAm: check a message before you send</title>" in other  # an unknown answer keeps the plain page
+    assert "<title>CheckAm: fraud protection for Cameroon</title>" in other  # an unknown answer keeps the plain page
 
 
 def test_nothing_leaves_for_the_ai_service_with_a_real_number_or_code(monkeypatch):

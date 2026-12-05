@@ -28,7 +28,7 @@ EVIDENCE = {
     "fr": {"strong": "preuves solides", "positive": "signes positifs", "limited": "preuves limitées, confirmez à la source", "none": "pas assez d'éléments", "quiet": "rien de risqué dedans"},
 }
 TEXT = {
-    "en": {"start": "Hi, I'm CheckAm 🛡️\n\nForward me anything that feels off (a message, a job or scholarship offer, a prize, a seller, a romance, a threat), or send screenshots. "
+    "en": {"start": "Hi, I'm CheckAm 🛡️\n\nForward me anything that feels like fraud (a message, a link, a phone number, a job or scholarship offer, a prize, a seller, a romance, a threat), send screenshots, or write what happened on a call or in person. "
                     "I compare it with real scam reports and official messages, then tell you what it is, why, and what to do. There is no sign-up and I do not keep your number.\n\nTry it: forward the last suspicious message you got.",
            "wait": "🔎 Checking…", "busy": "Too many checks from this chat. Try again in {s} s.",
            "why": "Why", "do": "What to do", "dont": "Don't", "error": "The check failed. Please try again in a minute.",
@@ -41,7 +41,7 @@ TEXT = {
            "after_title": "What to do now, since you already {did}", "thanks": "Thank you. An analyst will look at this.", "gone": "I no longer have that check.",
            "did": {"money": "sent money", "code": "gave a code", "documents": "sent your ID", "clicked": "opened the link", "installed": "installed an app"},
            "paid": "💸 I paid", "gavecode": "🔑 I gave a code", "sentid": "🪪 I sent my ID", "right": "👍 Right answer", "wrong": "👎 Wrong answer"},
-    "fr": {"start": "Bonjour, je suis CheckAm 🛡️\n\nTransférez-moi tout ce qui vous paraît louche (message, offre d'emploi ou de bourse, gain, vendeur, relation, menace), ou des captures d'écran. "
+    "fr": {"start": "Bonjour, je suis CheckAm 🛡️\n\nTransférez-moi tout ce qui ressemble à une fraude (message, lien, numéro de téléphone, offre d'emploi ou de bourse, gain, vendeur, relation, menace), envoyez des captures d'écran, ou écrivez ce qui s'est passé lors d'un appel ou en personne. "
                     "Je le compare à de vrais signalements et de vrais messages officiels, puis je vous dis ce que c'est, pourquoi, et quoi faire. Aucune inscription, et je ne garde pas votre numéro.\n\nEssayez : transférez le dernier message suspect que vous avez reçu.",
            "wait": "🔎 Vérification…", "busy": "Trop de vérifications depuis ce chat. Réessayez dans {s} s.",
            "why": "Pourquoi", "do": "Que faire", "dont": "À ne pas faire", "error": "La vérification a échoué. Réessayez dans une minute.",
@@ -76,10 +76,10 @@ def _remember(chat_id: int, message_ids: list, held: str, sender: str) -> None:
 _prefs: dict[int, str] = {}  # chat -> language chosen with /language
 
 MORE = {
-    "en": {"help": "<b>What I can do</b>\n• Forward me any message that feels off, or send screenshots. I tell you what it is, why, and what to do.\n"
+    "en": {"help": "<b>What I can do</b>\n• Forward me any message that feels off, send a link or a number, send screenshots, or write what happened. I tell you what it is, why, and what to do.\n"
                    "• Under an answer, tell me what you already did (paid, gave a code) and I give you the steps for that.\n"
                    "• /alerts the latest public alerts\n• /radar what is going round this week\n• /privacy how I treat your data\n• /language switch between English and French\n• /about what CheckAm is",
-           "about": "<b>CheckAm</b> protects people in Cameroon from scams before they lose money. I compare what you send with real scam reports, public alerts and genuine operator messages, "
+           "about": "<b>CheckAm</b> protects people in Cameroon from fraud before they lose money, whatever the channel: SMS, calls, WhatsApp, social media, email or in person. I compare what you send with real scam reports, public alerts and genuine operator messages, "
                     "and I explain every answer. Free, no sign-up, in English and French, and I understand Pidgin.\nOpen source: github.com/kadian-arch/checkam\nWebsite: checkam.me",
            "privacy": "<b>Your privacy</b>\nI never know or keep your own phone number. Numbers in the messages you send are replaced by codes before anything is saved. If a message is judged a scam, the number it asks you to call or pay is also kept encrypted so fraud teams can act on it; only the administrator can open it, for a written reason that is logged.  codes and PINs you type are removed, "
                       "and screenshots are never stored. The masked checks help spot scam campaigns and are kept in a compressed archive for up to {years} years. I do not publish or sell messages. "
@@ -91,10 +91,10 @@ MORE = {
            "thanks_row": "✅ Thank you for your feedback", "waiting_hint": "(I am still waiting for the sender, or what the message asks, if you want me to look at it again.)",
            "m_alerts": "📣 Latest alerts", "m_radar": "📊 This week", "m_privacy": "🔒 Privacy", "m_lang": "🌍 Français", "m_help": "❔ Help",
            "unknown_cmd": "I do not know that command. /help shows what I can do."},
-    "fr": {"help": "<b>Ce que je sais faire</b>\n• Transférez-moi tout message qui vous paraît louche, ou des captures d'écran. Je vous dis ce que c'est, pourquoi, et quoi faire.\n"
+    "fr": {"help": "<b>Ce que je sais faire</b>\n• Transférez-moi tout message qui vous paraît louche, envoyez un lien ou un numéro, des captures d'écran, ou écrivez ce qui s'est passé. Je vous dis ce que c'est, pourquoi, et quoi faire.\n"
                    "• Sous une réponse, dites-moi ce que vous avez déjà fait (payé, donné un code) et je vous donne les étapes pour ce cas.\n"
                    "• /alerts les dernières alertes publiques\n• /radar ce qui circule cette semaine\n• /privacy comment je traite vos données\n• /language changer de langue (français ou anglais)\n• /about ce qu'est CheckAm",
-           "about": "<b>CheckAm</b> protège les gens au Cameroun des arnaques avant qu'ils ne perdent de l'argent. Je compare ce que vous envoyez à de vrais signalements, aux alertes publiques et à de vrais messages d'opérateurs, "
+           "about": "<b>CheckAm</b> protège les gens au Cameroun de la fraude avant qu'ils ne perdent de l'argent, quel que soit le canal : SMS, appels, WhatsApp, réseaux sociaux, e-mail ou en personne. Je compare ce que vous envoyez à de vrais signalements, aux alertes publiques et à de vrais messages d'opérateurs, "
                     "et j'explique chaque réponse. Gratuit, sans inscription, en français et en anglais, et je comprends le pidgin.\nCode source ouvert : github.com/kadian-arch/checkam\nSite : checkam.me",
            "privacy": "<b>Votre vie privée</b>\nJe ne connais ni ne garde jamais votre propre numéro. Les numéros des messages que vous envoyez sont remplacés par des codes avant toute sauvegarde. Si un message est jugé arnaque, le numéro qu'il demande d'appeler ou de payer est aussi conservé chiffré pour que les équipes anti-fraude puissent agir ; seul l'administrateur peut l'ouvrir, pour une raison écrite et enregistrée.  les codes et PIN que vous tapez sont supprimés, "
                       "et les captures d'écran ne sont jamais conservées. Les vérifications anonymisées aident à repérer les arnaques qui circulent. Elles sont gardées dans une archive compressée jusqu'à {years} ans. Je ne publie ni ne vends aucun message. "
