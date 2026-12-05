@@ -28,6 +28,7 @@ class Perm(str, Enum):
     MEMORY = "memory"
     CONTRIBUTIONS = "contributions"
     ADMIN = "admin"
+    RISK_API = "risk_api"                # the merchant and fintech risk API, by API key (merchant.py)
 
 
 ALL = frozenset(Perm)
@@ -39,10 +40,12 @@ ROLES: dict[str, frozenset[Perm]] = {
     "operator": frozenset({Perm.READ_CHECKS, Perm.WATCH_READ, Perm.WATCH_WRITE, Perm.REPORTS, Perm.PUBLISH_OWN}),
     # the public judge account: looks at everything a reviewer needs and changes nothing on the live site
     "judge": frozenset({Perm.READ_CHECKS, Perm.READ_CAMPAIGNS, Perm.OVERSIGHT, Perm.WATCH_READ, Perm.REPORTS}),
+    # a merchant or fintech system calling the risk API with a key. It never signs in: only the administrator issues and revokes its keys
+    "api_client": frozenset({Perm.RISK_API}),
 }
 # accounts that belong to another organisation and so always sign in with a second step
 EXTERNAL = ("regulator", "operator")
-LABEL = {"admin": "Administrator", "analyst": "CheckAm desk", "regulator": "Authority", "operator": "Operator fraud team", "judge": "Judge (view only)"}
+LABEL = {"admin": "Administrator", "analyst": "CheckAm desk", "regulator": "Authority", "operator": "Operator fraud team", "judge": "Judge (view only)", "api_client": "API client (risk API)"}
 OPERATORS = ("mtn", "orange", "nexttel", "camtel", "other")
 OPERATOR_NAMES = {"mtn": "MTN", "orange": "Orange", "nexttel": "Nexttel", "camtel": "Camtel", "other": "Other operator"}
 # the bodies that may hold an authority account; "Other" lets the administrator name one that is not listed

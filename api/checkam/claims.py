@@ -114,7 +114,11 @@ CLAIMS = {
         "Do they ask you to pay something before you receive the loan?",
         "Vous demande-t-on de payer quelque chose avant de recevoir le prêt ?"),
     "official_document": (
-        r"\b(communiqu[ée] (?:officiel|de presse|du minist)|note de service|arr[êe]t[ée] (?:minist[ée]riel|n°)|d[ée]cision n°|official (?:notice|communiqu)|press release)",
+        r"\b(communiqu[ée] (?:officiel|de presse|du minist)|note de service|arr[êe]t[ée] (?:minist[ée]riel|n°)|d[ée]cision n°|official (?:notice|communiqu)|press release)"
+        # a notice that opens in an office-holder's voice for a named organisation ("Le directeur général de la Cameroon
+        # Civil Aviation Authority ..."): the head of a communiqué, whoever typed it
+        r"|(?m:^)\W*(?:le |la |l['’]|the |notre |our )?(?:directeur|directrice|director|ministre|minister|pr[ée]sident|president|secr[ée]taire|secretary|recteur|rector|doyen|dean|"
+        r"gouverneur|governor|pr[ée]fet|sous-pr[ée]fet|maire|mayor|commissaire|chef|head|managing director|chief)\b[^\n.,;:]{0,30}?\s(?:de la|du|des|de l['’]|d['’]|of the|of|at the)\s*(?-i:[A-Z])",
         "Check it on the ministry's or institution's official website or page: forged communiqués circulate on WhatsApp",
         "Vérifiez-le sur le site ou la page officielle du ministère ou de l'institution : de faux communiqués circulent sur WhatsApp",
         "Where did you see this communiqué first?",

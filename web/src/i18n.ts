@@ -14,6 +14,12 @@ export function pickLang(): Lang {
   return (navigator.languages ?? [navigator.language]).some((l) => l?.toLowerCase().startsWith("fr")) ? "fr" : "en";
 }
 
+// "{n} item" or "{n} items": the singular lives under the same key with _one, so a count of 1 reads right in both languages
+export function plural(t: Dict, key: string, n: number): string {
+  const d = t as unknown as Record<string, string>;
+  return fill((n === 1 && d[`${key}_one`]) || d[key], { n });
+}
+
 export function fill(s: string, vars: Record<string, string | number>): string {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 }

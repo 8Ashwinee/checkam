@@ -3,6 +3,7 @@
 Intake -> Planner -> Investigator -> Critic --(objections)--> Planner ... -> Reporter
 The Critic can reject findings and send work back; nothing reaches the Reporter without evidence.
 """
+import base64
 import hashlib
 import json
 import re
@@ -13,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
-from . import ids, notices, numbering, timeline, advice, claims, config, learned, ledger, privacy, store, wording
+from . import crowd, forensics, ids, notices, numbering, timeline, advice, claims, config, learned, ledger, privacy, store, wording
 from .adapters import linkcheck, memory, nvidia, ocr, scout, world
 from .adapters.data import data
 from .similarity import containment, cosine, jaccard, norm, shingles, words
@@ -136,9 +137,26 @@ FOOTPRINT = {
     "send_money": r"(?i)\b(send|pay|transfer|deposit|refund|return|lend|loan me|keep the rest|invest|envoie[sz]?|envoyez|envoyer|transf[èée]re[rz]?|transf[ée]rez|verse[rz]?|versez|"
                   r"d[ée]pose[rz]?|d[ée]posez|paie[sz]?|payez|payer|rembourse[rz]?|remboursez|renvoie[sz]?|renvoyez|pr[êe]te[rz]?|pr[êe]tez|cotise[rz]?|cotisez|investi(?:ssez|r))\b",
     "call_back": r"(?i)\b(call|whatsapp|contact|text|sms|appel\w*|joindre|[ée]cri\w*|contactez)\b",
-    "pin": r"(?i)\b(pin|code|otp|password|mot de passe)\b",
+    # handing a secret over takes a verb that hands it over or asks for it: setting, changing or resetting your own PIN
+    # through the operator's code, or a notice that says "do not share this OTP", is no demand for it
+    "pin": r"(?i)\b(give|send|share|tell|enter|type|read|confirm|provide|reply|respond|forward|dictate|ask(?:s|ed|ing)?|want(?:s|ed)?|need(?:s|ed)?|"
+           r"donne[rz]?|envoie[rz]?|envoyez|partage[rz]?|communique[rz]?|tape[rz]?|saisi\w*|entre[rz]|confirme[rz]?|lis(?:ez)?|r[ée]pond\w*|demand\w*|veut|exige\w*)\b"
+           r"(?:\W+\w+){0,4}\W+(pin|code|otp|password|mot de passe)\b",
     "personal_info": r"(?i)\b(cni|id card|identity|carte|passport|passeport|photo|dipl[oô]m\w*|cv|date of birth|naissance)\b",
 }
+
+
+def footprint_holds(ask: str, text: str) -> bool:
+    """Whether the message has the words a demand of this kind is made with. A field label ("LOGIN : ...", "ACCES: ...")
+    names what follows, it does not order anything, and a negated verb ("do not share this code") orders the opposite."""
+    for m in re.finditer(FOOTPRINT[ask], text):
+        if re.match(r"\s*[:=]", text[m.end():m.end() + 3]):
+            continue
+        before, after = text[max(0, m.start() - 40):m.start()], text[m.end():m.end() + 60]
+        if (NEGATED.search(before) or NEGATED_FR.search(before)) and not EXCEPTION.search(after):
+            continue
+        return True
+    return False
 
 
 def payer_note_is_label(text: str, sender_kind_: str) -> bool:
@@ -148,7 +166,21 @@ def payer_note_is_label(text: str, sender_kind_: str) -> bool:
 # a person telling what happened to them, not the message itself: what they were asked still counts
 RETOLD = re.compile(r"(?i)\b(i was|i said|insulted me|called several times|i had|i received|i realized|i cut|called me|told me|asked me|he said|she said|they said|he asked|they asked|it (?:just )?said|it says|it was|on m'a|il m'a|elle m'a|ils m'ont|j'ai re[çc]u|je devais|m'a demand[ée]|m'a appel[ée])\b")
 RETOLD_CODE = re.compile(r"(?i)\b(input|enter|type|give|send|share|confirm|taper|tape|donner|entrer|saisir|composer|confirmer)\b(?:\W+\w+){0,3}\W+(code|pin|otp|mot de passe|password)\b")
-RETOLD_CREDIT = re.compile(r"(?i)\b(received|sent to my account|credited|re[çc]u|sur mon compte)\b")
+# a teller who broke off the contact, or found it was not who it claimed: they judged it an attempt, though what was
+# asked of them is not in the account
+RETOLD_BROKE_OFF = re.compile(r"(?i)\b(?:i|je)\s+(?:cut|hung up|hang up|ended|dropped|blocked|stopped)\b|\bj'ai\s+(?:raccroch|coup[ée]|bloqu)\w*|"
+                              r"\b(?:was not|wasn'?t|was never|n'[ée]tait pas)\s+(?:from|de la part)\b|\bscam attempt\b|tentative d'arnaque|\bpretend\w*|se faisant passer|se faire passer")
+
+
+def broke_off(f: dict) -> bool:
+    """A first-person account of a contact the teller refused or saw through. Not a message that can be checked, but
+    it is a report of an attempt, and nothing in it speaks for the other side. A friend's "I hung up on the bank
+    and will call you back" tells nothing of the kind: the sender must not be someone the reader knows."""
+    known = f.get("sender_kind") == "contact" or f.get("relation") == "known"
+    return bool(f.get("retold") and RETOLD_BROKE_OFF.search(f["text"]) and not known and not risky_asks(f) and not unverified_credit(f))
+
+
+RETOLD_CREDIT =re.compile(r"(?i)\b(received|sent to my account|credited|re[çc]u|sur mon compte)\b")
 # a fee asked for the file, the application or the registration, said without a "pay" verb
 FEE_FOR = re.compile(r"(?i)(\d[\d .,]*\s?(?:f|fcfa|xaf|frs?)\b[^.]{0,40}\b(?:it'?s|is|c'est|est)\s+(?:for|pour)\s+(?:the|your|le|la|votre|ton|ta)\s+(?:application|file|registration|processing|dossier|inscription|candidature|traitement))|"
                      r"(frais\s+de\s+(?:dossier|candidature|inscription|traitement)|application\s+fee|processing\s+fee|registration\s+fee)")
@@ -405,9 +437,18 @@ def apply_context(facts: dict, context: dict | None, trace=None) -> dict:
 
 
 
+# "Your payment of 500 XAF to X has been completed": the amount and the payee sit between the noun and the verb. The
+# notice parser knows "payment was completed", which says the same thing, so that phrase is added beside it
+COMPLETED_PAYMENT = re.compile(r"(?i)\b(payment|purchase|transfer|transaction|recharge|paiement|achat|transfert)\s+(?:of|de|d')\s*[^.\n]{0,80}?\b(?:has|have|was|is|a|ont)\s+(?:been\s+|[ée]t[ée]\s+)?(?:successfully\s+)?(?:completed|successful|made|processed|effectu[ée]e?s?|r[ée]ussi\w*)\b")
+REDACTED_SENDER =re.compile(r"(?i)\s*\[?\s*(?:redacted|masked|removed|hidden|anonymi[sz]ed)\s*\]?\s*")
+
+
 def intake(text: str, trace: Trace, image: tuple[str, str] | None = None, sender: str = "", lang_hint: str = "",
            images: list[tuple[str, str]] | None = None) -> dict:
     channel = "text"
+    # a sender that was blanked out (a redaction mark) names nobody: it cannot vouch for the message
+    if REDACTED_SENDER.fullmatch(sender or ""):
+        sender = ""
     images = (list(images or []) or ([image] if image else []))[:MAX_SHOTS]
     if images:
         read = read_screenshots(images, trace)
@@ -449,7 +490,7 @@ def intake(text: str, trace: Trace, image: tuple[str, str] | None = None, sender
     if llm:
         said = {("send_money" if a == "pay_fee" else a) for a in llm.get("asks", []) if a in ASKS or a == "pay_fee"}
         # the model may add what the rules missed, but only demands the message has words for
-        kept = {a for a in said if re.search(FOOTPRINT[a], seen)}
+        kept = {a for a in said if footprint_holds(a, seen)}
         ignored = sorted(said - kept - set(asks))
         if ignored:
             trace.log("Intake", "ignored_demand", input=ignored, output="the model read demands the message has no words for", status="rejected")
@@ -480,7 +521,7 @@ def intake(text: str, trace: Trace, image: tuple[str, str] | None = None, sender
     # notices do not (hundreds of posts, a free mailbox, a fee, a private number, a link to follow)
     windfall = staked or bool(FREE_CASH.search(facts["text"])) or bool(PROMISE.search(RECRUITING.sub(" ", facts["text"])))
     out["windfall"] = bool(windfall)  # a prize, gift, grant or free money: not a job notice
-    notice = notices.TransactionNotice.parse(facts["text"])
+    notice = notices.TransactionNotice.parse(facts["text"]) or notices.TransactionNotice.parse(COMPLETED_PAYMENT.sub(lambda m: m.group(0) + ". " + m.group(1) + " was completed", facts["text"]))
     out["notice"] = notice.summary if notice else None
     if notice:
         out["promise"] = out["windfall"] = False  # "you bought 500 MB, 100 MB bonus included" confirms a purchase, it promises nothing
@@ -638,6 +679,29 @@ def _fid() -> str:
     return "F" + uuid.uuid4().hex[:6]
 
 
+def _crowd_finding(case: Case, kind: str, subject: str, what_en: str, what_fr: str, trace: Trace) -> Finding | None:
+    """What people reported, once the threshold rule in reputation.py says it counts (several independent reporters over days).
+    Never strong, never in an evaluation run, never over an official sender, and only where the message itself does something risky.
+    The reasons of the rule go to the analysts' trace; the person sees only the plain count."""
+    f = case.facts
+    if case.holdout or f.get("sender_kind") in ("official", "registered"):
+        return None
+    if not (risky_asks(f) or f.get("promise") or f["links"] or f["asks"]):
+        return None
+    try:
+        st = crowd.standing(kind, subject)
+    except Exception:
+        return None  # reputation is a hint; a store fault never stops a check
+    trace.log("Investigator", "crowd_standing", output={"kind": kind, "status": st.status, "reporters": st.reporters, "days": st.days, "reasons": st.reasons}, target="Critic")
+    if not st.reported or st.status != "reported":
+        return None
+    n, d = st.reporters, max(st.days, 1)
+    return Finding(_fid(), "number_history" if kind == "number" else "link_history",
+                   L(case, f"{what_en} has been reported as a scam by {n} different people over {d} day{'s' if d != 1 else ''}",
+                     f"{what_fr} a été signalé comme arnaque par {n} personnes différentes sur {d} jour{'s' if d != 1 else ''}"),
+                   "scam", "medium", [{"table": "reputation", "id": subject if kind == "link" else "number", "detail": f"{n} reporters, {d} days"}])
+
+
 def _tool_number_history(case: Case, trace: Trace) -> list[Finding]:
     out = []
     done: set[str] = set()
@@ -681,7 +745,8 @@ def _tool_number_history(case: Case, trace: Trace) -> list[Finding]:
                                + (" et " if fr else " and ").join(said) + (f" ({when})" if when else ""),
                                "scam", "strong" if total else "medium", ev, verify={"kind": "number", "code": code, "count": total}))
         else:
-            out.append(Finding(_fid(), "number_history", L(case, f"The number starting {n['prefix']} has not been reported yet", f"Le numéro commençant par {n['prefix']} n'a pas encore été signalé"), "context", "weak"))
+            heard = _crowd_finding(case, "number", code, f"The number starting {n['prefix']}", f"Le numéro commençant par {n['prefix']}", trace)
+            out.append(heard or Finding(_fid(), "number_history", L(case, f"The number starting {n['prefix']} has not been reported yet", f"Le numéro commençant par {n['prefix']} n'a pas encore été signalé"), "context", "weak"))
     return out
 
 
@@ -717,8 +782,9 @@ def _tool_link_history(case: Case, trace: Trace) -> list[Finding]:
                 case.facts.setdefault("old_sites", []).append(host)
             calm = (sender_ok and ("click_link" not in case.facts["asks"] and not case.facts.get("promise") or host in SHORTENERS)) or established \
                 or not harm_path(case.facts) or plain_old_link(case.facts)
-            out.append(Finding(_fid(), "link_history", L(case, f"The link {host} is not an operator website, and nobody has reported it yet", f"Le lien {host} n'est pas un site d'opérateur, et personne ne l'a encore signalé"),
-                               "context" if calm else "scam", "weak" if calm else "medium", [{"table": "message", "id": host}]))
+            heard = None if calm else _crowd_finding(case, "link", host, f"The link {host}", f"Le lien {host}", trace)
+            out.append(heard or Finding(_fid(), "link_history", L(case, f"The link {host} is not an operator website, and nobody has reported it yet", f"Le lien {host} n'est pas un site d'opérateur, et personne ne l'a encore signalé"),
+                                        "context" if calm else "scam", "weak" if calm else "medium", [{"table": "message", "id": host}]))
         out += _vet_site(case, host, age, established)
     return out
 
@@ -851,15 +917,42 @@ def _tool_similar_scams(case: Case, trace: Trace) -> list[Finding]:
                     verify={"kind": "similar", "id": best[3]["id"], "score": round(best[0], 3)})]
 
 
+def declared_operators(case: Case) -> set[str]:
+    """Operators the reader's own input names: the sender field, otherwise the brand written in the message."""
+    out: set[str] = set()
+    sender = (case.facts.get("sender") or "")
+    for key in ("mtn", "orange", "camtel"):
+        if re.search(BRANDS[key], sender):
+            out.add(key)
+    if not out:
+        for key in ("mtn", "orange", "camtel"):
+            if re.search(BRANDS[key], case.facts.get("text") or ""):
+                out.add(key)
+    # a message naming both (a comparison, "send to my Orange Money") does not declare one
+    return out if len(out) == 1 else set()
+
+
 def _tool_genuine_twin(case: Case, trace: Trace) -> list[Finding]:
     rows = data().sql(f"SELECT id, operator, message_kind, message_text, sender_shown FROM {DB}.genuine_messages", trace, why="real operator messages")
     held = norm(case.holdout_text) if case.holdout_text else None
     rows = [r for r in rows if r["id"] not in case.holdout and norm(r["message_text"]) != held]
     mine = shingles(case.facts["text"])
+    # who the message says it is from: the sender field first, then the brand in the text. A twin held for a different
+    # operator never gives its name to the message (an MTN text is not "a real Orange message" for sharing wording)
+    declared = declared_operators(case)
+    if declared:
+        own = [r for r in rows if str(r["operator"]).lower() in declared]
+        if own:
+            rows = own
     best = max(rows, key=lambda r: jaccard(mine, shingles(r["message_text"])), default=None)
     if not best:
         return []
     score = jaccard(mine, shingles(best["message_text"]))
+    if declared and str(best["operator"]).lower() not in declared:
+        who = "/".join(sorted(declared)).upper()
+        return [Finding(_fid(), "genuine_twin", L(case, f"It shares wording with a real {str(best['operator']).upper()} message, but it says it comes from {who}, so it is not matched as one",
+                                                  f"Il partage des mots avec un vrai message de {str(best['operator']).upper()}, mais il se présente comme venant de {who} : il n'est pas rapproché d'un message officiel"),
+                        "context", "weak")]
     if score < 0.2:
         return [Finding(_fid(), "genuine_twin", L(case, "It does not look like any real operator message we know", "Il ne ressemble à aucun vrai message d'opérateur que nous connaissons"), "context", "weak")]
     extra = sorted(words(case.facts["text"]) - words(best["message_text"]))[:12]
@@ -1164,13 +1257,15 @@ MASS_HIRING = re.compile(r"(?i)(?<![\d.,])(\d{1,3}(?:[ .]\d{3})+|\d{2,6})\s+(?:\
 # contact on that organisation's own site cannot be confirmed from the message: real ones are published on the
 # organisation's own pages. Acronyms are matched in capitals only (ADC, PAD, ONU), words in any case
 KNOWN_ISSUERS = re.compile(r"(?i)\b(port autonome|a[ée]roports? du cameroun|camair|minfopra|fonction publique|elecam|elections cameroon|perenco|carrefour|"
-                           r"santa lucia|chococam|boissons du cameroun|brasseries|nestl[ée]|total ?[ée]nergies|nations unies|united nations|programme alimentaire mondial|"
+                           r"santa lucia|chococam|boissons du cameroun|brasseries|nestl[ée]|total ?[ée]nergies?|nations unies|united nations|programme alimentaire mondial|"
                            r"world food programme|afriland|ecobank|bicec|soci[ée]t[ée] g[ée]n[ée]rale|union bank|minesup|minesec|minist[èe]re|ministry of|"
                            r"orange cameroun|mtn cameroon|camtel|eneo|cnps)\b|(?-i:\b(?:PAD|ADC|ONU|VNU|PAM|WFP|UNICEF|UNHCR|PNUD|UNDP|UBA|CCAA)\b)")
 # any organisation named as a company, bank, group, university or ministry, not only the names listed above: a notice that
 # speaks for it but gives nothing to check on its own side is as unconfirmable as one naming a listed organisation
 GENERIC_ISSUER = re.compile(r"\b((?:[A-Z][\w&'’-]+\s+){1,3}(?:S\.?A\.?(?:R\.?L\.?)?|Ltd|Limited|Group|Groupe|Holding|Bank|Banque|Company|Compagnie|Corporation|Industries|Foundation|Fondation|Agency|Agence|University|Universit[ée]|Cameroun|Cameroon))\b|"
-                            r"\b((?:Ministry|Minist[èe]re|Universit[ée]|University|Banque|Bank|Agence|Agency|Groupe|Group)\s+(?:of|de|du|des|d')\s*[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+){0,3})")
+                            r"\b((?:Ministry|Minist[èe]re|Universit[ée]|University|Banque|Bank|Agence|Agency|Groupe|Group)\s+(?:of|de|du|des|d')\s*[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+){0,3})|"
+                            # a company introduced by what it is: "le groupe Total Énergie", "la société Santa Lucia"
+                            r"\b(?:groupe|group|soci[ée]t[ée]|company|entreprise)\s+((?:[A-Z][\w&'’-]+)(?:\s+[A-Z][\w&'’-]+){0,2})")
 
 
 def named_issuer(text: str) -> str:
@@ -1179,7 +1274,7 @@ def named_issuer(text: str) -> str:
     if m:
         return m.group(0).strip()
     g = GENERIC_ISSUER.search(text)
-    return re.sub(r"^(?:The|Le|La|Les|L')\s*", "", (g.group(1) or g.group(2)).strip()) if g else ""
+    return re.sub(r"^(?:The|Le|La|Les|L')\s*", "", next(x for x in g.groups() if x).strip()) if g else ""
 
 
 # a way to apply that can be checked in person is a channel too
@@ -1298,6 +1393,11 @@ def arbitrate(case: Case, trace: Trace) -> None:
             "Les vrais messages « vous avez reçu de l'argent » viennent du système de l'opérateur sous son propre nom, jamais d'un numéro personnel. Celui-ci a été tapé par une personne"),
             "scam", "strong", [{"table": "message", "id": "sender", "detail": privacy.mask(case.facts.get("sender") or "")}], status="accepted"))
         credit = True
+    if broke_off(case.facts) and not warns and not any(f.tool == "retold_contact" for f in case.findings):
+        case.findings.append(Finding(_fid(), "retold_contact", L(case,
+            "You describe a contact you cut off or saw through. The account alone cannot show what it asked of you, so nobody can clear it. If it asked for money, a code or a call back, it was an attempt: report it and do not answer again",
+            "Vous décrivez un contact que vous avez coupé ou démasqué. Le récit seul ne montre pas ce qu'on vous a demandé, donc personne ne peut le blanchir. S'il demandait de l'argent, un code ou de rappeler, c'était une tentative : signalez-la et ne répondez plus"),
+            "scam", "medium", [{"table": "message", "id": "account", "detail": "a contact the teller cut off or doubted"}], status="accepted"))
     opportunity = advice.announcement(case.facts["text"]) and not trusted and not warns
     if opportunity and not any(f.tool == "opportunity" for f in case.findings):
         claim = linkcheck.claimed(case.facts["text"], case.language)
@@ -1813,6 +1913,27 @@ def _receipt(check_id: str, card: dict, text: str) -> dict:
 
 
 # ======================= the loop =======================
+IMAGE_EDITED_NOTE = {"en": "This image shows signs of editing, so check the message on the phone itself.",
+                     "fr": "Cette image montre des signes de retouche, alors vérifiez le message sur le téléphone lui-même."}
+
+
+def _image_forensics(images: list[tuple[str, str]], trace: Trace) -> dict | None:
+    """Tamper signals of the screenshots as sent. The strongest result over the images is kept. Signal names go to the trace
+    (analysts read the full trace; citizens never see these fields). A fault here never stops a check."""
+    best = None
+    for b64, _mime in images:
+        try:
+            r = forensics.analyse(base64.b64decode(b64))
+        except Exception:
+            continue
+        if best is None or (r["confident"], r["score"]) > (best["confident"], best["score"]):
+            best = r
+    if best is not None:
+        trace.log("Intake", "image_forensics", output="image checked for signs of editing", target="Reporter",
+                  signals=[{"name": s["name"], "strength": s["strength"]} for s in best["signals"]], score=best["score"], confident=best["confident"])
+    return best
+
+
 def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: str = "", language: str = "", run_id: str | None = None,
               holdout: tuple = (), persist: bool = True, echo: bool = True, on_line=None,
               images: list[tuple[str, str]] | None = None, context: dict | None = None) -> dict:
@@ -1832,6 +1953,7 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
                           "run_id": trace.run_id, "channel": "text", "operator": hit.get("operator", "other"), "carriers": hit.get("carriers", []), "amount_fcfa": hit.get("amount_fcfa"),
                           "scheme": hit.get("scheme")})
         return {**hit, "check_id": check_id, "run_id": trace.run_id, "trace": trace.public() + [public_line(x) for x in hit.get("trace", [])], "receipt": _receipt(check_id, hit, text)}
+    edited = _image_forensics(images, trace)  # measured and logged for analysts; it never reaches the verdict
     facts = intake(text, trace, images=images, sender=sender, lang_hint=language)
     apply_context(facts, context, trace)
     facts["scam_story"] = scam_story(facts["text"])
@@ -1874,6 +1996,9 @@ def run_check(text: str = "", *, image: tuple[str, str] | None = None, sender: s
                        "source": {"kind": world.CHECKS, "at": store.now(), "runId": trace.run_id}, "entities": []}], trace, agent="Reporter")
         case.campaign = None
     card = report(case, verdict, confidence, trace)
+    if edited and edited["confident"]:
+        # the only thing a citizen is told, and only when two independent signals are strong; never "fake", never a change of verdict
+        card["image_note"] = L(case, IMAGE_EDITED_NOTE["en"], IMAGE_EDITED_NOTE["fr"])
     if persist:
         store.save_check({"id": check_id, "created": store.now(), "masked_text": privacy.mask(facts["text"], store.vault_put)[:2000], "verdict": verdict,
                           "confidence": confidence, "language": case.language, "numbers": [n["code"] for n in facts["numbers"] if n["code"]],

@@ -14,6 +14,7 @@
   "sender_placeholder": "Number or name shown on your phone (optional)",
   "screenshot": "Screenshots",
   "screenshots_n": "{n} added, add more",
+  "screenshots_n_one": "{n} added, add more",
   "remove": "Remove",
   "check": "Check it",
   "checking": "Checking",
@@ -51,7 +52,6 @@
   "check_another": "Check another message",
   "share": "Warn someone",
   "share_text": "I checked this message on CheckAm: {verdict}. Before you send, check it:",
-  "how_title": "How it works",
   "how_sub": "Simple, and you can always see why.",
   "agent_intake": "Reads your message or screenshot, finds numbers, links and what it asks of you. Spots tricks aimed at fooling AI.",
   "agent_planner": "Decides what to look up for this message.",
@@ -82,6 +82,7 @@
   "src_sender": "Sender shown on your phone",
   "src_route": "In the message",
   "n_linked": "{n} linked records",
+  "n_linked_one": "{n} linked record",
   "agents": {
     "Intake": "Reader",
     "Planner": "Planner",
@@ -114,7 +115,8 @@
     "payer_note": "reading the payment note"
   },
   "working": "working",
-  "steps_done": "{n} steps",
+  "steps_done": "{n} steps so far",
+  "steps_done_one": "{n} step so far",
   "ask_sender_title": "Who sent it?",
   "ask_sender_sub": "Type the name or number shown at the top of the message on your phone. With it, we can usually give a clear answer.",
   "check_again": "Check again",
@@ -275,7 +277,6 @@
   "contrib_open": "Give this message to improve CheckAm",
   "voice_retry": "Try again",
   "voice_close": "Close",
-  "paste_short": "Paste",
   "aria_dark": "Dark mode",
   "aria_light": "Light mode",
   "aria_lang": "Change language",
@@ -284,7 +285,6 @@
   "sponsor_evidence": "Evidence in",
   "sponsor_graph": "Campaign graph and guard by",
   "sponsor_reason": "Reasoning by",
-  "privacy_link": "Privacy",
   "evidence_one": "source checked",
   "evidence_many": "sources checked",
   "how_1_t": "Paste or share it",
@@ -319,5 +319,12 @@
   "privacy_p4_none": "Saved records let CheckAm spot the same scam going round and warn people sooner. Phone numbers are replaced by codes before anything is saved, so a record does not hold your number. A record is kept for {keep} months, then it is counted into anonymous monthly totals and deleted. Records are not published and not sold.",
   "wait_usual": "A careful check usually takes 10 to 20 seconds. It compares your message with real scam reports.",
   "wait_long": "Still working. New scams and slow connections take longer. Please keep this page open.",
-  "wait_secs": "{n} s"
+  "wait_secs": "{n} s",
+  "wait_sending": "Sending your message…",
+  "wait_done": "done",
+  "wait_latest": "Latest step: {agent}, {act}",
+  "offline_hint_label": "Quick check on your phone",
+  "offline_hint_risky": "Quick check on your phone: this looks risky. The full check can see more. Check again when you are online.",
+  "offline_hint_clear": "Quick check on your phone: nothing stood out. The full check can see more. Check again when you are online.",
+  "offline_no_server": "CheckAm cannot be reached right now."
 }

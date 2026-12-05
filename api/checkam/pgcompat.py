@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS reports_issued (id TEXT PRIMARY KEY, created TEXT, ki
 CREATE TABLE IF NOT EXISTS enrol_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT);
 CREATE TABLE IF NOT EXISTS vault (token TEXT PRIMARY KEY, kind TEXT, sealed TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS contributions (check_id TEXT PRIMARY KEY, created TEXT, label TEXT, language TEXT);
+CREATE TABLE IF NOT EXISTS report_events (id BIGSERIAL PRIMARY KEY, kind TEXT, subject TEXT, fp TEXT, at DOUBLE PRECISION, analyst TEXT DEFAULT '');
 """
 
 _REPLACE = re.compile(r"^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*(?:\(([^)]*)\))?\s*VALUES\s*(.*)$", re.I | re.S)
@@ -80,8 +81,17 @@ def _quote(col: str) -> str:
     return '"' + col.strip().strip('"') + '"'
 
 
-def translate(sql: str, params):
-    """SQLite-dialect SQL and parameters in, PostgreSQL SQL and parameters out."""
+_CONFLICT_UPDATE = re.compile(r"ON CONFLICT\s*\([^)]*\)\s*DO UPDATE SET", re.I)
+_CONFLICT_NOTHING = re.compile(r"ON CONFLICT\s*\([^)]*\)\s*DO NOTHING", re.I)
+
+
+def for_opengauss(sql: str) -> str:
+    """openGauss spells an upsert ON DUPLICATE KEY UPDATE; the rest of the PostgreSQL text is accepted as it is."""
+    return _CONFLICT_NOTHING.sub("ON DUPLICATE KEY UPDATE NOTHING", _CONFLICT_UPDATE.sub("ON DUPLICATE KEY UPDATE", sql))
+
+
+def translate(sql: str, params, dialect: str = "postgresql"):
+    """SQLite-dialect SQL and parameters in, PostgreSQL (or openGauss) SQL and parameters out."""
     m = _REPLACE.match(sql)
     if m:
         table, cols, rest = m.group(1).lower(), m.group(2), m.group(3)
@@ -90,6 +100,8 @@ def translate(sql: str, params):
         updates = ", ".join(f"{_quote(c)} = EXCLUDED.{_quote(c)}" for c in names if c not in pk)
         sql = f"INSERT INTO {table} ({', '.join(_quote(c) for c in names)}) VALUES {rest} ON CONFLICT ({', '.join(_quote(c) for c in pk)}) DO " + \
               (f"UPDATE SET {updates}" if updates else "NOTHING")
+    if dialect == "opengauss":
+        sql = for_opengauss(sql)
     if params is None or (isinstance(params, (tuple, list)) and not params):
         return sql, None
     sql = sql.replace("%", "%%")
@@ -122,6 +134,8 @@ class Conn:
     def __init__(self, url: str):
         import psycopg  # only needed when a PostgreSQL address is configured
         self._c = psycopg.connect(url, autocommit=True, row_factory=_row_factory)
+        # openGauss speaks the PostgreSQL protocol but not every PostgreSQL statement
+        self.dialect = "opengauss" if "opengauss" in str(self._c.execute("SELECT version()").fetchone()[0]).lower() else "postgresql"
         for statement in [s.strip() for s in SCHEMA.split(";") if s.strip()]:
             self._c.execute(statement)
         # checks saved before the operator column existed: read it back from the stored (masked) text
@@ -132,7 +146,7 @@ class Conn:
             ELSE 'other' END WHERE operator IS NULL""")
 
     def execute(self, sql: str, params=()):
-        sql2, params2 = translate(sql, params)
+        sql2, params2 = translate(sql, params, self.dialect)
         return self._c.execute(sql2, params2)
 
     def commit(self):  # every statement is committed as it runs

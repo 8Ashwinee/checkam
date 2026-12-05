@@ -119,3 +119,8 @@ def test_public_check_count_does_not_grow_when_the_same_message_is_repeated():
     store.save_check({**row, "id": "C-dd000002"})
     after = client.get("/stats/public").json()
     assert after["checks"] == before["checks"] and after["repeats"] == before["repeats"] + 1
+
+
+def test_the_desk_and_machine_routes_are_never_listed_by_search_engines():
+    for path in ("/analyst/overview", "/admin/api-clients", "/whatsapp/webhook"):
+        assert "noindex" in client.get(path).headers.get("x-robots-tag", ""), path

@@ -42,7 +42,7 @@ export default function Receipt({ id }: { id: string }) {
       <a className="skip-link" href="#answer">{t.skip}</a>
       <header className="masthead">
         <a className="brand" href="/" aria-label="CheckAm"><Logo /><span>Check<b>Am</b></span></a>
-        <div className="actions"><button className="theme" onClick={flip} aria-label={theme === "light" ? t.aria_dark : t.aria_light}>{theme === "light" ? "☾" : "☀"}</button><button className="lang" onClick={() => setLang(lang === "en" ? "fr" : "en")}>{t.lang}</button></div>
+        <div className="actions"><button className="theme" onClick={flip} aria-label={theme === "light" ? t.aria_dark : t.aria_light}>{theme === "light" ? "☾" : "☀"}</button><button className="lang" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{t.lang}</button></div>
       </header>
       <main className="receipt-main" id="answer" tabIndex={-1}>
         {missing && (
@@ -59,7 +59,7 @@ export default function Receipt({ id }: { id: string }) {
             <dl className="rc-facts">
               <div><dt>{t.rc_number}</dt><dd className="mono">{r.receipt.id}</dd></div>
               <div><dt>{t.rc_when}</dt><dd>{when}</dd></div>
-              <div><dt>{t.confidence}</dt><dd>{Math.round(r.receipt.confidence * 100)}%</dd></div>
+              <div><dt>{t.confidence}</dt><dd>{Math.round(r.receipt.confidence * 100)}{lang === "fr" ? " %" : "%"}</dd></div>
             </dl>
             {r.valid && (
               <form className="rc-match" onSubmit={(e) => { e.preventDefault(); if (text.trim()) match(); }}>
