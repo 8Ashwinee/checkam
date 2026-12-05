@@ -7,7 +7,7 @@ const ROLE_LABEL: Record<string, string> = { admin: "Administrator", analyst: "C
 const KEY = "checkam.analyst";
 type Session = { token: string; name: string; org: string; role: string };
 type Filter = { label: string; flagged?: boolean; scamType?: string; number?: string; operator?: string };
-type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "watchlist" } | { name: "oversight" } | { name: "reports" } | { name: "feedback" }
+type View = { name: "overview" } | { name: "campaigns" } | { name: "dossier"; id: string } | { name: "checks"; filter?: Filter } | { name: "memory" } | { name: "alerts" } | { name: "admin" } | { name: "watchlist" } | { name: "oversight" } | { name: "reports" } | { name: "feedback"; id?: string } | { name: "notifications" }
   | { name: "check"; id: string } | { name: "number"; code: string } | { name: "alert"; id: string };
 type Go = (v: View) => void;
 // what each detail page belongs to in the left rail
@@ -180,18 +180,16 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
   const nav: [View["name"], string][] = [["overview", "Overview"],
     ...(s.role !== "operator" ? [["campaigns", "Campaigns"] as [View["name"], string]] : []), ["checks", "Citizen checks"], ["watchlist", "Watchlist"],
     ...(s.role === "regulator" || s.role === "judge" || desk ? [["oversight", "Operators"] as [View["name"], string]] : []),
-    ...(desk ? [["memory", "Review & memory"] as [View["name"], string]] : []), ["alerts", "Published alerts"], ...(desk ? [["feedback", "Feedback"] as [View["name"], string]] : []), ["reports", "Reports"],
+    ...(desk ? [["memory", "Review & memory"] as [View["name"], string]] : []), ["alerts", "Published alerts"], ...(s.role === "admin" ? [["feedback", "Feedback"] as [View["name"], string]] : []), ["reports", "Reports"],
     ...(s.role === "admin" ? [["admin", "Administration"] as [View["name"], string]] : [])];
   const guard = (p: Promise<any>) => p.catch((e) => { if (e.status === 401) out(); throw e; });
   const [notes, setNotes] = useState<{ unread: number; items: any[] }>({ unread: 0, items: [] });
-  const [showNotes, setShowNotes] = useState(false);
   useEffect(() => {
     const load = () => api.notifications(s.token).then(setNotes).catch(() => {});
     load();
     const t = window.setInterval(load, 60000);
     return () => window.clearInterval(t);
   }, [s.token]);
-  const openNotes = () => { setShowNotes(!showNotes); if (!showNotes && notes.unread) api.notificationsRead(s.token).then(() => setNotes((n) => ({ ...n, unread: 0 }))).catch(() => {}); };
   const here = PARENT[view.name] ?? view.name;
   return (
     <div className="desk">
@@ -204,8 +202,7 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
           ))}
         </nav>
         <div className="notes">
-          <button className="link small" onClick={openNotes} aria-expanded={showNotes}>Notifications{notes.unread ? ` (${notes.unread} new)` : ""}</button>
-          {showNotes && <ul className="plain small">{notes.items.length ? notes.items.slice(0, 8).map((n) => <li key={n.id}><button className="link small" onClick={() => { setShowNotes(false); if (n.link) setStack([{ name: "alert", id: n.link } as View]); }}>{n.text}</button><br /><span className="muted">{n.at.slice(0, 16).replace("T", " ")}</span></li>) : <li className="muted">Nothing yet.</li>}</ul>}
+          <button className="link small" onClick={() => { setStack([{ name: "notifications" } as View]); if (notes.unread) api.notificationsRead(s.token).then(() => setNotes((n) => ({ ...n, unread: 0 }))).catch(() => {}); }} aria-current={view.name === "notifications" ? "page" : undefined}>Notifications{notes.unread ? ` (${notes.unread} new)` : ""}</button>
         </div>
         </div>
         <div className="who"><b>{s.name}</b><span>{s.org}</span><span className="muted small">{ROLE_LABEL[s.role] ?? s.role}</span><button className="link small" onClick={out}>Sign out</button></div>
@@ -219,7 +216,8 @@ function Desk({ s, out }: { s: Session; out: () => void }) {
         {view.name === "check" && <CheckDetail token={s.token} guard={guard} id={view.id} say={say} back={back} go={go} />}
         {view.name === "number" && <NumberDetail token={s.token} guard={guard} code={view.code} go={go} />}
         {view.name === "oversight" && <Oversight token={s.token} guard={guard} go={go} />}
-        {view.name === "feedback" && <FeedbackDesk token={s.token} guard={guard} say={say} />}
+        {view.name === "notifications" && <Notifications items={notes.items} go={go} />}
+        {view.name === "feedback" && s.role === "admin" && <FeedbackDesk token={s.token} guard={guard} say={say} focus={view.id} />}
         {view.name === "reports" && <ReportsView token={s.token} guard={guard} say={say} />}
         {view.name === "watchlist" && <Watchlist token={s.token} guard={guard} say={say} go={go} />}
         {view.name === "memory" && <Memory token={s.token} guard={guard} say={say} open={(id) => go({ name: "check", id })} />}
@@ -744,8 +742,31 @@ function Watchlist({ token, guard, say, go }: { token: string; guard: G; say: (m
   );
 }
 
+// the full list of what the signed-in team has been told; a click opens the item itself, the rail only shows the heading
+function Notifications({ items, go }: { items: any[]; go: (v: View) => void }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const target = (n: any): View | null => (!n.link ? null : /^FB-/.test(n.link) ? { name: "feedback", id: n.link } : { name: "alert", id: n.link } as View);
+  return (
+    <>
+      <header className="pane-head"><h1>Notifications</h1><p className="muted">What happened that concerns your team. Select one to read it.</p></header>
+      <section className="card wide flat">
+        {items.length === 0 ? <p className="muted">Nothing yet.</p> : items.map((n) => {
+          const t = target(n);
+          return (
+            <article key={n.id} className="fb-item">
+              <button type="button" className="link" aria-expanded={open === n.id} onClick={() => setOpen(open === n.id ? null : n.id)}>{n.text.length > 70 ? n.text.slice(0, 70) + "…" : n.text}</button>
+              <div className="muted small mono">{n.at.slice(0, 16).replace("T", " ")}{n.read ? "" : " · new"}</div>
+              {open === n.id && (<><p className="flag-text">{n.text}</p>{t && <button type="button" className="fb-btn" onClick={() => go(t)}>Open</button>}</>)}
+            </article>
+          );
+        })}
+      </section>
+    </>
+  );
+}
+
 // what people send from the "Send feedback" button; screenshots are fetched with the sign-in and shown only here
-function FeedbackDesk({ token, guard, say }: { token: string; guard: G; say: (m: string) => void }) {
+function FeedbackDesk({ token, guard, say, focus }: { token: string; guard: G; say: (m: string) => void; focus?: string }) {
   const [status, setStatus] = useState<"open" | "done">("open");
   const [items, setItems] = useState<any[] | null>(null);
   const [shots, setShots] = useState<Record<string, string>>({});
@@ -763,10 +784,10 @@ function FeedbackDesk({ token, guard, say }: { token: string; guard: G; say: (m:
           <button type="button" className="fb-btn ghost" disabled={status === "done"} onClick={() => setStatus("done")}>Handled</button>
         </div>
         {!items ? <p className="muted">Loading…</p> : items.length === 0 ? <p className="muted">Nothing here.</p> : items.map((f) => (
-          <article key={f.id} className="fb-item">
+          <article key={f.id} className={"fb-item" + (f.id === focus ? " focus" : "")} id={f.id}>
             <div className="flag-meta"><span className="mono">{f.created.slice(0, 16).replace("T", " ")}</span><span className="chip">{f.kind.replace("_", " ")}</span><span>{f.page}</span></div>
             <p className="flag-text">{f.message}</p>
-            <p className="muted small">{f.contact ? `Contact: ${f.contact}. ` : ""}{f.device}</p>
+            <p className="muted small">{f.contact ? <>Reply to: <a href={`mailto:${f.contact}`}>{f.contact}</a>. </> : "No email left. "}{f.device}</p>
             {f.has_image && (shots[f.id] ? <img src={shots[f.id]} alt="Screenshot sent with this note" /> : <button type="button" className="fb-btn ghost" onClick={() => show(f.id)}>Show screenshot</button>)}
             {status === "open" && <div className="fb-row"><button type="button" className="fb-btn" onClick={() => done(f.id)}>Mark handled</button></div>}
           </article>
