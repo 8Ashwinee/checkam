@@ -461,7 +461,7 @@ function How({ t }: { t: Dict }) {
 }
 
 function PrivacyPage({ t, keep, archive }: { t: Dict; keep: number; archive: number }) {
-  const parts = [1, 2, 3, 4, 5, 6] as const;
+  const parts = [1, 2, 3, 4, 5, 6, 7] as const;
   return (
     <section className="legal">
       <h1>{t.privacy_title}</h1>

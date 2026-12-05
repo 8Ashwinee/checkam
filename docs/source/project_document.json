@@ -75,7 +75,7 @@
   },
   {
    "kind": "para",
-   "text": "Version 2.3   |   30 November 2026",
+   "text": "Version 2.4   |   5 December 2026",
    "fmt": {
     "spacing": {
      "after": "360"
@@ -323,7 +323,7 @@
   },
   {
    "kind": "para",
-   "text": "CheckAm is a multi-agent fraud intelligence and protection platform for Cameroon, in English and French, and it understands Pidgin English. For a person it answers one question: is this message, link, offer or story a scam? It covers every kind of scam that reaches people as a message or a story, for example mobile money \"sent by mistake\" and \"account blocked\" messages, fake prizes and loans, fake jobs and scholarships, \"multiply your money\" investment schemes, fake sellers and parcels, impersonation of operators and officials, and romance scams. A person submits a message, up to six screenshots, or speaks it, and receives a verdict, the evidence behind each reason and the next steps to take, on a web app that installs like an ordinary app, in a Telegram bot, or through a programming interface. For institutions it turns every check into intelligence: messages are linked into campaigns, and an analyst desk lets the fraud teams of operators, banks and regulators open any record, see the numbers and links behind a campaign, and publish signed public alerts.",
+   "text": "CheckAm is a fraud protection and fraud intelligence platform for Cameroon, in English and French. Pidgin English is understood but is not a display language. For a person it answers one question: is this message, link, phone number, screenshot or story a fraud? A person can check something that reached them by any channel (SMS, a call that they describe, WhatsApp, social media, email or someone in person), and it can be any kind of fraud, for example mobile money \"sent by mistake\" and \"account blocked\" messages, fake jobs and scholarships, impersonation of operators and officials, investment and prize schemes, fake sellers and parcels, romance and phishing. A person submits a message, a link, a number, up to six screenshots, or speaks it, and receives a verdict, the evidence behind each reason and the next steps to take, on a web app that installs like an ordinary app or in a Telegram bot. The same checks feed the institutions: messages are linked into campaigns, numbers and links gain a reputation under abuse rules, and an analyst desk with roles for administrators, analysts, authorities and operators lets fraud teams open any record, act on the numbers and links behind a campaign, and publish signed public alerts. A merchant and fintech risk interface lets a shop, wallet or bank ask for a risk answer, with keys issued by an administrator. A WhatsApp channel is built but not yet live. Screenshots carry tamper hints for analysts, and the web app gives an offline quick-check hint when the server cannot be reached. An on-device protection agent is planned and not built (section 12.2).",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -363,18 +363,20 @@
     ],
     [
      [
-      "Checking pasted text, screenshots and dictated speech of messages, offers and job or scholarship notices",
-      "Messages in English, French, Pidgin English and mixtures of them",
+      "Checking pasted text, links, phone numbers, screenshots and dictated speech or a described call, from any channel, for any kind of fraud",
+      "Messages in English, French, Pidgin English and mixtures of them (Pidgin is understood, not a display language)",
       "A verdict with evidence, advice and a signed record of the answer",
-      "A web app, a Telegram bot and a REST interface",
-      "An analyst desk for investigating campaigns and publishing signed alerts",
+      "A web app, a Telegram bot, a REST interface and a merchant and fintech risk interface",
+      "Campaign detection, a number and link reputation rule and screenshot tamper hints",
+      "An analyst desk with roles for administrators, analysts, authorities and operators, and signed public alerts",
+      "A WhatsApp channel (built, not yet live)",
       "The open dataset the system is built on"
      ],
      [
-      "Analysing phone calls or audio recordings (speech dictated in the browser is accepted as text)",
+      "Analysing audio recordings or live calls (a person describes a call, or dictates it in the browser, and that text is checked)",
       "Recovering money that was lost",
       "Legal advice",
-      "Blocking messages on the phone",
+      "Watching a phone in real time and blocking messages, calls, apps or sites (the on-device agent in section 12.2 is planned, not built)",
       "Replacing the police, the operator or the bank"
      ]
     ]
@@ -507,6 +509,17 @@
      [
       "Four kinds of desk account (administrator, analyst, authority, operator) with one permission table; authority and operator accounts sign in with a second step; operator fraud teams get their own scoped workspace and case files; signed PDF reports with a public confirmation; sessions end when an account is removed or its password changes; longer check numbers; phone numbers written with a leading zero are masked; emails, accounts, cards and identity numbers are hidden and recoverable by an administrator for a stated reason; the desk analyst also signs in with a second step; set-up codes for new accounts."
      ]
+    ],
+    [
+     [
+      "2.4"
+     ],
+     [
+      "5 December 2026"
+     ],
+     [
+      "Repositioned as a fraud protection and intelligence platform for any channel and any kind of fraud; merchant and fintech risk interface; WhatsApp channel (built, not live); number and link reputation; screenshot tamper hints; offline quick check; planned on-device protection agent added to the roadmap with its privacy conditions."
+     ]
     ]
    ]
   },
@@ -517,7 +530,7 @@
   },
   {
    "kind": "para",
-   "text": "Scams reach people in Cameroon by SMS, phone call, WhatsApp and social media. Mobile money is the most common route: the wrong-number transfer, the fake prize, the call that asks for a code. Behind it come fake investment schemes that promise to multiply money, fake jobs and scholarships that ask for a fee, fake sellers and parcels, and impersonation of operators and officials. Public alerts exist, but they are scattered across ministry pages, news sites and fact-checker pages, and most describe fake job notices and impersonated institutions. The everyday scams are the least documented. Victims usually face them alone, and operators, banks and regulators see only fragments of each campaign.",
+   "text": "Scams reach people in Cameroon by SMS, phone call, WhatsApp, social media, email and in person. Mobile money is the most common route: the wrong-number transfer, the fake prize, the call that asks for a code. Behind it come fake investment schemes that promise to multiply money, fake jobs and scholarships that ask for a fee, fake sellers and parcels, and impersonation of operators and officials. Public alerts exist, but they are scattered across ministry pages, news sites and fact-checker pages, and most describe fake job notices and impersonated institutions. The everyday scams are the least documented. Victims usually face them alone, and operators, banks and regulators see only fragments of each campaign.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -802,6 +815,17 @@
      ],
      [
       "The campaigns and numbers behind the checks of their own customers, signed alerts, a view for their own operator, evidence to act on a number or a link."
+     ]
+    ],
+    [
+     [
+      "Merchant or fintech developer"
+     ],
+     [
+      "A shop, wallet or bank that wants to warn a customer before a payment."
+     ],
+     [
+      "A risk answer (low, medium, high or unknown) through an API, with reasons, evidence ids and a signature, and no customer data stored."
      ]
     ]
    ]
@@ -2275,7 +2299,7 @@
       "Automated tests and continuous integration on every push."
      ],
      [
-      "590 tests in 44 files; three required jobs"
+      "717 tests; three required jobs"
      ]
     ],
     [
@@ -2362,7 +2386,7 @@
   },
   {
    "kind": "para",
-   "text": "A message enters through the web app, the Telegram bot or the REST interface. Five agents process it in turn, using the data, three supporting engines and hosted language models, and the Reporter returns a signed answer.",
+   "text": "A message enters through the web app, the Telegram bot, the WhatsApp channel (built, not yet live) or the REST interface, and a shop, wallet or bank can ask the risk interface. Five agents process it in turn, using the data, three supporting engines and hosted language models, and the Reporter returns a signed answer.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -2534,6 +2558,39 @@
      ],
      [
       "api/checkam/telegram.py"
+     ]
+    ],
+    [
+     [
+      "WhatsApp channel"
+     ],
+     [
+      "Chat interface on the WhatsApp Cloud API; built, not yet live"
+     ],
+     [
+      "api/checkam/whatsapp.py"
+     ]
+    ],
+    [
+     [
+      "Risk interface"
+     ],
+     [
+      "Risk answer for shops, wallets and banks, keyed and signed"
+     ],
+     [
+      "api/checkam/merchant.py"
+     ]
+    ],
+    [
+     [
+      "Reputation and hints"
+     ],
+     [
+      "Number and link reputation with abuse rules; screenshot tamper signals; offline quick check"
+     ],
+     [
+      "reputation.py, crowd.py, forensics.py, offline_model.py"
      ]
     ]
    ]
@@ -3806,10 +3863,26 @@
     ],
     [
      [
+      "POST /api/v1/risk"
+     ],
+     [
+      "Risk answer for a shop, wallet or bank (needs an API key issued by an administrator)"
+     ]
+    ],
+    [
+     [
       "POST /telegram/{secret}"
      ],
      [
       "Telegram webhook (closed without the secret)"
+     ]
+    ],
+    [
+     [
+      "GET, POST /whatsapp/webhook"
+     ],
+     [
+      "WhatsApp webhook (built; off until its settings are set; the channel is not live)"
      ]
     ]
    ]
@@ -3952,6 +4025,61 @@
    ]
   },
   {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "9.5 WhatsApp channel and risk interface"
+  },
+  {
+   "kind": "para",
+   "text": "WhatsApp channel. It is built on the WhatsApp Cloud API: a person forwards a message or sends a screenshot and receives the same verdict as in the app and the Telegram bot, in the language of the message, in a compact format. The webhook runs inside the API process and the channel stays off until its settings are set. It is tested against a stand-in for Meta's service and it is not yet live. The sender's number is used to send the reply and, as a one-way hash held in memory only, to count requests; it is never written to the database, a log or a trace.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Risk interface. POST /api/v1/risk takes what a customer showed a shop, wallet or bank (a message, a number, a link, an amount) and returns low, medium, high or unknown, with the reasons, the ids of the evidence behind them and a signature. The decision is the one the app makes: the same agents, the same number and link history and the same verdict gate, so \"high\" is given only where the word \"scam\" would be. Keys belong to the api_client role and are created and revoked only by the administrator; a key is shown once and kept as a hash. The check runs without saving, so nothing about the customer is stored and a merchant cannot add a customer's number to the history by asking about it.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "9.6 Reputation, tamper hints and the offline hint"
+  },
+  {
+   "kind": "para",
+   "text": "Reputation. A number or link is called reported only when at least three distinct reporters have flagged it on at least two different days, or an analyst has confirmed it. Each reporter counts once per subject and is rate limited, and a coordinated flood is set aside. A reporter is an HMAC fingerprint of the client address, never the address. A reported number or link adds a medium finding to a check and never a strong one.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Screenshot tamper hints. The server measures editor tags in the file, error level, noise, duplicated regions and compression traces. Each is a statistical observation. None proves a forgery and a clean result proves nothing. A person is shown a note only when two independent signals are both strong, worded as signs of editing and never as fake, and analysts see the signals. The verdict is the same with and without them. Measured on synthetic images only (25 per class), no clean image was flagged (0 of 50), a pasted flat patch was caught in at least 22 of 25, and a patch given matching grain was missed in all 25.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Offline quick check. A small model of hashed character n-grams (a file of about 54 KB) is kept by the service worker. When a request never reaches the server, the app shows a neutral hint, looks risky or nothing stood out, and says that the full check can see more. It is never a verdict. With near copies hidden, its AUC is 0.957 on the labelled messages.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
    "kind": "heading1",
    "style": "Heading 1",
    "text": "10. Quality assurance and evaluation"
@@ -3963,7 +4091,7 @@
   },
   {
    "kind": "para",
-   "text": "590 tests in 44 files run on every push, offline and without keys.",
+   "text": "717 tests run on every push, offline and without keys.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -4888,6 +5016,39 @@
      [
       "Calibrate against the blind set and show a figure only if it helps people."
      ]
+    ],
+    [
+     [
+      "Channels"
+     ],
+     [
+      "WhatsApp channel built and tested against a stand-in for Meta's service; not live. The web app and the Telegram bot are live."
+     ],
+     [
+      "Go live once its settings and its business account are in place."
+     ]
+    ],
+    [
+     [
+      "Risk interface"
+     ],
+     [
+      "Built: keys issued by an administrator, signed answers, nothing about the customer stored."
+     ],
+     [
+      "A pilot with a bank or money platform, measuring how often the answer changes a customer's decision."
+     ]
+    ],
+    [
+     [
+      "On-device protection agent"
+     ],
+     [
+      "Planned, not built (section 12.2)."
+     ],
+     [
+      "The legal and privacy design first, then a prototype."
+     ]
     ]
    ]
   },
@@ -4898,7 +5059,7 @@
   },
   {
    "kind": "para",
-   "text": "CheckAm stays free for citizens. The people who gain most from fewer successful scams are the organisations that carry the losses and the complaints: mobile operators, mobile money and banking providers, and the authorities that handle fraud. Three offers follow from what the desk already does. First, an operator fraud team subscription: a workspace limited to the operator's own network, with case files, signed reports and public alerts under its own name. Second, a per-check interface for banks and money platforms that want to warn a customer before a transfer. Third, an authority view across all operators for oversight. The citizen service and the open dataset are what make the paid offers possible, because every check adds to what the operators and authorities can see.",
+   "text": "CheckAm stays free for citizens. The people who gain most from fewer successful scams are the organisations that carry the losses and the complaints: mobile operators, mobile money and banking providers, and the authorities that handle fraud. Three offers follow from what the desk already does. First, an operator fraud team subscription: a workspace limited to the operator's own network, with case files, signed reports and public alerts under its own name. Second, a per-check risk interface for banks and money platforms that want to warn a customer before a transfer (built; keys are issued by an administrator). Third, an authority view across all operators for oversight. The citizen service and the open dataset are what make the paid offers possible, because every check adds to what the operators and authorities can see.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -4917,6 +5078,29 @@
   {
    "kind": "para",
    "text": "What is not claimed. The loss figures elsewhere in this document are scenarios computed from survey rates, not savings that CheckAm has delivered. The service is open source and the dataset is published under an open licence, so the commercial value is in operating the service, the support and the integration, not in the code.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "heading2",
+   "style": "Heading 2",
+   "text": "12.2 Planned: on-device protection agent"
+  },
+  {
+   "kind": "para",
+   "text": "Status: planned, not built. Today CheckAm answers when a person sends it something. The planned agent is an app that a user installs and agrees to. It would watch incoming messages, calls and links in real time and warn the user before harm is done. On Android it would rely on notification and call-screening permissions, and it would cover WhatsApp and Telegram. Planned features are schedule-based tracking, blocklisting of apps and websites, blurring of sensitive data on the screen, and role-based access control over who can see what the agent records.",
+   "fmt": {
+    "spacing": {
+     "after": "140"
+    }
+   }
+  },
+  {
+   "kind": "para",
+   "text": "Conditions before any build. The legal and privacy design comes first and is a deliverable in itself: what is collected, who can see it and how long it is kept. It has to be written, checked against the law that applies and the rules of Android, WhatsApp and Telegram, and accepted before code is written. The agent has to be optional, work only after the user has consented, and be removable by the user at any time. Until then CheckAm sees only what a person chooses to send it, and no requirement in this document depends on the agent.",
    "fmt": {
     "spacing": {
      "after": "140"
@@ -5244,6 +5428,22 @@
      ],
      [
       "A message unlike anything the system holds; it gets safe general steps and an analyst review."
+     ]
+    ],
+    [
+     [
+      "Risk interface"
+     ],
+     [
+      "The API through which a shop, wallet or bank asks for a low, medium, high or unknown answer about what a customer showed it."
+     ]
+    ],
+    [
+     [
+      "On-device protection agent"
+     ],
+     [
+      "Planned, not built: an app a user installs and consents to, that would warn about messages, calls and links as they arrive (section 12.2)."
      ]
     ]
    ]
@@ -5891,6 +6091,15 @@
      "after": "80"
     }
    },
+   "list": [
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "list",
+   "style": "List Paragraph",
+   "text": "Platform. The product moved from a message checker to a fraud protection and intelligence platform: any channel and any kind of fraud, links, numbers and described calls, a number and link reputation rule, screenshot tamper hints, an offline quick check, four kinds of desk account, a risk interface for shops, wallets and banks, and a WhatsApp channel that is built and not yet live.",
    "list": [
     3,
     0

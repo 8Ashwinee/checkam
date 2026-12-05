@@ -35,20 +35,20 @@ say("setWebhook", call("setWebhook", url=f"{base}/telegram/{telegram.SECRET}", s
 PROFILE = {
     "": {
         "name": "CheckAm",
-        "short": "Forward me a suspicious message. I tell you if it is a scam, why, and what to do. Free, no sign-up.",
-        "long": "CheckAm protects people in Cameroon from scams before they lose money. Forward a message or send a screenshot: "
+        "short": "Forward me anything that feels like fraud: a message, link, number or screenshot. I tell you what to do. Free.",
+        "long": "CheckAm protects people in Cameroon from fraud before they lose money. Forward a message, a link or a number, send a screenshot, or write what happened: "
                 "I compare it with real scam reports and genuine operator messages, then tell you what it is, why, and what to do. "
                 "English, French and Pidgin. Your number is never kept.",
-        "commands": [("start", "Start and see what I can do"), ("check", "Check a message (in groups, reply to it)"), ("alerts", "Latest public scam alerts"),
+        "commands": [("start", "Start and see what I can do"), ("check", "Check something (in groups, reply to it)"), ("alerts", "Latest public scam alerts"),
                      ("radar", "What scams are going round this week"), ("privacy", "How I treat your data"), ("language", "Switch English or French"), ("about", "About CheckAm")],
     },
     "fr": {
         "name": "CheckAm",
-        "short": "Transférez-moi un message suspect. Je vous dis si c'est une arnaque, pourquoi, et quoi faire. Gratuit, sans inscription.",
-        "long": "CheckAm protège les gens au Cameroun des arnaques avant qu'ils ne perdent de l'argent. Transférez un message ou envoyez une capture : "
+        "short": "Transférez-moi tout ce qui ressemble à une fraude : message, lien, numéro, capture. Je vous dis quoi faire. Gratuit.",
+        "long": "CheckAm protège les gens au Cameroun de la fraude avant qu'ils ne perdent de l'argent. Transférez un message, un lien ou un numéro, envoyez une capture, ou écrivez ce qui s'est passé : "
                 "je le compare à de vrais signalements et à de vrais messages d'opérateurs, puis je vous dis ce que c'est, pourquoi, et quoi faire. "
                 "Français, anglais et pidgin. Votre numéro n'est jamais conservé.",
-        "commands": [("start", "Démarrer et voir ce que je sais faire"), ("check", "Vérifier un message (en groupe, répondez-y)"), ("alerts", "Dernières alertes publiques"),
+        "commands": [("start", "Démarrer et voir ce que je sais faire"), ("check", "Vérifier quelque chose (en groupe, répondez-y)"), ("alerts", "Dernières alertes publiques"),
                      ("radar", "Les arnaques de la semaine"), ("privacy", "Comment je traite vos données"), ("language", "Passer en anglais ou en français"), ("about", "À propos de CheckAm")],
     },
 }
